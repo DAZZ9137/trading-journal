@@ -156,7 +156,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 .mcal .d.on{border-color:var(--ac)}
 .mcal .d.td{box-shadow:inset 0 0 0 1px var(--mu)}
 .mcal .d:disabled{opacity:.3;cursor:default}
-.mcal .d.x{visibility:hidden}
+.mcal .d.x{visibility:hidden}.mcal .d.om{opacity:.55}.mcal .d.om:not(.up):not(.dn){color:var(--mu)}
 .chart{position:relative}
 .chart svg{width:100%;height:auto;display:block}
 .chart .gb{cursor:pointer}.chart .gb:hover rect.hit{fill:var(--line);opacity:.35}
@@ -564,8 +564,8 @@ function miniCalHtml(){
   const next=(()=>{ const x=parseD(m+"-01"); x.setUTCMonth(x.getUTCMonth()+1); return dstr(x).slice(0,7); })();
   let mon=mondayOf(m+"-01"), cells="";
   while(mon<=m+"-31"){ if(addDays(mon,4).slice(0,7)<m){ mon=addDays(mon,7); continue; } for(let i=0;i<5;i++){ const d=addDays(mon,i);
-      if(d.slice(0,7)!==m){ cells+=`<span class="d x"></span>`; continue; }
-      const x=tot[d]; const inWk=S.tab==="week"&&mondayOf(d)===mondayOf(S.date); const c=["d",hasNote(d)?"nt":"",x?(x.pnl>0?"up":x.pnl<0?"dn":"mu0"):"",d===S.date&&S.tab==="day"?"on":"",inWk?"cw":"",d===t?"td":""].join(" ");
+      const om=d.slice(0,7)!==m;
+      const x=tot[d]; const inWk=S.tab==="week"&&mondayOf(d)===mondayOf(S.date); const c=["d",om?"om":"",hasNote(d)?"nt":"",x?(x.pnl>0?"up":x.pnl<0?"dn":"mu0"):"",d===S.date&&S.tab==="day"?"on":"",inWk?"cw":"",d===t?"td":""].join(" ");
       cells+=`<button class="${c}" data-act="pickDay" data-v="${d}"${d>t?" disabled":""}${x?` data-tip="${esc(tipFor(d))}"`:""}>${Number(d.slice(8))}</button>`; }
     mon=addDays(mon,7); }
   return `<div class="mcal"><div class="cap">${S.tab==="day"?`보는 날 <b>${Number(S.date.slice(5,7))}/${Number(S.date.slice(8))}(${wdK(S.date)})</b>`:S.tab==="week"?`보는 주 <b>${weekLabel(mondayOf(S.date))}</b>`:`${S.date.slice(0,4)}년`}</div><div class="hd"><button data-act="cm" data-v="${prev}" aria-label="이전 달">◀</button><span>${m.slice(0,4)}.${m.slice(5)}</span><button data-act="cm" data-v="${next}" aria-label="다음 달"${next>t.slice(0,7)?" disabled":""}>▶</button></div><div class="g">${["월","화","수","목","금"].map(w=>`<span class="w">${w}</span>`).join("")}${cells}</div></div>`;
