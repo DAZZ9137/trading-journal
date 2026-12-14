@@ -1,0 +1,18 @@
+{
+  "name": "주식매매일지 · DAZZ",
+  "short_name": "주식매매일지",
+  "description": "키움·미래에셋 국내주식 매매 기록과 투자 일기",
+  "id": "/trading-journal/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1A1F2B",
+  "theme_color": "#1A1F2B",
+  "lang": "ko",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
