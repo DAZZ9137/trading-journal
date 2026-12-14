@@ -439,7 +439,7 @@ html,body{overscroll-behavior-y:contain}
     <div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn sm" href="pc-launchers.reg" download>설정 파일 받기</a><a class="btn ghost sm" href="pc-launchers-remove.reg" download>설정 지우기 파일</a></div>
   </div>
   <div style="border-top:1px solid var(--line);padding-top:12px;padding-bottom:12px"><b>아이폰·아이패드에서 앱 바로 열기 (단축어)</b>
-    <div class="mu sm" style="margin:4px 0 8px">아이폰 '단축어' 앱에서 + → '앱 열기' 동작을 넣고 앱을 고른 뒤, 이름을 아래와 똑같이 저장하세요: <b>주식-네이버</b>(네이버증권 앱), <b>주식-SAVE</b>, <b>주식-키움</b>(영웅문S#), <b>주식-미래</b>(M-STOCK). 그다음 아래를 켜면 바로가기 버튼이 그 단축어로 앱을 엽니다. 이 기기에만 저장됩니다.</div>
+    <div class="mu sm" style="margin:4px 0 8px">아이폰 '단축어' 앱에서 + → '앱 열기' 동작을 넣고 앱을 고른 뒤, 이름을 아래와 똑같이 저장하세요: <b>주식-SAVE</b>, <b>주식-키움</b>(영웅문S#), <b>주식-미래</b>(M-STOCK). 그다음 아래를 켜면 SAVE·키움·미래에셋 버튼이 그 단축어로 앱을 엽니다(네이버증권은 항상 모바일 사이트). 이 기기에만 저장됩니다.</div>
     <label class="mu sm"><input type="checkbox" id="iosSc"> 아이폰에서 단축어로 앱 열기</label>
   </div>
   <div style="border-top:1px solid var(--line);padding-top:12px;padding-bottom:12px"><b>바로가기 앱 연결 (안드로이드)</b>
@@ -759,7 +759,7 @@ function iosSc(){ try{ return localStorage.getItem("iosShortcut")==="1"; }catch(
 function scLink(k,dflt){ return (isIOSdev()&&iosSc())?"shortcuts://run-shortcut?name="+encodeURIComponent(IOS_SC[k]):dflt; }
 function qlinksHtml(){
   const fav=d=>`https://www.google.com/s2/favicons?domain=${d}&sz=64`;
-  const L=[["네이버증권","네이버",scLink("naver","https://m.stock.naver.com/"),"#03C75A",IC_NAV],
+  const L=[["네이버증권","네이버","https://m.stock.naver.com/","#03C75A",IC_NAV],
     ["SAVE","SAVE",scLink("save",appLink("save","SAVE 투자의 모든 소식","https://apps.apple.com/kr/app/id6751139540","")),"#5B5BD6",IC_SAVE],
     ["키움증권","키움",scLink("kiwoom",appLink("kiwoom","영웅문S#","https://apps.apple.com/kr/app/id1570370057","https://www.kiwoom.com/")),"#7B4FE0",fav("kiwoom.com")],
     ["미래에셋증권","미래에셋",scLink("mirae",appLink("mirae","미래에셋증권 M-STOCK","https://apps.apple.com/kr/app/id1248716281","https://securities.miraeasset.com/")),"#E5671E",fav("securities.miraeasset.com")]];
