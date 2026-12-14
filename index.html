@@ -260,6 +260,28 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 @media(max-width:640px){.mcal .d{height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}.mcal .d .dd{font-size:12px}.mcal .d .da{display:block;font-size:10px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}.mcal .wn{min-height:42px}}
 @media(max-width:640px){.wk{gap:4px}.wday{display:flex;flex-direction:row;align-items:center;min-height:0;padding:7px 10px;gap:8px}.wday .hd{flex:1;justify-content:flex-start;align-items:center}.wday .hd .sm{display:none}.wday .hd b{font-size:13px}.wday .s{order:2;font-size:11px;white-space:nowrap}.wday .s>span:not(:first-child){display:none}.wday .p{order:3;font-size:15px;min-width:86px;text-align:right}.wkcal-desc{display:none}}
 @media(max-width:640px){.mcal .d{align-items:stretch;justify-content:space-between;padding:3px 5px 4px}.mcal .d .dd{display:block;width:100%;text-align:left;font-size:11.5px;line-height:1}.mcal .d .da{display:block;width:100%}.mcal .d .da{text-align:right;line-height:1}}
+
+/* v5.9 */
+.ql{display:flex;gap:6px;align-items:center;justify-self:start;margin-left:8px;flex-wrap:wrap}
+.ql a{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--q) 40%,transparent);background:color-mix(in srgb,var(--q) 9%,transparent);color:var(--tx);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
+.ql a i{width:7px;height:7px;border-radius:50%;background:var(--q)}
+.ql .sf{display:none}
+.mast{grid-template-columns:auto 1fr auto}
+@media(max-width:1150px){.ql .lf{display:none}.ql .sf{display:inline}.ql a{padding:0 9px}}
+@media(max-width:640px){.mast{grid-template-columns:1fr auto}.ql{grid-column:1/-1;grid-row:2;margin:2px 0 0;justify-self:stretch}.ql a{flex:1;justify-content:center;height:30px}}
+.tbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px 16px}.tabs button{white-space:nowrap}.ql{flex-wrap:nowrap}
+.tbar .tabs{justify-self:start}.tbar>.dnav{justify-self:center}.tbar>.upl{justify-self:end}
+@media(max-width:900px){.tbar{grid-template-columns:1fr auto}.tbar .tabs{grid-column:1/-1}.tbar>.dnav{justify-self:center}}
+@media(max-width:640px){.tbar{grid-template-columns:1fr auto;gap:8px 6px}.tbar>.dnav{justify-self:stretch;justify-content:center}}
+.hz .kpi .lr{flex-direction:column;align-items:stretch;gap:8px}
+.hz .kpi .lr>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:baseline;text-align:left!important}
+.hz .kpi .lr>div>.mu{grid-column:1/-1}
+.hz .kpi .lr>div>.v{grid-column:1/-1;text-align:right;font-size:20px}
+.hz .kpi .lr .nm{margin-top:0}
+.wday .hd .sm{font-size:10px;white-space:nowrap}
+.wday .s>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:641px){.hz .mcal .d{font-size:10.5px;height:18px}.hz .mcal .wn b{font-size:9.5px}}
+.capi{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.capi img{display:block;max-width:100%;margin-top:8px;border-radius:8px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -292,6 +314,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
   </div>
 </div></div>
 <div class="modal" id="hist"><div class="sheet" id="histBody"></div></div>
+<div class="modal" id="capm"><div class="sheet" id="capBody" style="max-width:1000px"></div></div>
 <div class="modal" id="setm"><div class="sheet" style="max-width:560px">
   <div class="row sb"><h2>설정</h2><button class="btn ghost sm" data-act="closeSet">닫기</button></div>
   <div id="sInstall" style="padding-bottom:12px"><b>홈 화면에 앱으로 설치</b>
@@ -316,7 +339,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyA5IE4j6wvMUd0s0TyLeEOay22ypo83g4Q",
@@ -385,7 +408,7 @@ function docsIn(a,b){ return Object.values(S.days).filter(x=>x.date>=a&&x.date<=
 function dayTotals(){ const m={}; for(const x of Object.values(S.days)){ if(x.noTrade) continue; m[x.date]=m[x.date]||{pnl:0,prov:false,chk:false}; m[x.date].pnl+=Number(x.totalPnl||0); if(x.status==="provisional") m[x.date].prov=true; if(x.status==="check") m[x.date].chk=true; } return m; }
 function tradesOf(list){ const out=[]; for(const x of list){ for(const t of (x.trades||[])) out.push({...t,rawName:t.name,name:nmz(t.name),broker:x.broker,date:x.date,docId:x.id,status:x.status}); } return out; }
 function nmz(n){ return String(n||"").trim().replace(/보통주$/,"").replace(/^삼성\s+/,"").replace(/\s*증권상장지수.*$/,"").trim(); }
-function mktOf(t){ return t.market || S.mkt[t.name] || S.mkt[t.rawName] || ""; }
+function mktOf(t){ return t.market || S.mkt[t.name] || S.mkt[t.rawName] || S.mkt[nmz(t.name||"")] || MKT_FB[t.name] || ""; }
 function codeOf(t){ return t.code || S.codes[t.name] || S.codes[t.rawName] || ""; }
 function nameHtml(t){ const c=codeOf(t); return `${mktTag(t)}${esc(t.name)}${c?`<span class="cd">${esc(c)}</span>`:""}`; }
 function mktTag(t){ const m=mktOf(t); return m==="KOSPI"?`<span class="mk ks">코스피</span>`:m==="KOSDAQ"?`<span class="mk kq">코스닥</span>`:m==="ETF"?`<span class="mk etf">ETF</span>`:""; }
@@ -434,13 +457,13 @@ function render(){
   const allD=Object.keys(dayTotals()).sort(); const meta=allD.length?`기록 ${allD.length}일 · 최근 ${allD[allD.length-1].slice(2).replace(/-/g,".")}`:"기록 없음";
   let body;
   const hz=x=>`<div class="hz">${miniCalHtml()}<div class="hzm">${x}</div></div>`;
-  if(S.tab==="day") body=hz(kpisHtml(list,trades))+diaryHtml()+detailHtml()+miniHtml(trades);
+  if(S.tab==="day") body=hz(kpisHtml(list,trades))+detailHtml()+miniHtml(trades)+diaryHtml();
   else if(S.tab==="week") body=hz(weekCalHtml())+kpisHtml(list,trades)+`<div class="two">${barsHtml(a,b,"요일별 손익")}${idxRangeHtml(a,b)}</div>`+stockTableHtml(trades)+miniHtml(trades);
   else if(S.tab==="month") body=`<div class="mz">${monthCalHtml()}<div class="mzk">${kpisHtml(list,trades)}</div></div>`+`<div class="two">${barsHtml(a,b,"일별 손익")}${idxRangeHtml(a,b)}</div>`+patternHtml(trades)+stockTableHtml(trades)+miniHtml(trades);
   else body=kpisHtml(list,trades)+yearHtml()+yearFlowHtml()+indexChartHtml();
   document.getElementById("app").innerHTML=`<div class="wrap">
-  <header class="mast"><div>${brandHtml()}</div><div class="rt"><span class="mu sm meta">${meta}</span><button class="btn ghost sm" data-act="logout" aria-label="로그아웃"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="lt">로그아웃</span></button>${thmBtn()}<button class="thm" data-act="openSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
-  <div class="tbar"><div class="seg tabs">${[["day","일일"],["week","주간"],["month","월간"],["year","연간"]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</div><div class="tbar-r"><div class="dnav">${dnavHtml()}</div><button class="btn sm upl" data-act="openModal" aria-label="캡처 업로드" title="캡처 업로드"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><span class="ut">캡처 업로드</span></button></div></div>
+  <header class="mast"><div>${brandHtml()}</div>${qlinksHtml()}<div class="rt"><span class="mu sm meta">${meta}</span><button class="btn ghost sm" data-act="logout" aria-label="로그아웃"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="lt">로그아웃</span></button>${thmBtn()}<button class="thm" data-act="openSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
+  <div class="tbar"><div class="seg tabs">${[["day","일일"],["week","주간"],["month","월간"],["year","연간"]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</div><div class="dnav">${dnavHtml()}</div><button class="btn sm upl" data-act="openModal" aria-label="캡처 업로드" title="캡처 업로드"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><span class="ut">캡처 업로드</span></button></div>
   ${body}
   </div>`;
 }
@@ -466,7 +489,7 @@ function weekCalHtml(){
     const tr=tradesOf(Object.values(S.days).filter(z=>z.date===d&&!z.noTrade)); const nt=Object.values(S.days).some(z=>z.date===d&&z.noTrade);
     const top=tr.filter(isRealized).sort((p,q)=>Math.abs(q.pnl)-Math.abs(p.pnl)).slice(0,3).map(z=>`<span><span class="${cls(z.pnl)}" style="display:inline">${fmtK(z.pnl)}</span> ${esc(z.name)}</span>`).join("");
     const c=["wday",x?"has":"",x&&x.prov?"prov":"",x&&x.chk?"chk":"",d===t?"today":""].join(" ");
-    return `<button class="${c}" data-act="pickDay" data-v="${d}"${d>t?" disabled":""}><span class="hd"><b>${Number(d.slice(5,7))}/${Number(d.slice(8))} (${wdK(d)})${hasNote(d)?'<span class="dot" title="일기"></span>':""}</b><span class="mu sm">${x?(x.chk?"확인 필요":x.prov?"잠정":"확정"):""}</span></span><span class="p ${x?cls(x.pnl):"mu"}">${x?fmt(x.pnl):(nt?"거래 없음":"-")}</span><span class="s">${tr.length?`<span>${tr.length}종목</span>`:""}${top}</span></button>`; }).join("");
+    return `<button class="${c}" data-act="pickDay" data-v="${d}"${d>t?" disabled":""}><span class="hd"><b>${dlab(d,true)}${hasNote(d)?'<span class="dot" title="일기"></span>':""}</b><span class="mu sm">${x?(x.chk?"확인 필요":x.prov?"잠정":"확정"):""}</span></span><span class="p ${x?cls(x.pnl):"mu"}">${x?fmt(x.pnl):(nt?"거래 없음":"-")}</span><span class="s">${tr.length?`<span>${tr.length}종목</span>`:""}${top}</span></button>`; }).join("");
   return `<section class="card"><div class="row sb" style="margin-bottom:10px"><h2>${weekLabel(mon)} 달력</h2><div class="mu sm wkcal-desc">날짜를 누르면 일 단위로 이동 · 점선 잠정 · 주황 확인 필요</div></div><div class="wk">${cells}</div></section>`;
 }
 function monthCalHtml(){
@@ -537,7 +560,7 @@ function idxRangeHtml(a,b){
   const yy=v=>T+(hi-v)/(hi-lo)*ph, slot=pw/slots.length, xOf=d=>{ const j=slots.indexOf(d); return L+slot*(j<0?0:j)+slot/2; };
   const dec=step<1?1:0; let grid=""; for(let v=lo; v<=hi+1e-6; v+=step) grid+=`<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" ${Math.abs(v)<1e-6?'stroke="var(--line2)"':'stroke="var(--line)" stroke-dasharray="3 4"'}/><text x="${L-8}" y="${yy(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${(v>0?"+":"")+v.toFixed(dec)}%</text>`;
   const every=S.tab==="week"?1:(slots.length>16?3:2);
-  const xl=slots.map((d,j)=>(j%every&&S.tab!=="week")?"":`<text x="${L+slot*j+slot/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${S.tab==="week"?`${wdK(d)} ${Number(d.slice(8))}`:Number(d.slice(8))}</text>`).join("");
+  const xl=slots.map((d,j)=>(j%every&&S.tab!=="week")?"":`<text x="${L+slot*j+slot/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${S.tab==="week"?dlab(d):Number(d.slice(8))}</text>`).join("");
   const path=V=>ix.map((i,j)=>`${j?"L":"M"}${xOf(I.d[i]).toFixed(1)},${yy(V[j]).toFixed(1)}`).join("");
   const dots=(V,c)=>ix.length<=25?ix.map((i,j)=>`<circle cx="${xOf(I.d[i]).toFixed(1)}" cy="${yy(V[j]).toFixed(1)}" r="${S.tab==="week"?3.5:2.5}" fill="${c}"/>`).join(""):"";
   const hits=ix.map((i,j)=>{ const d=I.d[i], x=xOf(d), my=tot[d];
@@ -592,6 +615,11 @@ function tipFor(d){
   return `${Number(d.slice(5,7))}/${Number(d.slice(8))}(${wdK(d)}) ${fmt(sum)}원|${tr.length}종목 · 수익 ${w} · 손실 ${l}${hold?` · 보유 ${hold}`:""}${top?"|"+top:""}`;
 }
 function halfW(){ const w=Math.min(innerWidth,1232); return w<=760?Math.max(320,w-48):Math.max(340,Math.round((w-32-16)/2-34)); }
+function dlab(d,wide){ const M=Number(d.slice(5,7)), D=Number(d.slice(8)), w=wdK(d); return (wide??innerWidth>=900)?`${M}.${D}.(${w})`:`${D}(${w})`; }
+const MKT_FB={"NHN":"KOSPI"};
+function qlinksHtml(){ const isA=/Android/i.test(navigator.userAgent);
+  const L=[["네이버증권","네이버",isA?"intent://#Intent;package=com.naverfin.payapp;S.browser_fallback_url="+encodeURIComponent("https://m.stock.naver.com/")+";end":"https://m.stock.naver.com/","#03C75A"],["키움증권","키움","https://www.kiwoom.com/","#7B4FE0"],["미래에셋증권","미래에셋","https://securities.miraeasset.com/","#E5671E"]];
+  return `<nav class="ql">${L.map(([n,sn,u,c])=>`<a href="${u}" target="_blank" rel="noopener" style="--q:${c}" title="${n} 열기"><i></i><span class="lf">${n}</span><span class="sf">${sn}</span></a>`).join("")}</nav>`; }
 function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw||1))), f=raw/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
 function axK(v){ const a=Math.abs(v), s=v>0?"+":(v<0?"-":""); if(a===0) return "0"; if(a>=10000) return s+(a/10000).toLocaleString("ko-KR",{maximumFractionDigits:1})+"만"; return s+a.toLocaleString("ko-KR"); }
 function barsHtml(a,b,title){
@@ -606,7 +634,7 @@ function barsHtml(a,b,title){
   const n=ds.length, slot=pw/n, bw=Math.min(S.tab==="week"?56:22, slot*0.62), showLbl=n<=12;
   const bars=ds.map((d,i)=>{ const x=tot[d]; const v=x?x.pnl:0; const cx=L+slot*i+slot/2; const top=Math.min(y(v),y0), h=Math.max(x&&v!==0?2:0,Math.abs(y(v)-y0));
     const col=v>0?"var(--up)":"var(--dn)"; const lbl=showLbl&&x?`<text x="${cx}" y="${v>=0?top-5:top+h+13}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${v>0?"var(--up)":v<0?"var(--dn)":"var(--mu)"}">${fmtK(v)}</text>`:"";
-    const xl=S.tab==="week"?`${wdK(d)} ${Number(d.slice(8))}`:Number(d.slice(8));
+    const xl=S.tab==="week"?dlab(d):Number(d.slice(8));
     return `<g class="gb" ${x?`data-act="pickDay" data-v="${d}" data-tip="${esc(tipFor(d))}"`:""}><rect class="hit" x="${L+slot*i+2}" y="${T}" width="${slot-4}" height="${ph}" fill="transparent" rx="6"/><rect x="${cx-bw/2}" y="${top}" width="${bw}" height="${h}" rx="3" fill="${col}"/>${lbl}<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${x?xl:xl}</text></g>`; }).join("");
   return `<section class="card"><h2>${title}</h2><div class="mu sm" style="margin:4px 0 8px">막대에 마우스를 올리면 종목 수·손익, 누르면 일 단위로 이동</div><div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${bars}</svg></div></section>`;
 }
@@ -649,24 +677,24 @@ function stockTableHtml(trades){
   const W=rows.filter(o=>o.n&&o.pnl>0).length, Lc=rows.filter(o=>o.n&&o.pnl<0).length;
   const body=rows.map(o=>{ const base=o.sa-o.pnl; const r=o.n&&base>0?o.pnl/base*100:null; const h=hold(o); const sh=tP&&o.n?o.pnl/Math.abs(tP)*100:null;
     return `<tr><td class="br"><span class="tag ${o.broker}">${BRK[o.broker]}</span></td><td class="nm2"><button class="namelink" data-act="hist" data-n="${esc(o.name)}"><b>${nameHtml(o)}</b> <span class="mu">›</span></button></td>
-    <td>${res(o)}</td><td class="hp">${o.bq?`${px(o.ba,o.bq)}<span class="s2">${won(o.bq)}주 · ${fmtK(o.ba).replace("+","")}</span>`:"-"}</td><td class="hp">${o.sq?`${px(o.sa,o.sq)}<span class="s2">${won(o.sq)}주 · ${fmtK(o.sa).replace("+","")}</span>`:"-"}</td>
-    <td class="${cls(o.pnl)}"><b>${o.n?fmt(o.pnl):"-"}</b></td><td class="${cls(o.pnl)}">${r==null?"-":pctf(r)}</td><td class="hp ${h.c}">${h.t}</td><td class="hp mu">${o.n?won(o.fee):"-"}</td><td class="hp" style="text-align:left">${[...o.tags].map(x=>`<span class="pill">${esc(x)}</span>`).join(" ")||'<span class="mu">-</span>'}</td></tr>`; }).join("");
+    <td>${res(o)}</td><td class="hp">${o.bq?`${px(o.ba,o.bq)}<span class="s2">${won(o.bq)}주 · ${won(o.ba)}</span>`:"-"}</td><td class="hp">${o.sq?`${px(o.sa,o.sq)}<span class="s2">${won(o.sq)}주 · ${won(o.sa)}</span>`:"-"}</td>
+    <td class="${cls(o.pnl)}"><b>${o.n?fmt(o.pnl):"-"}</b></td><td class="${cls(o.pnl)}">${r==null?"-":pctf(r)}</td><td class="hp ${h.c}">${h.t}</td><td class="hp mu">${o.n?won(o.fee):"-"}</td></tr>`; }).join("");
   return `<section class="card"><div class="row sb"><h2>종목별 현황</h2><div class="mu sm">${rows.length}종목 · 익절 ${W} · 손절 ${Lc}${rows.length-W-Lc?` · 기타 ${rows.length-W-Lc}`:""}</div></div>
-  <div class="scroll" style="margin-top:8px"><table class="stk"><thead><tr><th class="br">증권사</th><th class="nm2">종목</th><th>결과</th><th class="hp">평균 매수가</th><th class="hp">평균 매도가</th><th>손익</th><th>수익률</th><th class="hp">보유기간</th><th class="hp">비용</th><th class="hp" style="text-align:left">태그</th></tr></thead>
-  <tbody>${body}</tbody><tfoot><tr><th class="br">합계</th><td></td><td></td><td class="hp mu">${fmtK(tB).replace("+","")}</td><td class="hp mu">${fmtK(tS).replace("+","")}</td><td class="${cls(tP)}"><b>${fmt(tP)}</b></td><td></td><td class="hp"></td><td class="hp mu">${won(tF)}</td><td class="hp"></td></tr></tfoot></table></div>
-  <div class="mu sm" style="margin-top:6px">평균 매수·매도가 아래는 수량 · 금액 · 보유기간은 첫 매도일 기준 직전 매수일부터 센 거래일 수 · 태그는 매매 메모에서 고른 태그</div></section>`;
+  <div class="scroll" style="margin-top:8px"><table class="stk"><thead><tr><th class="br">증권사</th><th class="nm2">종목</th><th>결과</th><th class="hp">평균 매수가</th><th class="hp">평균 매도가</th><th>손익</th><th>수익률</th><th class="hp">보유기간</th><th class="hp">비용</th></tr></thead>
+  <tbody>${body}</tbody><tfoot><tr><th class="br">합계</th><td></td><td></td><td class="hp mu">${won(tB)}</td><td class="hp mu">${won(tS)}</td><td class="${cls(tP)}"><b>${fmt(tP)}</b></td><td></td><td class="hp"></td><td class="hp mu">${won(tF)}</td></tr></tfoot></table></div>
+  <div class="mu sm" style="margin-top:6px">평균 매수·매도가 아래는 수량 · 금액 · 보유기간은 첫 매도일 기준 직전 매수일부터 센 거래일 수</div></section>`;
 }
 function detailHtml(){
   const d=S.date; const list=Object.values(S.days).filter(x=>x.date===d&&!x.noTrade); const trades=tradesOf(list);
   const nt=Object.values(S.days).some(x=>x.date===d&&x.noTrade);
   const st=list.length?(list.some(x=>x.status==="check")?"확인 필요":list.some(x=>x.status==="provisional")?"잠정":"확정"):"";
-  if(!trades.length) return `<section class="card"><h2>${d}(${wdK(d)}) 매매 내역</h2><div class="empty-box" style="margin-top:12px">${nt?"거래 없음으로 기록된 날입니다.":"기록이 없습니다. '캡처 반영'으로 그날 매매를 입력할 수 있습니다."}</div></section>`;
+  if(!trades.length) return `<section class="card"><div class="row sb"><h2>${d}(${wdK(d)}) 매매 내역</h2><button class="btn sm ghost" data-act="caps" data-v="${d}">캡처 보기</button></div><div class="empty-box" style="margin-top:12px">${nt?"거래 없음으로 기록된 날입니다.":"기록이 없습니다. '캡처 반영'으로 그날 매매를 입력할 수 있습니다."}</div></section>`;
   if(S.sel==null||!trades[S.sel]) S.sel=0;
   const qtyCell=t=>{ const bq=t.buyQty, sq=t.sellQty; if(bq&&sq&&bq!==sq) return `${won(sq)}주<span class="s2">매수 ${won(bq)}주</span>`; return t.qty?won(t.qty)+"주":"-"; };
   const bpCell=t=>{ const p=buyPx(t); if(p) return won(p); if(isRealized(t)&&t.avg) return `${won(t.avg)}<span class="s2">평균단가</span>`; return "-"; };
   const rows=trades.map((t,i)=>{ const R=isRealized(t); return `<tr class="${i===S.sel?"on":""}"><td class="br"><span class="tag ${t.broker}">${BRK[t.broker]}</span></td><td class="nm2"><button class="namebtn" data-act="sel" data-v="${i}">${nameHtml(t)} <span class="mu">›</span></button></td><td>${qtyCell(t)}</td><td>${bpCell(t)}</td><td>${R&&sellPx(t)?won(sellPx(t)):"-"}</td><td class="${cls(t.pnl)}">${R?pctf(t.rate):"보유 중"}</td><td>${t.buy?won(t.buy):"-"}</td><td>${R?won(t.sell):"-"}</td><td class="${cls(t.pnl)}"><b>${R?fmt(t.pnl):"-"}</b></td><td class="mu">${t.fee==null?"-":won(t.fee)}${t.est?'<span class="s2">추정</span>':""}</td><td class="mu" style="text-align:left;white-space:normal">${esc(t.memo||"")}</td></tr>`; }).join("");
   const total=list.reduce((s,x)=>s+Number(x.totalPnl||0),0), sB=trades.reduce((s,t)=>s+Number(t.buy||0),0), sS=trades.reduce((s,t)=>s+(isRealized(t)?Number(t.sell||0):0),0), sF=trades.reduce((s,t)=>s+Number(t.fee||0),0);
-  return `<section class="card"><div class="row sb" style="margin-bottom:8px"><h2>${d}(${wdK(d)}) 매매 내역 · ${st}</h2><div class="row">${list.map(x=>`<button class="btn sm" data-act="edit" data-v="${x.id}">${BRK[x.broker]} 수정</button>`).join("")}</div></div>
+  return `<section class="card"><div class="row sb" style="margin-bottom:8px"><h2>${d}(${wdK(d)}) 매매 내역 · ${st}</h2><div class="row"><button class="btn sm ghost" data-act="caps" data-v="${d}">캡처 보기</button>${list.map(x=>`<button class="btn sm" data-act="edit" data-v="${x.id}">${BRK[x.broker]} 수정</button>`).join("")}</div></div>
   <div class="scroll tscroll"><table><thead><tr><th class="br">증권사</th><th class="nm2">종목</th><th>수량</th><th>매수단가</th><th>매도단가</th><th>수익률</th><th>총 매수액</th><th>총 매도액</th><th>손익</th><th>비용</th><th style="text-align:left">메모</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th class="br">합계</th><td></td><td></td><td></td><td></td><td></td><td><b>${won(sB)}</b></td><td><b>${won(sS)}</b></td><td class="${cls(total)}"><b>${fmt(total)}</b></td><td class="mu">${won(sF)}</td><td></td></tr></tfoot></table></div>
   <div class="tcards">${trades.map((t,i)=>{ const R=isRealized(t); return `<button class="tc ${i===S.sel?"on":""}" data-act="sel" data-v="${i}"><div class="t1"><div class="nm"><span class="tag ${t.broker}">${BRK[t.broker]}</span> ${nameHtml(t)}</div><div class="pn ${cls(t.pnl)}"><b>${R?fmt(t.pnl):"보유 중"}</b>${R?pctf(t.rate):""}</div></div><div class="gr"><div><span>수량</span>${qtyCell(t)}</div><div><span>매수단가</span>${bpCell(t)}</div><div><span>매도단가</span>${R&&sellPx(t)?won(sellPx(t)):"-"}</div><div><span>총 매수액</span>${t.buy?won(t.buy):"-"}</div><div><span>총 매도액</span>${R?won(t.sell):"-"}</div><div><span>비용</span>${t.fee==null?"-":won(t.fee)}</div></div>${t.memo?`<div class="memo">${esc(t.memo)}</div>`:""}</button>`; }).join("")}<div class="tctot"><span>합계</span><span class="${cls(total)}">${fmt(total)}</span></div></div>
   ${selPanelHtml(trades[S.sel])}</section>`;
@@ -785,7 +813,7 @@ function rowHtml(t={}){ const R=isRealized(t); const nz=x=>x===0?"":x; const v={
   const f=(k,ty="number")=>`<td><input data-k="${k}" type="${ty}" value="${esc(v[k]??"")}"></td>`;
   return `<tr data-raw="${esc(t._raw||t.name||"")}" data-est="${t.est?1:""}">${f("name","text")}${f("code","text")}${f("buyQty")}${f("buy")}${f("sellQty")}${f("sell")}${f("pnl")}${f("rate")}${f("fee")}${f("memo","text")}<td><button class="btn ghost sm" data-act="delRow">삭제</button></td></tr>`; }
 function openModal(id){
-  const m=document.getElementById("modal"); m.classList.add("open");
+  const m=document.getElementById("modal"); m.classList.add("open"); MD.img=null;
   editing=id?S.days[id]:null;
   document.getElementById("fDate").value=editing?editing.date:S.date;
   document.getElementById("fBroker").value=editing?editing.broker:"kiwoom"; MD={cur:document.getElementById("fBroker").value,drafts:{}};
@@ -840,6 +868,7 @@ async function saveDay(){
     const totalPnl=trades.reduce((s,t)=>s+Number(t.pnl||0),0); const ok=d.total===""||d.total==null||Math.abs(totalPnl-Number(d.total))<=TOLERANCE; if(!ok) anyCheck=true;
     await setDoc(doc(daysCol,id),{date,broker,status:ok?"confirmed":"check",trades,totalPnl,noTrade:false,source:prev?.source==="pdf"?"pdf+edit":"capture",capturedAt:serverTimestamp()});
     done.push(BRK[broker]+" "+trades.length+"종목"); }
+  if(MD.img&&done.length){ try{ await setDoc(doc(db,"journal","main","captures",date+"_"+Date.now()),{date,img:MD.img,uploadedAt:serverTimestamp(),note:done.join(" · ")}); }catch(e){ toast("캡처 이미지 저장 실패: "+(e.code||e.message)); } MD.img=null; }
   document.getElementById("modal").classList.remove("open"); S.date=date; S.tab="day"; S.sel=null;
   toast((done.join(" · ")||"저장할 내용 없음")+(anyCheck?" · 화면 합계와 차이 있음":" 저장됨"));
 }
@@ -848,25 +877,35 @@ async function noTrade(){ const date=document.getElementById("fDate").value, bro
 async function deleteDay(){ const id=document.getElementById("fDate").value+"_"+document.getElementById("fBroker").value; if(!S.days[id]) return toast("저장된 기록이 없습니다"); if(!confirm(id+" 기록을 삭제할까요?")) return; await deleteDoc(doc(daysCol,id)); document.getElementById("modal").classList.remove("open"); toast("삭제됨"); }
 
 /* ---------- capture → Claude ---------- */
+async function openCaps(date){ const m=document.getElementById("capm"), b=document.getElementById("capBody"); m.classList.add("open");
+  b.innerHTML=`<div class="row sb"><h2>${date}(${wdK(date)}) 올린 캡처</h2><button class="btn ghost sm" data-act="closeCaps">닫기</button></div><div class="mu sm" style="margin:8px 0">불러오는 중…</div>`;
+  try{ const qs=await getDocs(query(collection(db,"journal","main","captures"),where("date","==",date))); const L=[]; qs.forEach(d=>L.push({id:d.id,...d.data()})); L.sort((p,q)=>p.id<q.id?-1:1);
+    b.innerHTML=`<div class="row sb"><h2>${date}(${wdK(date)}) 올린 캡처</h2><button class="btn ghost sm" data-act="closeCaps">닫기</button></div>`+(L.length?L.map(c=>{ const t=c.uploadedAt&&c.uploadedAt.toDate?c.uploadedAt.toDate():null;
+      return `<div class="capi"><div class="row sb"><span class="mu sm">${t?t.toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+" 업로드":""}${c.note?" · "+esc(c.note):""}</span><button class="btn ghost sm" data-act="delCap" data-v="${c.id}" data-d="${date}">이 캡처 삭제</button></div><a href="${c.img}" target="_blank" rel="noopener"><img src="${c.img}" alt="캡처"></a></div>`; }).join(""):`<div class="empty-box" style="margin-top:12px">이 날짜에 저장된 캡처가 없습니다. 2026-12-14 이후 '캡처 업로드'로 읽어 저장한 캡처부터 보관됩니다.</div>`);
+  }catch(e){ b.innerHTML+=`<div class="warn">불러오기 실패: ${esc(e.code||e.message)}</div>`; } }
+async function delCap(id,date){ if(!confirm("이 캡처 이미지를 삭제할까요? (매매 기록은 그대로 남습니다)")) return; await deleteDoc(doc(db,"journal","main","captures",id)); toast("캡처를 삭제했습니다"); openCaps(date); }
+async function capImg(file){ const url=URL.createObjectURL(file); const img=new Image(); img.src=url; await img.decode(); let mx=1500,q=0.72,out=""; for(let k=0;k<5;k++){ const sc=Math.min(1,mx/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext("2d").drawImage(img,0,0,c.width,c.height); out=c.toDataURL("image/jpeg",q); if(out.length<900000) break; mx=Math.round(mx*0.8); q=Math.max(0.5,q-0.07); } URL.revokeObjectURL(url); return out; }
 async function imgToB64(file){ const url=URL.createObjectURL(file); const img=new Image(); img.src=url; await img.decode(); const sc=Math.min(1,1800/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); return c.toDataURL("image/jpeg",0.9).split(",")[1]; }
 const AI_PROMPT=`이 이미지는 한국 증권사 앱/HTS의 당일 실현손익 또는 매매일지 화면 캡처다. 화면이 좌우(또는 상하)로 분할되어 두 증권사 화면이 함께 있을 수 있다.
 - 각 화면 영역마다 별도 section으로 읽어라. 화면 안의 로고·메뉴명·화면 제목(예: 키움 '실현손익', 영웅문 / 미래에셋 '국내주식 매매일지', M-STOCK)으로 증권사를 판단한다.
 - 증권사를 판단할 단서가 없으면 위치로 정한다: 왼쪽(또는 위)=kiwoom, 오른쪽(또는 아래)=mirae. 한 화면만 있으면 단서로 판단하고 없으면 unknown.
 - 화면에 보이는 값만 읽고, 아래 JSON 하나만 출력하라. 설명·코드블록 표시 금지.
-{"sections":[{"position":"left|right|top|bottom|full","broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"sellQty":숫자|null,"sell":매도금액|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null}]}]}
-규칙: 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계.`;
+{"sections":[{"position":"left|right|top|bottom|full","broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"sellQty":숫자|null,"sell":매도금액|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null,"market":"KOSPI|KOSDAQ|ETF|null"}]}]}
+규칙: 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계. market은 화면에 없더라도 그 종목의 상장시장(코스피=KOSPI, 코스닥=KOSDAQ, ETF/ETN=ETF)을 확실히 알면 적고 모르면 null.`;
 async function aiRead(){
   const f=document.getElementById("fImg").files[0]; const st=document.getElementById("fAiState");
   if(!f) return toast("캡처 이미지를 먼저 고르세요");
   const key=S.settings&&S.settings.anthropicKey; if(!key){ st.textContent="설정(톱니바퀴)에서 Claude API 키를 먼저 넣어 주세요"; return; }
   st.textContent="Claude가 읽는 중…";
   try{
-    const data=await imgToB64(f);
+    const data=await imgToB64(f); try{ MD.img=await capImg(f); }catch(e){ MD.img=null; }
     const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:(S.settings.model||"claude-sonnet-5-5"),max_tokens:2500,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:AI_PROMPT}]}]})});
     const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
     const txt=(j.content||[]).map(c=>c.text||"").join(""); const m=txt.match(/\{[\s\S]*\}/); if(!m) throw new Error("결과를 해석하지 못했습니다");
     const o=JSON.parse(m[0]); let secs=o.sections||[{broker:o.broker,date:o.date,screenTotal:o.screenTotal,trades:o.trades}];
     const used=new Set(); secs=secs.map((x,i)=>{ let b=x.broker; if(b!=="kiwoom"&&b!=="mirae"){ b=(x.position==="right"||x.position==="bottom")?"mirae":(x.position==="left"||x.position==="top")?"kiwoom":(secs.length===1?MD.cur:(i===0?"kiwoom":"mirae")); } if(used.has(b)) b=b==="kiwoom"?"mirae":"kiwoom"; used.add(b); return {...x,broker:b}; });
+    { const mp={}, cp={}; secs.forEach(x=>(x.trades||[]).forEach(t=>{ const n=t.name&&nmz(t.name); if(!n) return; if(/^(KOSPI|KOSDAQ|ETF)$/.test(t.market||"")&&!S.mkt[n]&&!S.mkt[t.name]){ mp[t.name]=t.market; S.mkt[t.name]=t.market; } if(/^\d{6}$/.test(t.code||"")&&!S.codes[n]){ cp[n]=t.code; S.codes[n]=t.code; } }));
+      if(Object.keys(mp).length||Object.keys(cp).length) setDoc(doc(db,"journal","main","meta","market"),{map:mp,codes:cp},{merge:true}).catch(()=>{}); }
     const dt=secs.map(x=>x.date).find(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x)); if(dt) document.getElementById("fDate").value=dt;
     const date=document.getElementById("fDate").value; tableToDraft();
     for(const x of secs){ const prev=S.days[date+"_"+x.broker];
@@ -913,6 +952,9 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "hist": hideTip(); openHist(b.dataset.n, S.tab==="day"?S.date:null); break;
     case "closeHist": document.getElementById("hist").classList.remove("open"); break;
     case "openSet": openSet(); break;
+    case "caps": openCaps(v); break;
+    case "closeCaps": document.getElementById("capm").classList.remove("open"); break;
+    case "delCap": delCap(v,b.dataset.d).catch(err=>toast("삭제 실패: "+err.code)); break;
     case "installApp": installApp(); break;
     case "closeSet": document.getElementById("setm").classList.remove("open"); break;
     case "saveSet": saveSet().catch(err=>toast("저장 실패: "+err.code)); break;
