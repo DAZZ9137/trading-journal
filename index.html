@@ -380,6 +380,7 @@ html,body{overscroll-behavior-y:contain}
  .mast .rt svg{width:16px;height:16px}
 }
 @media(max-width:379px){.brand .by{display:none}}
+.pdfsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.pdfsum>div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.pdfsum span{display:block}
 </style>
 </head>
 <body>
@@ -388,7 +389,7 @@ html,body{overscroll-behavior-y:contain}
 <div id="tip"></div>
 
 <div class="modal" id="modal"><div class="sheet">
-  <div class="row sb"><h2>매매 기록 입력 · 수정</h2><button class="btn ghost sm" data-act="closeModal">닫기</button></div>
+  <div class="row sb"><h2>매매 기록 입력 · 수정</h2><div class="row" style="gap:6px"><button class="btn sm" data-act="openPdf">PDF 반영</button><button class="btn ghost sm" data-act="closeModal">닫기</button></div></div>
   <div class="row">
     <label class="mu sm">날짜 <input type="date" id="fDate"></label>
     <label class="mu sm">증권사 <select id="fBroker"><option value="kiwoom">키움</option><option value="mirae">미래에셋</option></select></label><span class="tags" id="fDrafts"></span>
@@ -412,6 +413,12 @@ html,body{overscroll-behavior-y:contain}
   </div>
 </div></div>
 <div class="modal" id="hist"><div class="sheet" id="histBody"></div></div>
+<div class="modal" id="pdfm"><div class="sheet" style="max-width:640px">
+  <div class="row sb"><h2>PDF 거래내역 반영</h2><button class="btn ghost sm" data-act="closePdf">닫기</button></div>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><input type="file" id="pFile" accept="application/pdf,.pdf"></div>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:center"><label class="mu sm">PDF 비밀번호 <input type="password" id="pPw" autocomplete="off" style="width:160px"></label><label class="mu sm"><input type="checkbox" id="pSavePw"> 비밀번호 저장</label><button class="btn pri sm" data-act="readPdf">읽기</button></div>
+  <div id="pOut" style="margin-top:12px"></div>
+</div></div>
 <div class="modal" id="capm"><div class="sheet" id="capBody" style="max-width:1000px"></div></div>
 <div class="modal" id="setm"><div class="sheet" style="max-width:560px">
   <div class="row sb"><h2>설정</h2><button class="btn ghost sm" data-act="closeSet">닫기</button></div>
@@ -441,7 +448,7 @@ html,body{overscroll-behavior-y:contain}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, query, where, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyA5IE4j6wvMUd0s0TyLeEOay22ypo83g4Q",
@@ -1008,6 +1015,115 @@ async function noTrade(){ const date=document.getElementById("fDate").value, bro
   await setDoc(doc(daysCol,date+"_"+broker),{date,broker,status:"confirmed",trades:[],totalPnl:0,noTrade:true,capturedAt:serverTimestamp()}); document.getElementById("modal").classList.remove("open"); toast("거래 없음으로 저장됨"); }
 async function deleteDay(){ const id=document.getElementById("fDate").value+"_"+document.getElementById("fBroker").value; if(!S.days[id]) return toast("저장된 기록이 없습니다"); if(!confirm(id+" 기록을 삭제할까요?")) return; await deleteDoc(doc(daysCol,id)); document.getElementById("modal").classList.remove("open"); toast("삭제됨"); }
 
+// ---- shared PDF parsers (browser + node) ----
+function pdfItems(tc){ return tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],s:i.str.trim()})); }
+const NUM=s=>Number(String(s).replace(/,/g,""))||0;
+function parseKiwoomPage(items,out){
+  const rows={}; for(const it of items){ const y=Math.round(it.y); (rows[y]=rows[y]||[]).push(it); }
+  const ys=Object.keys(rows).map(Number).sort((a,b)=>b-a);
+  const line=y=>rows[y].slice().sort((a,b)=>a.x-b.x);
+  for(let i=0;i<ys.length;i++){ const l1=line(ys[i]); const d=l1.find(t=>t.x<45&&/^\d{4}\/\d{2}\/\d{2}$/.test(t.s)); if(!d) continue;
+    const y2=ys.find(y=>y<ys[i]&&y>ys[i]-28&&rows[y].some(t=>t.x<45&&/^[A-Z]{3}$/.test(t.s))); if(y2==null) continue; const l2=line(y2);
+    const typ=l2.filter(t=>t.x>=60&&t.x<200).map(t=>t.s).join(""); const m=typ.match(/^(KOSDAQ|장내)(매수|매도)$/); if(!m) continue;
+    const pick=(L,a,b)=>L.filter(t=>t.x>=a&&t.x<b).map(t=>t.s).join("");
+    const name=pick(l1,60,222), qty=NUM(pick(l1,222,285)), amt=NUM(pick(l1,285,380)), fee=NUM(pick(l1,380,440)), price=NUM(pick(l2,200,282)), tax=NUM(pick(l2,380,440));
+    out.push({broker:"kiwoom",date:d.s.replace(/\//g,"-"),name,side:m[2]==="매수"?"buy":"sell",qty,price,amt,fee,tax,market:m[1]==="KOSDAQ"?"KOSDAQ":"KOSPI"}); }
+}
+function parseMiraePage(items,out){
+  const anchors=items.filter(t=>t.y<40&&t.x>190&&/^\d{4}\/\d{2}\/\d{2}$/.test(t.s));
+  for(const a of anchors){ const col=items.filter(t=>t.x>=a.x-8&&t.x<a.x+52);
+    const f=(y0,y1,o0,o1)=>col.filter(t=>t.y>=y0&&t.y<y1&&t.x-a.x>=o0&&t.x-a.x<o1);
+    const typ=f(68,82,-8,52).map(t=>t.s).join("");
+    let side=null; if(typ==="주식매수입고") side="buy"; else if(typ==="주식매도출고") side="sell"; else if(/^액면병합출고/.test(typ)) side="splitOut"; else if(/^액면병합입고/.test(typ)) side="splitIn"; else continue;
+    const code=(f(235,255,-8,52).map(t=>t.s).find(s=>/^A\w{6}$/.test(s))||"").slice(1);
+    const pn=f(195,236,8,52).sort((p,q)=>q.y-p.y||p.x-q.x).map(t=>t.s).join(" ").trim();
+    const mm=pn.match(/^([\d,]+)\s*(.*)$/); const price=mm?NUM(mm[1]):0; let name=(mm?mm[2]:pn).replace(/\s+/g," ").trim();
+    if(!name) name=f(235,255,6,52).map(t=>t.s).filter(s=>!/^A\w{6}$/.test(s)).join(" ").trim();
+    const qty=NUM(f(155,185,8,52).map(t=>t.s).join("")); const amt=NUM(f(455,480,-8,8).map(t=>t.s).join(""));
+    const fee=NUM(f(405,435,-8,8).map(t=>t.s).join("")); const tax=NUM(f(405,435,8,52).map(t=>t.s).join(""));
+    out.push({broker:"mirae",date:a.s.replace(/\//g,"-"),name,code,side,qty,price,amt,fee,tax}); }
+}
+function detectBroker(text){ if(/잔고 및 거래 명세서|Kiwoom|키움/.test(text)) return "kiwoom"; if(/미래에셋|거래내역서/.test(text)) return "mirae"; return null; }
+
+// ---- build daily docs (moving average, carry-over holdings) ----
+function nmzP(n){ return String(n||"").trim().replace(/보통주$/,"").replace(/^삼성\s+/,"").replace(/\s*증권상장지수.*$/,"").trim(); }
+function buildDaysFromTrades(trades,startPos,fb){
+  const pos={}; (startPos||[]).forEach(p=>{ pos[nmzP(p.name)]={q:p.qty,c:p.qty*p.avg,code:p.code||""}; });
+  const T=trades.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.side==="buy"?0:1)-(b.side==="buy"?0:1));
+  const rows={}, warn=[]; let splitOld={};
+  for(const t of T){ const k=nmzP(t.name); const P=pos[k]||(pos[k]={q:0,c:0,code:t.code||""}); if(t.code) P.code=t.code;
+    if(t.side==="splitOut"){ splitOld[k]=t.qty; continue; }
+    if(t.side==="splitIn"){ if(P.q>0) P.q=t.qty; continue; }
+    const rk=t.date+"|"+k; const r=rows[rk]||(rows[rk]={date:t.date,name:t.name,code:t.code||P.code||"",market:t.market||"",bq:0,ba:0,sq:0,sa:0,pnl:0,cost:0,fee:0,noBasis:false});
+    r.fee+=t.fee+t.tax;
+    if(t.side==="buy"){ P.q+=t.qty; P.c+=t.amt+t.fee; r.bq+=t.qty; r.ba+=t.amt; }
+    else { let q=t.qty, cost; if(P.q>=q-1e-9){ cost=P.c/P.q*q; P.c-=cost; P.q-=q; } else { const have=P.q; const fc=fb?fb(t.date,t.name,q-have):null; cost=(have?P.c:0)+(fc!=null?fc:(q-have)*(t.amt/q)); P.q=0; P.c=0; r.noBasis=fc==null; warn.push(t.date+" "+t.name+" 보유수량 부족"); }
+      r.sq+=q; r.sa+=t.amt; r.cost+=cost; r.pnl+=t.amt-t.fee-t.tax-cost; } }
+  const days={};
+  for(const r of Object.values(rows)){ const tr={name:r.name,buy:Math.round(r.ba),buyQty:r.bq,sell:Math.round(r.sa),sellQty:r.sq,fee:Math.round(r.fee)}; if(r.code) tr.code=r.code; if(r.market) tr.market=r.market;
+    if(r.sq>0){ tr.pnl=Math.round(r.pnl); tr.rate=r.cost?Math.round(r.pnl/r.cost*10000)/100:0; tr.qty=r.sq; tr.avg=Math.round(r.cost/r.sq); if(r.noBasis) tr.noBasis=true; }
+    else { tr.pnl=0; tr.rate=0; tr.qty=r.bq; tr.avg=Math.round(r.ba/r.bq); }
+    (days[r.date]=days[r.date]||[]).push(tr); }
+  const endPos=Object.entries(pos).filter(([k,p])=>p.q>0.5).map(([k,p])=>({name:k,code:p.code,qty:Math.round(p.q),avg:Math.round(p.c/p.q)}));
+  return {days,endPos,warn};
+}
+
+
+/* ---------- PDF 거래내역 반영 ---------- */
+const PDFJS="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+let PJ=null; async function pdfjsLib(){ if(PJ) return PJ; PJ=await import(PDFJS+"pdf.min.mjs"); PJ.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.mjs"; return PJ; }
+let PDFR=null;
+function openPdf(){ const m=document.getElementById("pdfm"); m.classList.add("open"); PDFR=null;
+  document.getElementById("pFile").value=""; document.getElementById("pPw").value=(S.settings&&S.settings.pdfPassword)||""; document.getElementById("pSavePw").checked=!(S.settings&&S.settings.pdfPassword);
+  document.getElementById("pOut").innerHTML=`<div class="mu sm">키움 '잔고 및 거래 명세서', 미래에셋 '거래내역(증명서)' PDF를 올리면 그 기간의 매매 기록을 PDF 값으로 다시 계산해 덮어씁니다. 메모·태그는 그대로 둡니다.</div>`; }
+function basePositions(broker,start){ const pos={}; let from="";
+  const snap=S.pos&&S.pos.list&&S.pos.asOf&&S.pos.asOf<start?S.pos:null;
+  if(snap){ from=snap.asOf; snap.list.filter(x=>x.broker===broker).forEach(x=>{ pos[nmzP(x.name)]={q:x.qty,c:x.qty*x.avg,code:x.code||""}; }); }
+  Object.values(S.days).filter(z=>z.broker===broker&&!z.noTrade&&z.date>from&&z.date<start).sort((a,b)=>a.date<b.date?-1:1).forEach(z=>(z.trades||[]).forEach(t=>{ const k=nmzP(t.name); const P=pos[k]||(pos[k]={q:0,c:0,code:t.code||""});
+    const bq=Number(t.buyQty||0), sq=Number(t.sellQty||0); if(bq>0){ P.q+=bq; P.c+=Number(t.buy||0); }
+    if(sq>0){ const avg=Number(t.avg)||(P.q?P.c/P.q:0); P.c-=avg*sq; P.q-=sq; if(P.q<=0.5){ P.q=0; P.c=0; } } }));
+  return Object.entries(pos).filter(([k,p])=>p.q>0.5).map(([k,p])=>({name:k,code:p.code,qty:p.q,avg:p.c/p.q})); }
+async function readPdf(){ const out=document.getElementById("pOut"); const f=document.getElementById("pFile").files[0]; if(!f) return toast("PDF 파일을 고르세요");
+  const pw=document.getElementById("pPw").value; out.innerHTML=`<div class="mu sm">PDF 여는 중…</div>`;
+  try{ const lib=await pdfjsLib(); const data=new Uint8Array(await f.arrayBuffer());
+    let docp; try{ docp=await lib.getDocument({data,password:pw||undefined}).promise; }catch(e){ if(e&&e.name==="PasswordException"){ out.innerHTML=`<div class="warn">${e.code===2?"비밀번호가 맞지 않습니다.":"이 PDF는 비밀번호가 필요합니다."} 비밀번호를 확인하고 다시 읽어 주세요.</div>`; document.getElementById("pPw").focus(); return; } throw e; }
+    const trades=[]; let broker=null, head="";
+    for(let pg=1; pg<=docp.numPages; pg++){ const items=pdfItems(await (await docp.getPage(pg)).getTextContent()); if(pg<=2) head+=" "+items.map(i=>i.s).join(" "); if(!broker) broker=detectBroker(head);
+      if(broker==="kiwoom") parseKiwoomPage(items,trades); else if(broker==="mirae") parseMiraePage(items,trades);
+      if(pg%10===0) out.innerHTML=`<div class="mu sm">읽는 중… ${pg}/${docp.numPages}쪽</div>`; }
+    if(!broker) throw new Error("키움·미래에셋 거래내역 PDF로 인식하지 못했습니다");
+    const tr=trades.filter(t=>t.side==="buy"||t.side==="sell"); const ds=tr.map(t=>t.date).sort();
+    const pm=head.match(/(\d{4})\/(\d{2})\/(\d{2})\s*~\s*(\d{4})\/(\d{2})\/(\d{2})/);
+    const start=pm?`${pm[1]}-${pm[2]}-${pm[3]}`:(ds[0]||""), end=pm?`${pm[4]}-${pm[5]}-${pm[6]}`:(ds[ds.length-1]||"");
+    const base=basePositions(broker,start);
+    const fb=(date,name,q)=>{ const z=S.days[date+"_"+broker]; const t=z&&(z.trades||[]).find(y=>nmzP(y.name)===nmzP(name)); return t&&t.avg?t.avg*q:null; };
+    const R=buildDaysFromTrades(trades,base,fb);
+    const ex=Object.values(S.days).filter(z=>z.broker===broker&&z.date>=start&&z.date<=end);
+    const stale=ex.filter(z=>!z.noTrade&&!R.days[z.date]);
+    const exTot=ex.reduce((a,z)=>a+Number(z.totalPnl||0),0), newTot=Object.values(R.days).flat().reduce((a,t)=>a+Number(t.pnl||0),0);
+    PDFR={broker,start,end,R,stale,pw}; const nb=Object.values(R.days).flat().filter(t=>t.noBasis).length;
+    out.innerHTML=`<div class="pdfsum"><div><span class="mu sm">증권사 · 기간</span><b>${BRK[broker]} · ${start} ~ ${end}</b></div><div><span class="mu sm">거래 · 매매일</span><b>${tr.length}건 · ${Object.keys(R.days).length}일</b></div>
+      <div><span class="mu sm">실현손익 (PDF 기준)</span><b class="${cls(newTot)}">${fmt(newTot)}원</b></div><div><span class="mu sm">지금 앱 기록 (같은 기간)</span><b class="${cls(exTot)}">${fmt(exTot)}원</b> <span class="mu sm">차이 ${fmt(newTot-exTot)}</span></div></div>
+      ${stale.length?`<label class="mu sm" style="display:block;margin-top:8px"><input type="checkbox" id="pDelStale" checked> PDF에 없는 날의 기존 ${BRK[broker]} 기록 ${stale.length}건 삭제 (${stale.map(z=>z.date.slice(5)).join(", ")})</label>`:""}
+      ${nb?`<div class="warn sm" style="margin-top:6px">매수 내역이 기간 밖에 있어 원가를 알 수 없는 매도 ${nb}건은 매도금액 기준으로 손익 0에 가깝게 잡힙니다.</div>`:""}
+      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" data-act="applyPdf">이 내용으로 반영</button></div>`;
+  }catch(e){ out.innerHTML=`<div class="warn">읽기 실패: ${esc(e.message||String(e))}</div>`; } }
+async function applyPdf(){ if(!PDFR) return; const {broker,start,end,R,stale,pw}=PDFR; const delStale=document.getElementById("pDelStale")?.checked;
+  const out=document.getElementById("pOut"); out.insertAdjacentHTML("beforeend",`<div class="mu sm">반영 중…</div>`);
+  const ops=[];
+  for(const [date,list] of Object.entries(R.days)){ const id=date+"_"+broker, prev=S.days[id], pt=(prev&&prev.trades)||[];
+    const trades=list.map(t=>{ const p=pt.find(y=>nmzP(y.name)===nmzP(t.name)); const o={...t}; if(p&&p.memo) o.memo=p.memo; if(p&&p.tags) o.tags=p.tags; return o; });
+    ops.push(["set",id,{date,broker,status:"confirmed",trades,totalPnl:trades.reduce((a,t)=>a+Number(t.pnl||0),0),noTrade:false,source:"pdf",syncedAt:serverTimestamp()}]); }
+  if(delStale) stale.forEach(z=>ops.push(["del",z.id]));
+  for(let i=0;i<ops.length;i+=400){ const b=writeBatch(db); ops.slice(i,i+400).forEach(([k,id,d])=>k==="set"?b.set(doc(daysCol,id),d):b.delete(doc(daysCol,id))); await b.commit(); }
+  // 시장·코드 보강
+  const mp={}, cp={}; Object.values(R.days).flat().forEach(t=>{ const n=nmzP(t.name); if(t.market&&!S.mkt[n]&&!S.mkt[t.name]) mp[t.name]=t.market; if(t.code&&!S.codes[n]) cp[n]=t.code; });
+  if(Object.keys(mp).length||Object.keys(cp).length) await setDoc(doc(db,"journal","main","meta","market"),{map:mp,codes:cp},{merge:true}).catch(()=>{});
+  // 보유 스냅샷 갱신(기간 끝이 기존보다 같거나 늦을 때)
+  if(!S.pos||!S.pos.asOf||end>=S.pos.asOf){ const other=((S.pos&&S.pos.list)||[]).filter(x=>x.broker!==broker); await setDoc(doc(db,"journal","main","meta","positions"),{asOf:end,source:"거래내역 PDF 이동평균",list:[...other,...R.endPos.map(x=>({broker,...x}))],updatedAt:serverTimestamp()}); }
+  if(document.getElementById("pSavePw").checked&&pw) await setDoc(doc(db,"journal","main","meta","settings"),{pdfPassword:pw},{merge:true});
+  document.getElementById("pdfm").classList.remove("open"); toast(`${BRK[broker]} ${start}~${end} PDF 반영: ${Object.keys(R.days).length}일${delStale&&stale.length?` · ${stale.length}건 삭제`:""}`); }
+
 /* ---------- capture → Claude ---------- */
 async function openCaps(date){ const m=document.getElementById("capm"), b=document.getElementById("capBody"); m.classList.add("open");
   b.innerHTML=`<div class="row sb"><h2>${date}(${wdK(date)}) 올린 캡처</h2><button class="btn ghost sm" data-act="closeCaps">닫기</button></div><div class="mu sm" style="margin:8px 0">불러오는 중…</div>`;
@@ -1094,6 +1210,10 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "closeHist": document.getElementById("hist").classList.remove("open"); break;
     case "openSet": openSet(); break;
     case "caps": openCaps(v); break;
+    case "openPdf": document.getElementById("modal").classList.remove("open"); openPdf(); break;
+    case "closePdf": document.getElementById("pdfm").classList.remove("open"); break;
+    case "readPdf": readPdf(); break;
+    case "applyPdf": b.disabled=true; applyPdf().catch(err=>{ b.disabled=false; toast("반영 실패: "+(err.code||err.message)); }); break;
     case "closeCaps": document.getElementById("capm").classList.remove("open"); break;
     case "delCap": delCap(v,b.dataset.d).catch(err=>toast("삭제 실패: "+err.code)); break;
     case "installApp": installApp(); break;
