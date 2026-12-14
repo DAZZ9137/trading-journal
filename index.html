@@ -381,6 +381,19 @@ html,body{overscroll-behavior-y:contain}
 }
 @media(max-width:379px){.brand .by{display:none}}
 .pdfsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.pdfsum>div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.pdfsum span{display:block}
+
+/* v5.12 phone day strip */
+.dstrip{display:none}
+@media(max-width:640px){
+ .tab-day .hz .mcal{display:none}
+ .dstrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ .dstrip .ds{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx)}
+ .dstrip .ds .w{font-size:11px;color:var(--mu)}.dstrip .ds b{font-size:17px;line-height:1.1}.dstrip .ds .a{font-size:11px;font-weight:700;color:var(--mu)}
+ .dstrip .ds.up .a{color:var(--up)}.dstrip .ds.dn .a{color:var(--dn)}
+ .dstrip .ds.on{border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
+ .dstrip .ds.fut{opacity:.35}
+ .dstrip .nd{position:absolute;top:5px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--ac)}
+}
 </style>
 </head>
 <body>
@@ -425,6 +438,10 @@ html,body{overscroll-behavior-y:contain}
   <div id="sInstall" style="padding-bottom:12px"><b>홈 화면에 앱으로 설치</b>
     <div class="mu sm" id="sInstMsg" style="margin:4px 0 8px"></div>
     <div class="row"><button class="btn pri sm" data-act="installApp" id="sInstBtn" style="display:none">앱 설치</button></div>
+  </div>
+  <div style="border-top:1px solid var(--line);padding-top:12px;padding-bottom:12px"><b>PC에서 키움·미래에셋 프로그램 열기 (윈도우)</b>
+    <div class="mu sm" style="margin:4px 0 8px">아래 파일을 내려받아 한 번 실행(더블클릭 → 예)하면, PC에서 키움 버튼은 영웅문4, 미래에셋 버튼은 카이로스를 엽니다. 처음 누를 때 브라우저가 "열기" 확인을 물으면 "항상 허용"에 체크하세요.</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn sm" href="pc-launchers.reg" download>설정 파일 받기</a><a class="btn ghost sm" href="pc-launchers-remove.reg" download>설정 지우기 파일</a></div>
   </div>
   <div style="border-top:1px solid var(--line);padding-top:12px;padding-bottom:12px"><b>바로가기 앱 연결 (안드로이드)</b>
     <div class="mu sm" style="margin:4px 0 8px">버튼이 앱을 못 열고 스토어로 가면, Play 스토어에서 그 앱 → 공유 → 링크 복사 후 아래에 붙여 넣으세요. 이 기기에만 저장됩니다.</div>
@@ -566,7 +583,7 @@ function render(){
   const allD=Object.keys(dayTotals()).sort(); const meta=allD.length?`기록 ${allD.length}일 · 최근 ${allD[allD.length-1].slice(2).replace(/-/g,".")}`:"기록 없음";
   let body;
   const hz=x=>`<div class="hz">${miniCalHtml()}<div class="hzm">${x}</div></div>`;
-  if(S.tab==="day") body=hz(kpisHtml(list,trades))+detailHtml()+miniHtml(trades)+diaryHtml();
+  if(S.tab==="day") body=dstripHtml()+hz(kpisHtml(list,trades))+detailHtml()+miniHtml(trades)+diaryHtml();
   else if(S.tab==="week") body=hz(weekCalHtml())+kpisHtml(list,trades)+`<div class="two">${barsHtml(a,b,"요일별 손익")}${idxRangeHtml(a,b)}</div>`+stockTableHtml(trades)+miniHtml(trades);
   else if(S.tab==="month") body=`<div class="mz">${monthCalHtml()}<div class="mzk">${kpisHtml(list,trades)}</div></div>`+`<div class="two">${barsHtml(a,b,"일별 손익")}${idxRangeHtml(a,b)}</div>`+patternHtml(trades)+stockTableHtml(trades)+miniHtml(trades);
   else body=kpisHtml(list,trades)+yearHtml()+yearFlowHtml()+indexChartHtml();
@@ -700,6 +717,9 @@ function indexChartHtml(){
   <div class="mu sm" style="margin:4px 0 8px">${b<ix[0]?"전년 마지막 거래일":"연초 첫 거래일"} 종가 대비 등락률 · 기준일 ${I.d[li]} · 출처 ${esc(I.src||"")}</div>
   <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${ml}<path d="${path(K)}" fill="none" stroke="#2E9E4F" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#C2389B" stroke-width="2"/>${hits}</svg></div></section>`;
 }
+function dstripHtml(){ const mon=mondayOf(S.date), tot=dayTotals(), t=todayStr();
+  return `<div class="dstrip">${[0,1,2,3,4].map(i=>{ const d=addDays(mon,i), x=tot[d]; const c=["ds",d===S.date?"on":"",x?(x.pnl>0?"up":x.pnl<0?"dn":""):"",d>t?"fut":""].join(" ");
+    return `<button class="${c}" data-act="pickDay" data-v="${d}"${d>t?" disabled":""}><span class="w">${wdK(d)}</span><b>${Number(d.slice(8))}</b><span class="a">${x?(x.pnl?fmtK(x.pnl):"0"):"-"}</span>${hasNote(d)?'<i class="nd"></i>':""}</button>`; }).join("")}</div>`; }
 function miniCalHtml(){
   const m=S.cm||S.date.slice(0,7), tot=dayTotals(), t=todayStr();
   const prev=(()=>{ const x=parseD(m+"-01"); x.setUTCMonth(x.getUTCMonth()-1); return dstr(x).slice(0,7); })();
@@ -732,14 +752,15 @@ function qpkg(k){ try{ const v=(JSON.parse(localStorage.getItem("qpkg")||"{}"))[
 function appLink(k,q,ios,web){ const isA=/Android/i.test(navigator.userAgent), isI=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   const store="https://play.google.com/store/search?q="+encodeURIComponent(q)+"&c=apps";
   if(isA){ const pk=qpkg(k); return pk?`intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${pk};S.browser_fallback_url=${encodeURIComponent(web||("https://play.google.com/store/apps/details?id="+pk))};end`:("market://search?q="+encodeURIComponent(q)+"&c=apps"); }
-  if(isI) return ios; return web||ios; }
+  if(isI) return ios; return PC_LINK[k]||web||ios; }
+const PC_LINK={save:"https://www.saveticker.com/news",kiwoom:"dazz-kiwoom:open",mirae:"dazz-mirae:open"};
 function qlinksHtml(){
   const fav=d=>`https://www.google.com/s2/favicons?domain=${d}&sz=64`;
   const L=[["네이버증권","네이버",appLink("naver","네이버페이","https://apps.apple.com/kr/app/id1554807824","https://m.stock.naver.com/"),"#03C75A",IC_NAV],
     ["SAVE","SAVE",appLink("save","SAVE 투자의 모든 소식","https://apps.apple.com/kr/app/id6751139540",""),"#5B5BD6",IC_SAVE],
     ["키움증권","키움",appLink("kiwoom","영웅문S#","https://apps.apple.com/kr/app/id1570370057","https://www.kiwoom.com/"),"#7B4FE0",fav("kiwoom.com")],
     ["미래에셋증권","미래에셋",appLink("mirae","미래에셋증권 M-STOCK","https://apps.apple.com/kr/app/id1248716281","https://securities.miraeasset.com/"),"#E5671E",fav("securities.miraeasset.com")]];
-  return `<nav class="ql">${L.map(([n,sn,u,c,ic])=>`<a href="${u}" target="_blank" rel="noopener" style="--q:${c}" title="${n} 열기">${ic?`<img src="${ic}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${sn[0]}'}))">`:`<i>${sn[0]}</i>`}<span class="lf">${n}</span><span class="sf">${sn}</span></a>`).join("")}</nav>`; }
+  return `<nav class="ql">${L.map(([n,sn,u,c,ic])=>`<a href="${u}"${/^dazz-/.test(u)?' data-pc="1"':' target="_blank" rel="noopener"'} style="--q:${c}" title="${n} 열기">${ic?`<img src="${ic}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${sn[0]}'}))">`:`<i>${sn[0]}</i>`}<span class="lf">${n}</span><span class="sf">${sn}</span></a>`).join("")}</nav>`; }
 function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw||1))), f=raw/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
 function axK(v){ const a=Math.abs(v), s=v>0?"+":(v<0?"-":""); if(a===0) return "0"; if(a>=10000) return s+(a/10000).toLocaleString("ko-KR",{maximumFractionDigits:1})+"만"; return s+a.toLocaleString("ko-KR"); }
 function barsHtml(a,b,title){
