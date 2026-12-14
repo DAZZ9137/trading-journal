@@ -367,6 +367,26 @@ html,body{overscroll-behavior-y:contain}
  .mast .rt{grid-column:2;grid-row:2}
 }
 @media(max-width:370px){.brand .by{display:none}.ql a{width:28px;height:28px}.ql a img,.ql a i{width:20px;height:20px}}
+
+/* v5.9.11 phone header: all buttons on one line */
+@media(max-width:640px){
+ .mast{grid-template-columns:minmax(0,1fr) auto auto;column-gap:4px;row-gap:4px}
+ .mast>div:first-child{grid-column:1;grid-row:1}
+ .ql{grid-column:2;grid-row:1;justify-self:end;gap:3px}
+ .mast .rt{grid-column:3;grid-row:1;gap:3px;flex-wrap:nowrap}
+ .mast .meta{grid-column:1/-1;grid-row:2;justify-self:end;text-align:right}
+ .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:28px;height:28px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+ .ql a img,.ql a i{width:20px;height:20px}
+ .mast .rt svg{width:15px;height:15px}
+ .brand .by{display:none}
+ .brand{font-size:15px}
+}
+@media(max-width:379px){
+ .mast{grid-template-columns:minmax(0,1fr) auto}
+ .mast .meta{grid-column:2;grid-row:1;align-self:center}
+ .ql{grid-column:1;grid-row:2;justify-self:start}
+ .mast .rt{grid-column:2;grid-row:2}
+}
 </style>
 </head>
 <body>
