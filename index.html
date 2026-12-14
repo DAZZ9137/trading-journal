@@ -309,6 +309,17 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 .dnav .dt.t-day{width:150px}.dnav .dt.t-week{width:205px}.dnav .dt.t-month{width:104px}.dnav .dt.t-year{width:64px}
 @media(max-width:420px){.dnav .dt.t-week{width:96px}}
 @media(max-width:640px){.dnav .dt.t-day{width:136px}}
+
+/* v5.9.5 month compact */
+@media(max-width:1000px){.mz{grid-template-columns:minmax(0,1fr) 240px;gap:12px}.mz .mzk .kpis{grid-template-columns:1fr;gap:8px}
+ .cal.m .cell,.cal.m .wkl{height:58px}.cal.m .cell b{font-size:14px}.cal.m{grid-template-columns:44px repeat(5,minmax(0,1fr));gap:5px}}
+@media(max-width:700px){.mz{grid-template-columns:1fr}.mz .mzk .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mzk .kpi{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:12px 14px}
+.mzk .kpi>.v{font-size:clamp(19px,2.2vw,26px);white-space:nowrap}
+.mzk .kpi .lr{gap:10px}
+.mzk .kpi .lr>div{min-width:0}
+.mzk .kpi .lr .v{font-size:clamp(18px,2vw,24px)}
+@media(min-width:1001px){.cal.m .cell,.cal.m .wkl{height:64px}}
 </style>
 </head>
 <body>
