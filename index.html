@@ -368,32 +368,20 @@ html,body{overscroll-behavior-y:contain}
 }
 @media(max-width:370px){.brand .by{display:none}.ql a{width:28px;height:28px}.ql a img,.ql a i{width:20px;height:20px}}
 
-/* v5.9.12 phone header: row1 title | 기록, row2 바로가기 4 | 버튼 3 */
+/* v5.12.1 phone header: row1 [로고 주식매매일지(DAZZ 위·우측정렬)] [바로가기4] / row2 [기록] [버튼3] */
 @media(max-width:640px){
- .mast{grid-template-columns:minmax(0,1fr) auto;column-gap:6px;row-gap:6px}
- .mast>div:first-child{grid-column:1;grid-row:1;min-width:0}
- .mast .meta{grid-column:2;grid-row:1;justify-self:end;align-self:center;text-align:right;font-size:11px}
- .ql{grid-column:1;grid-row:2;justify-self:start;margin:0;gap:4px}
+ .mast{grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:6px;align-items:center}
+ .mast>div:first-child{grid-column:1;grid-row:1}
+ .ql{grid-column:2;grid-row:1;justify-self:start;margin:0;gap:4px}
+ .mast .meta{grid-column:1;grid-row:2;justify-self:start;align-self:center;text-align:left;font-size:11px}
  .mast .rt{grid-column:2;grid-row:2;justify-self:end;gap:4px;flex-wrap:nowrap}
  .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:32px;height:32px;padding:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center}
  .ql a img,.ql a i{width:22px;height:22px}
  .mast .rt svg{width:16px;height:16px}
+ .brand{position:relative;padding-top:9px}
+ .brand .by{position:absolute;top:-4px;right:0;font-size:8.5px;padding:0 5px;line-height:13px;margin:0;display:inline-block!important}
 }
-@media(max-width:379px){.brand .by{display:none}}
-.pdfsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.pdfsum>div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.pdfsum span{display:block}
-
-/* v5.12 phone day strip */
-.dstrip{display:none}
-@media(max-width:640px){
- .tab-day .hz .mcal{display:none}
- .dstrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
- .dstrip .ds{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx)}
- .dstrip .ds .w{font-size:11px;color:var(--mu)}.dstrip .ds b{font-size:17px;line-height:1.1}.dstrip .ds .a{font-size:11px;font-weight:700;color:var(--mu)}
- .dstrip .ds.up .a{color:var(--up)}.dstrip .ds.dn .a{color:var(--dn)}
- .dstrip .ds.on{border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
- .dstrip .ds.fut{opacity:.35}
- .dstrip .nd{position:absolute;top:5px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--ac)}
-}
+@media(max-width:360px){.ql a{width:29px;height:29px}.ql a img,.ql a i{width:20px;height:20px}.ql{gap:3px}}
 </style>
 </head>
 <body>
