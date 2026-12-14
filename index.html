@@ -388,6 +388,12 @@ html,body{overscroll-behavior-y:contain}
  .mast{column-gap:4px}
  .ql,.mast .rt{gap:3px}
  .ql{margin-left:7px}
+}
+/* v5.12.7 폴드 접은 화면(≤360px): 제목-아이콘 간격 확대 */
+@media(max-width:360px){
+ .ql{margin-left:18px}
+ .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:26px;height:26px}
+ .ql a img,.ql a i{width:18px;height:18px}
  .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:27px;height:27px;border-radius:8px}
  .ql a img,.ql a i{width:19px;height:19px}.mast .rt svg{width:14px;height:14px}
  .brand{font-size:13.5px;gap:4px}.brand .logo{width:22px;height:22px}
