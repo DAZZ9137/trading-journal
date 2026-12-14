@@ -751,7 +751,7 @@ function appLink(k,q,ios,web){ const isA=/Android/i.test(navigator.userAgent), i
 const PC_LINK={save:"https://www.saveticker.com/news",kiwoom:"dazz-kiwoom:open",mirae:"dazz-mirae:open"};
 function qlinksHtml(){
   const fav=d=>`https://www.google.com/s2/favicons?domain=${d}&sz=64`;
-  const L=[["네이버증권","네이버",appLink("naver","네이버페이","https://apps.apple.com/kr/app/id1554807824","https://m.stock.naver.com/"),"#03C75A",IC_NAV],
+  const L=[["네이버증권","네이버","https://m.stock.naver.com/","#03C75A",IC_NAV],
     ["SAVE","SAVE",appLink("save","SAVE 투자의 모든 소식","https://apps.apple.com/kr/app/id6751139540",""),"#5B5BD6",IC_SAVE],
     ["키움증권","키움",appLink("kiwoom","영웅문S#","https://apps.apple.com/kr/app/id1570370057","https://www.kiwoom.com/"),"#7B4FE0",fav("kiwoom.com")],
     ["미래에셋증권","미래에셋",appLink("mirae","미래에셋증권 M-STOCK","https://apps.apple.com/kr/app/id1248716281","https://securities.miraeasset.com/"),"#E5671E",fav("securities.miraeasset.com")]];
