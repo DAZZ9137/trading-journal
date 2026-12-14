@@ -215,7 +215,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
   <div class="row sb"><h2>매매 기록 입력 · 수정</h2><button class="btn ghost sm" data-act="closeModal">닫기</button></div>
   <div class="row">
     <label class="mu sm">날짜 <input type="date" id="fDate"></label>
-    <label class="mu sm">증권사 <select id="fBroker"><option value="kiwoom">키움</option><option value="mirae">미래에셋</option></select></label>
+    <label class="mu sm">증권사 <select id="fBroker"><option value="kiwoom">키움</option><option value="mirae">미래에셋</option></select></label><span class="tags" id="fDrafts"></span>
     <label class="mu sm">화면 합계(확인용) <input type="number" id="fScreenTotal" placeholder="예: 453922"></label>
     <button class="btn sm" data-act="noTrade">거래 없음으로 저장</button>
   </div>
@@ -224,7 +224,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
     <div class="row" style="margin-top:8px"><input type="file" id="fImg" accept="image/*"><button class="btn pri sm" data-act="aiRead">Claude로 읽기</button></div>
     <div class="preview" id="fPreview" style="margin-top:8px"></div>
   </div>
-  <div class="mu sm">종목별 확인·수정 — 손익·수익률은 증권사 화면 값이 기준입니다. 단가는 금액÷수량으로 자동 계산되고, 금액이 비어 있으면 손익·수익률로 역산합니다.</div>
+  <div class="mu sm">종목별 확인·수정 — 손익·수익률은 증권사 화면 값이 기준입니다. 매수·매도금액과 비용이 비어 있으면 손익·수익률과 수수료율·거래세(0.20%)로 추정해 채웁니다. 실제 값을 알면 고쳐 넣으세요.</div>
   <div class="scroll"><table id="fTable"><thead><tr><th>종목명</th><th>코드</th><th>매수수량</th><th>매수금액</th><th>매도수량</th><th>매도금액</th><th>손익</th><th>수익률%</th><th>비용</th><th>메모</th><th></th></tr></thead><tbody></tbody></table></div>
   <div class="row sb">
     <button class="btn sm" data-act="addRow">+ 종목 추가</button>
@@ -242,6 +242,10 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
     <div class="mu sm" style="margin:4px 0 8px">platform.claude.com에서 만든 API 키를 붙여 넣으세요. 키는 본인 계정만 읽을 수 있는 곳에 저장됩니다. Max 플랜의 월 API 크레딧으로 사용됩니다.</div>
     <div class="row"><input type="password" id="sKey" placeholder="sk-ant-..." style="flex:1;min-width:220px" autocomplete="off"><select id="sModel"><option value="claude-sonnet-5-5">Sonnet 5.5 (정확)</option><option value="claude-haiku-5-5">Haiku 5.5 (빠름)</option></select></div>
     <div class="row" style="margin-top:8px"><button class="btn pri sm" data-act="saveSet">저장</button><button class="btn ghost sm" data-act="clearKey">키 삭제</button><span class="mu sm" id="sState"></span></div>
+  </div>
+  <div style="border-top:1px solid var(--line);padding-top:12px"><b>수수료율 (추정 계산용)</b>
+    <div class="mu sm" style="margin:4px 0 8px">캡처에 비용이 없을 때 매수·매도 금액에 이 비율과 거래세 0.20%를 적용해 비용을 추정합니다.</div>
+    <div class="row"><label class="mu sm">키움 <input type="number" step="0.0001" id="sFeeK" style="width:110px"> %</label><label class="mu sm">미래에셋 <input type="number" step="0.0001" id="sFeeM" style="width:110px"> %</label></div>
   </div>
   <div style="border-top:1px solid var(--line);padding-top:12px"><b>내보내기</b>
     <div class="mu sm" style="margin:4px 0 8px">엑셀에서 열 수 있는 CSV 파일로 저장합니다.</div>
@@ -475,7 +479,7 @@ function detailHtml(){
   if(S.sel==null||!trades[S.sel]) S.sel=0;
   const qtyCell=t=>{ const bq=t.buyQty, sq=t.sellQty; if(bq&&sq&&bq!==sq) return `${won(sq)}주<span class="s2">매수 ${won(bq)}주</span>`; return t.qty?won(t.qty)+"주":"-"; };
   const bpCell=t=>{ const p=buyPx(t); if(p) return won(p); if(isRealized(t)&&t.avg) return `${won(t.avg)}<span class="s2">평균단가</span>`; return "-"; };
-  const rows=trades.map((t,i)=>{ const R=isRealized(t); return `<tr class="${i===S.sel?"on":""}"><td class="br"><span class="tag ${t.broker}">${BRK[t.broker]}</span></td><td class="nm2"><button class="namebtn" data-act="sel" data-v="${i}">${nameHtml(t)} <span class="mu">›</span></button></td><td>${qtyCell(t)}</td><td>${bpCell(t)}</td><td>${R&&sellPx(t)?won(sellPx(t)):"-"}</td><td class="${cls(t.pnl)}">${R?pctf(t.rate):"보유 중"}</td><td>${t.buy?won(t.buy):"-"}</td><td>${R?won(t.sell):"-"}</td><td class="${cls(t.pnl)}"><b>${R?fmt(t.pnl):"-"}</b></td><td class="mu">${t.fee==null?"-":won(t.fee)}</td><td class="mu" style="text-align:left;white-space:normal">${esc(t.memo||"")}</td></tr>`; }).join("");
+  const rows=trades.map((t,i)=>{ const R=isRealized(t); return `<tr class="${i===S.sel?"on":""}"><td class="br"><span class="tag ${t.broker}">${BRK[t.broker]}</span></td><td class="nm2"><button class="namebtn" data-act="sel" data-v="${i}">${nameHtml(t)} <span class="mu">›</span></button></td><td>${qtyCell(t)}</td><td>${bpCell(t)}</td><td>${R&&sellPx(t)?won(sellPx(t)):"-"}</td><td class="${cls(t.pnl)}">${R?pctf(t.rate):"보유 중"}</td><td>${t.buy?won(t.buy):"-"}</td><td>${R?won(t.sell):"-"}</td><td class="${cls(t.pnl)}"><b>${R?fmt(t.pnl):"-"}</b></td><td class="mu">${t.fee==null?"-":won(t.fee)}${t.est?'<span class="s2">추정</span>':""}</td><td class="mu" style="text-align:left;white-space:normal">${esc(t.memo||"")}</td></tr>`; }).join("");
   const total=list.reduce((s,x)=>s+Number(x.totalPnl||0),0), sB=trades.reduce((s,t)=>s+Number(t.buy||0),0), sS=trades.reduce((s,t)=>s+(isRealized(t)?Number(t.sell||0):0),0), sF=trades.reduce((s,t)=>s+Number(t.fee||0),0);
   return `<section class="card"><div class="row sb" style="margin-bottom:8px"><h2>${d}(${wdK(d)}) 매매 내역 · ${st}</h2><div class="row">${list.map(x=>`<button class="btn sm" data-act="edit" data-v="${x.id}">${BRK[x.broker]} 수정</button>`).join("")}</div></div>
   <div class="scroll tscroll"><table><thead><tr><th class="br">증권사</th><th class="nm2">종목</th><th>수량</th><th>매수단가</th><th>매도단가</th><th>수익률</th><th>총 매수액</th><th>총 매도액</th><th>손익</th><th>비용</th><th style="text-align:left">메모</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th class="br">합계</th><td></td><td></td><td></td><td></td><td></td><td><b>${won(sB)}</b></td><td><b>${won(sS)}</b></td><td class="${cls(total)}"><b>${fmt(total)}</b></td><td class="mu">${won(sF)}</td><td></td></tr></tfoot></table></div>
@@ -561,8 +565,8 @@ function miniHtml(trades){
 }
 
 /* ---------- settings / export ---------- */
-function openSet(){ const st=S.settings||{}; document.getElementById("sKey").value=""; document.getElementById("sKey").placeholder=st.anthropicKey?"저장된 키 있음 (바꾸려면 새로 입력)":"sk-ant-..."; document.getElementById("sModel").value=st.model||"claude-sonnet-5-5"; document.getElementById("sState").textContent=st.anthropicKey?"키 저장됨":"키 없음"; document.getElementById("setm").classList.add("open"); }
-async function saveSet(){ const k=document.getElementById("sKey").value.trim(), m=document.getElementById("sModel").value; const o={model:m}; if(k) o.anthropicKey=k;
+function openSet(){ const st=S.settings||{}; document.getElementById("sKey").value=""; document.getElementById("sKey").placeholder=st.anthropicKey?"저장된 키 있음 (바꾸려면 새로 입력)":"sk-ant-..."; document.getElementById("sModel").value=st.model||"claude-sonnet-5-5"; document.getElementById("sState").textContent=st.anthropicKey?"키 저장됨":"키 없음"; document.getElementById("sFeeK").value=st.fee_kiwoom||0.015; document.getElementById("sFeeM").value=st.fee_mirae||0.015; document.getElementById("setm").classList.add("open"); }
+async function saveSet(){ const k=document.getElementById("sKey").value.trim(), m=document.getElementById("sModel").value; const o={model:m,fee_kiwoom:Number(document.getElementById("sFeeK").value)||0.015,fee_mirae:Number(document.getElementById("sFeeM").value)||0.015}; if(k) o.anthropicKey=k;
   await setDoc(doc(db,"journal","main","meta","settings"),o,{merge:true}); document.getElementById("sKey").value=""; document.getElementById("sState").textContent="저장됨"; toast("설정 저장됨"); }
 async function clearKey(){ await setDoc(doc(db,"journal","main","meta","settings"),{anthropicKey:""},{merge:true}); document.getElementById("sState").textContent="키 삭제됨"; }
 function dl(name,rows){ const csv="﻿"+rows.map(r=>r.map(v=>{ v=v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(",")).join("\r\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
@@ -571,32 +575,56 @@ function exportTrades(){ const ts=tradesOf(Object.values(S.days).filter(x=>!x.no
 function exportNotes(){ dl(`주식매매일지_일기_${todayStr()}.csv`,[["날짜","일기"]].concat(Object.keys(S.notes).sort().filter(hasNote).map(d=>[d,S.notes[d].text]))); }
 
 /* ---------- entry modal ---------- */
-let editing=null;
+let editing=null; let MD={cur:"kiwoom",drafts:{}};
+function tableToDraft(){ MD.drafts[MD.cur]={rows:readRows(),total:document.getElementById("fScreenTotal").value,empty:(MD.drafts[MD.cur]||{}).empty&&!readRows().length,touched:true}; }
+function loadBroker(b){ MD.cur=b; const date=document.getElementById("fDate").value; let d=MD.drafts[b];
+  if(!d){ const ex=S.days[date+"_"+b]; d={rows:ex&&ex.trades?ex.trades.map(t=>({...t})):[],total:"",touched:false}; MD.drafts[b]=d; }
+  document.querySelector("#fTable tbody").innerHTML=(d.rows.length?d.rows:[{}]).map(rowHtml).join("");
+  document.getElementById("fScreenTotal").value=d.total||""; check(); brokerBadge(); }
+function brokerBadge(){ const el=document.getElementById("fDrafts"); if(!el) return; el.innerHTML=["kiwoom","mirae"].map(b=>{ const d=MD.drafts[b]; const n=d?(b===MD.cur?readRows().length:d.rows.length):null; return `<button class="tagc ${b===MD.cur?"on":""}" data-act="mBroker" data-v="${b}">${BRK[b]}${d&&d.touched?(n?` ${n}종목`:(d.empty?" 거래 없음":"")):""}</button>`; }).join(""); }
 function rowHtml(t={}){ const R=isRealized(t); const nz=x=>x===0?"":x; const v={name:t.name,code:t.code||S.codes[nmz(t.name||"")]||"",buyQty:nz(t.buyQty??(R?"":t.qty)),buy:nz(t.buy),sellQty:nz(t.sellQty??(R?t.qty:"")),sell:nz(t.sell),pnl:R||t.pnl?t.pnl:"",rate:R||t.rate?t.rate:"",fee:t.fee,memo:t.memo};
   const f=(k,ty="number")=>`<td><input data-k="${k}" type="${ty}" value="${esc(v[k]??"")}"></td>`;
-  return `<tr data-raw="${esc(t.name||"")}">${f("name","text")}${f("code","text")}${f("buyQty")}${f("buy")}${f("sellQty")}${f("sell")}${f("pnl")}${f("rate")}${f("fee")}${f("memo","text")}<td><button class="btn ghost sm" data-act="delRow">삭제</button></td></tr>`; }
+  return `<tr data-raw="${esc(t._raw||t.name||"")}" data-est="${t.est?1:""}">${f("name","text")}${f("code","text")}${f("buyQty")}${f("buy")}${f("sellQty")}${f("sell")}${f("pnl")}${f("rate")}${f("fee")}${f("memo","text")}<td><button class="btn ghost sm" data-act="delRow">삭제</button></td></tr>`; }
 function openModal(id){
   const m=document.getElementById("modal"); m.classList.add("open");
   editing=id?S.days[id]:null;
   document.getElementById("fDate").value=editing?editing.date:S.date;
-  document.getElementById("fBroker").value=editing?editing.broker:"kiwoom";
+  document.getElementById("fBroker").value=editing?editing.broker:"kiwoom"; MD={cur:document.getElementById("fBroker").value,drafts:{}};
   document.getElementById("fScreenTotal").value=""; document.getElementById("fAiState").textContent=(S.settings&&S.settings.anthropicKey)?"":"설정에서 Claude API 키를 넣으면 자동으로 읽습니다";
   document.getElementById("fPreview").innerHTML=""; document.getElementById("fImg").value="";
   const tb=document.querySelector("#fTable tbody"); tb.innerHTML=(editing&&editing.trades&&editing.trades.length?editing.trades:[{}]).map(rowHtml).join("");
-  check();
+  MD.drafts[MD.cur]={rows:readRows(),total:"",touched:true}; check(); brokerBadge();
 }
-function readRows(){ return [...document.querySelectorAll("#fTable tbody tr")].map(tr=>{ const o={_raw:tr.dataset.raw||""}; tr.querySelectorAll("input").forEach(i=>{ const k=i.dataset.k; o[k]=i.type==="number"?(i.value===""?null:Number(i.value)):i.value.trim(); }); return o; }).filter(o=>o.name); }
+function readRows(){ return [...document.querySelectorAll("#fTable tbody tr")].map(tr=>{ const o={_raw:tr.dataset.raw||"",_est:!!tr.dataset.est}; tr.querySelectorAll("input").forEach(i=>{ const k=i.dataset.k; o[k]=i.type==="number"?(i.value===""?null:Number(i.value)):i.value.trim(); }); return o; }).filter(o=>o.name); }
 function check(){ const rows=readRows(); const sum=rows.reduce((s,r)=>s+Number(r.pnl||0),0); const st=document.getElementById("fScreenTotal").value; const el=document.getElementById("fCheck");
   if(st===""){ el.innerHTML=`입력 합계 <b class="${cls(sum)}">${fmt(sum)}</b>`; return true; }
   const ok=Math.abs(sum-Number(st))<=TOLERANCE; el.innerHTML=`입력 합계 <b class="${cls(sum)}">${fmt(sum)}</b> · 화면 합계 ${fmt(Number(st))} · ${ok?'<span class="okc">일치</span>':'<span class="warn">차이 있음</span>'}`; return ok; }
-function normTrade(r,prev){
+const TAX_RATE=0.002; // 2026 증권거래세(코스피 0.05%+농특세 0.15%, 코스닥 0.20%) · ETF 면제
+function feeRate(broker){ const st=S.settings||{}; const v=Number(st["fee_"+broker]); return (isFinite(v)&&v>0?v:0.015)/100; }
+function estimate(t,broker){
+  const sq=Number(t.sellQty||0); if(!(sq>0)||t.pnl==null) return t;
+  const f=feeRate(broker), T=(mktOf({name:nmz(t.name||"")})==="ETF")?0:TAX_RATE, pnl=Number(t.pnl);
+  let buy=t.buy?Number(t.buy):null, sell=t.sell?Number(t.sell):null, cost=t.fee!=null&&t.fee!==""?Number(t.fee):null;
+  if(buy==null && t.rate) buy=Math.round(pnl/(Number(t.rate)/100));
+  if(buy==null && sell!=null && cost!=null) buy=sell-cost-pnl;
+  if(buy==null) return t;
+  if(sell==null){ sell=cost!=null? Math.round(buy+pnl+cost) : Math.round((buy*(1+f)+pnl)/(1-T-f)); }
+  const o={...t}; let est=false;
+  if(!t.buy){ o.buy=buy; est=true; }
+  if(!t.sell){ o.sell=sell; est=true; }
+  if(cost==null){ o.fee=Math.round(f*(buy+sell)+T*sell); est=true; }
+  if(t.rate==null||t.rate==="") o.rate=buy?Math.round(pnl/buy*10000)/100:0;
+  if(est) o.est=true; return o;
+}
+function normTrade(r,prev,broker){
   const t={...(prev||{})}; ["name","code","buyQty","buy","sellQty","sell","pnl","rate","fee","memo"].forEach(k=>{ const v=r[k]; if(v===null||v===""||v===undefined){ if(k==="memo"&&prev) return; delete t[k]; } else t[k]=v; });
-  delete t.avgBuy; delete t.avgSell;
+  delete t.avgBuy; delete t.avgSell; delete t.est; delete t.derived; delete t._raw; delete t._est; if(r._est) t.est=true;
+  if(Number(t.sellQty||0)>0 && (!t.buy||!t.sell||t.fee==null)){ const e=estimate(t,broker||MD.cur); Object.assign(t,e); }
   const sq=Number(t.sellQty||0), bq=Number(t.buyQty||0), fee=Number(t.fee||0);
   if(sq>0){
     if(t.pnl!=null&&t.rate!=null&&t.rate!==0&&!t.sell){ const cost=t.pnl/(t.rate/100); t.sell=Math.round(cost+t.pnl+fee); t.derived=true; }
     if(t.pnl!=null&&t.sell&&(t.rate==null)){ const cost=t.sell-fee-t.pnl; t.rate=cost?Math.round(t.pnl/cost*10000)/100:0; }
-    const cost=(t.rate&&t.pnl!=null)?t.pnl/(t.rate/100):(t.sell?t.sell-fee-(t.pnl||0):0);
+    const cost=(t.buy&&!(t.buyQty>0))?Number(t.buy):(t.rate&&t.pnl!=null)?t.pnl/(t.rate/100):(t.sell?t.sell-Number(t.fee||0)-(t.pnl||0):0);
     t.qty=sq; t.avg=cost&&sq?Math.round(cost/sq):undefined;
   } else { t.qty=bq||t.qty; t.pnl=t.pnl||0; t.rate=t.rate||0; t.avg=bq&&t.buy?Math.round(t.buy/bq):t.avg; t.sell=t.sell||0; }
   if(!t.code&&S.codes[nmz(t.name)]) t.code=S.codes[nmz(t.name)];
@@ -604,13 +632,17 @@ function normTrade(r,prev){
   return t;
 }
 async function saveDay(){
-  const date=document.getElementById("fDate").value, broker=document.getElementById("fBroker").value; if(!date) return toast("날짜를 입력하세요");
-  const id=date+"_"+broker; const prev=S.days[id]; const rows=readRows(); const prevTrades=(prev&&prev.trades)||[];
-  const trades=rows.map(r=>normTrade(r,prevTrades.find(p=>p.name===(r._raw||r.name))));
-  const status=check()?"confirmed":"check";
-  const totalPnl=trades.reduce((s,t)=>s+Number(t.pnl||0),0);
-  await setDoc(doc(daysCol,id),{date,broker,status,trades,totalPnl,noTrade:false,source:prev?.source==="pdf"?"pdf+edit":"capture",capturedAt:serverTimestamp()});
-  document.getElementById("modal").classList.remove("open"); S.date=date; S.tab="day"; S.sel=null; toast(status==="check"?"저장됨 · 화면 합계와 차이 있음":"저장됨");
+  const date=document.getElementById("fDate").value; if(!date) return toast("날짜를 입력하세요");
+  tableToDraft(); const done=[]; let anyCheck=false;
+  for(const broker of ["kiwoom","mirae"]){ const d=MD.drafts[broker]; if(!d||!d.touched) continue;
+    const id=date+"_"+broker, prev=S.days[id], prevTrades=(prev&&prev.trades)||[];
+    if(!d.rows.length){ if(d.empty){ await setDoc(doc(daysCol,id),{date,broker,status:"confirmed",trades:[],totalPnl:0,noTrade:true,source:"capture",capturedAt:serverTimestamp()}); done.push(BRK[broker]+" 거래 없음"); } continue; }
+    const trades=d.rows.map(r=>normTrade(r,prevTrades.find(p=>p.name===(r._raw||r.name)),broker));
+    const totalPnl=trades.reduce((s,t)=>s+Number(t.pnl||0),0); const ok=d.total===""||d.total==null||Math.abs(totalPnl-Number(d.total))<=TOLERANCE; if(!ok) anyCheck=true;
+    await setDoc(doc(daysCol,id),{date,broker,status:ok?"confirmed":"check",trades,totalPnl,noTrade:false,source:prev?.source==="pdf"?"pdf+edit":"capture",capturedAt:serverTimestamp()});
+    done.push(BRK[broker]+" "+trades.length+"종목"); }
+  document.getElementById("modal").classList.remove("open"); S.date=date; S.tab="day"; S.sel=null;
+  toast((done.join(" · ")||"저장할 내용 없음")+(anyCheck?" · 화면 합계와 차이 있음":" 저장됨"));
 }
 async function noTrade(){ const date=document.getElementById("fDate").value, broker=document.getElementById("fBroker").value; if(!date) return;
   await setDoc(doc(daysCol,date+"_"+broker),{date,broker,status:"confirmed",trades:[],totalPnl:0,noTrade:true,capturedAt:serverTimestamp()}); document.getElementById("modal").classList.remove("open"); toast("거래 없음으로 저장됨"); }
@@ -618,9 +650,12 @@ async function deleteDay(){ const id=document.getElementById("fDate").value+"_"+
 
 /* ---------- capture → Claude ---------- */
 async function imgToB64(file){ const url=URL.createObjectURL(file); const img=new Image(); img.src=url; await img.decode(); const sc=Math.min(1,1800/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); return c.toDataURL("image/jpeg",0.9).split(",")[1]; }
-const AI_PROMPT=`이 이미지는 한국 증권사(키움증권 또는 미래에셋증권) 앱/HTS의 당일 실현손익 또는 매매일지 화면 캡처다. 화면에 보이는 값만 읽어 아래 JSON 하나만 출력하라. 설명·코드블록 표시 금지.
-{"broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"sellQty":숫자|null,"sell":매도금액|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null}]}
-규칙: 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 화면에 수량이 하나만 있고 손익이 있으면 sellQty로, 손익 없이 매수만 있으면 buyQty로 둔다. 화면에 없는 값은 null. 평균단가만 있고 금액이 없으면 금액=평균단가×수량으로 계산해 넣는다. screenTotal은 화면의 총 실현손익 합계.`;
+const AI_PROMPT=`이 이미지는 한국 증권사 앱/HTS의 당일 실현손익 또는 매매일지 화면 캡처다. 화면이 좌우(또는 상하)로 분할되어 두 증권사 화면이 함께 있을 수 있다.
+- 각 화면 영역마다 별도 section으로 읽어라. 화면 안의 로고·메뉴명·화면 제목(예: 키움 '실현손익', 영웅문 / 미래에셋 '국내주식 매매일지', M-STOCK)으로 증권사를 판단한다.
+- 증권사를 판단할 단서가 없으면 위치로 정한다: 왼쪽(또는 위)=kiwoom, 오른쪽(또는 아래)=mirae. 한 화면만 있으면 단서로 판단하고 없으면 unknown.
+- 화면에 보이는 값만 읽고, 아래 JSON 하나만 출력하라. 설명·코드블록 표시 금지.
+{"sections":[{"position":"left|right|top|bottom|full","broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"sellQty":숫자|null,"sell":매도금액|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null}]}]}
+규칙: 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계.`;
 async function aiRead(){
   const f=document.getElementById("fImg").files[0]; const st=document.getElementById("fAiState");
   if(!f) return toast("캡처 이미지를 먼저 고르세요");
@@ -631,15 +666,15 @@ async function aiRead(){
     const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:(S.settings.model||"claude-sonnet-5-5"),max_tokens:2500,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:AI_PROMPT}]}]})});
     const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
     const txt=(j.content||[]).map(c=>c.text||"").join(""); const m=txt.match(/\{[\s\S]*\}/); if(!m) throw new Error("결과를 해석하지 못했습니다");
-    const o=JSON.parse(m[0]);
-    if(o.broker==="kiwoom"||o.broker==="mirae") document.getElementById("fBroker").value=o.broker;
-    if(o.date&&/^\d{4}-\d{2}-\d{2}$/.test(o.date)) document.getElementById("fDate").value=o.date;
-    if(o.screenTotal!=null) document.getElementById("fScreenTotal").value=o.screenTotal;
-    const rows=(o.trades||[]).map(t=>({...t,code:t.code||S.codes[nmz(t.name||"")]||""}));
-    const id=document.getElementById("fDate").value+"_"+document.getElementById("fBroker").value, prev=S.days[id];
-    const merged=rows.map(t=>{ const p=prev&&prev.trades&&prev.trades.find(x=>nmz(x.name)===nmz(t.name)); return p&&p.memo?{...t,memo:p.memo}:t; });
-    document.querySelector("#fTable tbody").innerHTML=merged.map(t=>rowHtml({...t,_ai:1})).join("")||rowHtml();
-    check(); st.innerHTML=`<span class="okc">${rows.length}종목 읽음</span> · 값 확인 후 저장하세요`;
+    const o=JSON.parse(m[0]); let secs=o.sections||[{broker:o.broker,date:o.date,screenTotal:o.screenTotal,trades:o.trades}];
+    const used=new Set(); secs=secs.map((x,i)=>{ let b=x.broker; if(b!=="kiwoom"&&b!=="mirae"){ b=(x.position==="right"||x.position==="bottom")?"mirae":(x.position==="left"||x.position==="top")?"kiwoom":(secs.length===1?MD.cur:(i===0?"kiwoom":"mirae")); } if(used.has(b)) b=b==="kiwoom"?"mirae":"kiwoom"; used.add(b); return {...x,broker:b}; });
+    const dt=secs.map(x=>x.date).find(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x)); if(dt) document.getElementById("fDate").value=dt;
+    const date=document.getElementById("fDate").value; tableToDraft();
+    for(const x of secs){ const prev=S.days[date+"_"+x.broker];
+      const rows=(x.trades||[]).map(t=>{ const p=prev&&prev.trades&&prev.trades.find(y=>nmz(y.name)===nmz(t.name)); return estimate({...t,code:t.code||S.codes[nmz(t.name||"")]||"",memo:p&&p.memo?p.memo:"",_raw:p?p.name:t.name},x.broker); });
+      MD.drafts[x.broker]={rows,total:x.screenTotal!=null?String(x.screenTotal):"",empty:!rows.length,touched:true}; }
+    const first=secs.find(x=>(x.trades||[]).length)||secs[0]; document.getElementById("fBroker").value=first.broker; loadBroker(first.broker);
+    st.innerHTML=`<span class="okc">${secs.map(x=>BRK[x.broker]+" "+((x.trades||[]).length?(x.trades.length+"종목"):"거래 없음")).join(" · ")} 읽음</span> · 위 증권사 버튼으로 바꿔가며 확인 후 저장하면 모두 저장됩니다`;
   }catch(e){ st.innerHTML=`<span class="warn">읽기 실패: ${esc(e.message||e)}</span>`; }
 }
 
@@ -671,6 +706,7 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "addRow": document.querySelector("#fTable tbody").insertAdjacentHTML("beforeend",rowHtml()); break;
     case "delRow": b.closest("tr").remove(); check(); break;
     case "aiRead": aiRead(); break;
+    case "mBroker": tableToDraft(); document.getElementById("fBroker").value=v; loadBroker(v); break;
     case "saveNote": saveNote().catch(err=>toast("저장 실패: "+err.code)); break;
     case "tag": b.classList.toggle("on"); break;
     case "saveMemo": saveMemo(b).catch(err=>toast("저장 실패: "+err.code)); break;
@@ -692,6 +728,7 @@ function placeTip(cx,cy){ const w=TIP.offsetWidth, h=TIP.offsetHeight; const x=M
 document.addEventListener("mouseover",e=>{ if(TOUCH) return; const g=e.target.closest("[data-tip]"); if(!g){ hideTip(); return; } if(g!==tipEl) showTip(g,e.clientX,e.clientY); });
 document.addEventListener("mousemove",e=>{ if(TOUCH||TIP.style.display!=="block") return; placeTip(e.clientX,e.clientY); });
 document.addEventListener("scroll",()=>{ if(TOUCH) hideTip(); },{passive:true});
+document.addEventListener("change",e=>{ if(e.target.id==="fBroker"){ const nb=e.target.value; e.target.value=MD.cur; tableToDraft(); e.target.value=nb; loadBroker(nb); } if(e.target.id==="fDate"){ MD.drafts={}; loadBroker(MD.cur); } });
 document.addEventListener("input",e=>{ if(e.target.closest("#fTable")||e.target.id==="fScreenTotal") check(); });
 document.getElementById("fImg").addEventListener("change",e=>{ const f=e.target.files[0]; if(!f) return; const url=URL.createObjectURL(f); document.getElementById("fPreview").innerHTML=`<img src="${url}" alt="업로드한 캡처">`; });
 </script>
