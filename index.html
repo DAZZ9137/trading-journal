@@ -109,7 +109,10 @@ tbody tr.on{background:#1E2230}
 .wkl:hover{border-color:var(--ac)}
 .yr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .ymo{border-radius:12px;padding:12px;text-align:left;background:var(--card2);border:1px solid var(--line);color:var(--tx);display:flex;flex-direction:column;gap:4px}
-.ymo.has{background:var(--card)}.ymo:disabled{opacity:.4;cursor:default}
+.yr.y12{grid-template-columns:repeat(6,1fr)}@media(max-width:1000px){.yr.y12{grid-template-columns:repeat(4,1fr)}}@media(max-width:640px){.yr.y12{grid-template-columns:repeat(3,1fr);gap:6px}.yr.y12 .ymo{padding:8px 8px;gap:2px}.yr.y12 .ymo b{font-size:14.5px!important}.yr.y12 .ymo .sm{font-size:10.5px}}
+.ymo.has{background:var(--card)}.ymo b{text-align:right;display:block}.ymo .ys{display:flex;justify-content:space-between;gap:6px}
+.ystat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}.ystat>div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}.ystat .v{text-align:right;font-weight:700;font-size:15px}.ystat .mu{display:block}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu)}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}.ymo:disabled{opacity:.4;cursor:default}
 .bar{cursor:pointer}
 @media(max-width:640px){.wk{grid-template-columns:1fr}.wday{min-height:auto}}
 /* v4 */
@@ -305,6 +308,7 @@ onAuthStateChanged(auth, async u=>{
   if(!u){ S.user=null; renderLogin(); return; }
   if(u.email!==OWNER){ await signOut(auth); renderLogin("허용되지 않은 계정입니다: "+u.email); return; }
   S.user=u; render();
+  if(!S.idx) fetch("market-index.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ S.idx=j; render(); } }).catch(()=>{});
   S.unsub.push(onSnapshot(daysCol, snap=>{ S.days={}; snap.forEach(d=>S.days[d.id]={id:d.id,...d.data()}); render(); }, e=>toast("데이터 읽기 실패: "+e.code)));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","sync"), d=>{ S.meta=d.exists()?d.data():null; render(); }));
   S.unsub.push(onSnapshot(collection(db,"journal","main","notes"), snap=>{ S.notes={}; snap.forEach(d=>S.notes[d.id]=d.data()); render(); }));
@@ -384,7 +388,7 @@ function render(){
   if(S.tab==="day") body=hz(kpisHtml(list,trades))+diaryHtml()+detailHtml()+miniHtml(trades);
   else if(S.tab==="week") body=hz(weekCalHtml())+kpisHtml(list,trades)+`<div class="two">${barsHtml(a,b,"요일별 손익")}${stockTableHtml(trades)}</div>`+miniHtml(trades);
   else if(S.tab==="month") body=monthCalHtml()+kpisHtml(list,trades)+`<div class="two">${barsHtml(a,b,"일별 손익")}${stockTableHtml(trades)}</div>`+miniHtml(trades);
-  else body=hz(yearHtml())+kpisHtml(list,trades)+stockTableHtml(trades)+miniHtml(trades);
+  else body=kpisHtml(list,trades)+yearHtml()+yearFlowHtml()+indexChartHtml();
   document.getElementById("app").innerHTML=`<div class="wrap">
   <header class="mast"><div>${brandHtml()}<div class="mu sm">${meta}</div></div><div class="dnav">${dnavHtml()}</div><div class="rt"><button class="btn pri sm" data-act="openModal" aria-label="캡처 반영">캡처<span class="lt"> 반영</span></button><button class="thm" data-act="openSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn ghost sm" data-act="logout" aria-label="로그아웃"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="lt">로그아웃</span></button>${thmBtn()}</div></header>
   <div class="seg" style="align-self:flex-start">${[["day","일"],["week","주"],["month","월"],["year","연"]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</div>
@@ -430,11 +434,66 @@ function monthCalHtml(){
   return `<section class="card"><div class="row sb" style="margin-bottom:10px"><h2>${Number(m.slice(5))}월 달력</h2><div class="mu sm">주차를 누르면 주 단위, 날짜를 누르면 일 단위로 이동</div></div>
   <div class="cal m" style="margin-bottom:6px"><div class="h">주차</div>${["월","화","수","목","금"].map(x=>`<div class="h">${x}</div>`).join("")}</div><div class="cal m">${rows.join("")}</div></section>`;
 }
+function monthAgg(y){ const tot=dayTotals(), now=todayStr().slice(0,7);
+  return MON.map((l,i)=>{ const m=y+"-"+String(i+1).padStart(2,"0"); const ds=Object.keys(tot).filter(d=>d.startsWith(m)); const net=ds.reduce((a,d)=>a+tot[d].pnl,0);
+    const tr=tradesOf(Object.values(S.days).filter(z=>z.date.startsWith(m)&&!z.noTrade)).filter(isRealized);
+    const gain=tr.filter(t=>t.pnl>0).reduce((a,t)=>a+Number(t.pnl),0), loss=tr.filter(t=>t.pnl<0).reduce((a,t)=>a+Number(t.pnl),0);
+    return {m,l,days:ds.length,net,gain,loss,n:tr.length,w:tr.filter(t=>t.pnl>0).length,fut:m>now}; }); }
+function idxChg(m){ const I=S.idx; if(!I) return null; const a=m+"-01", b=m+"-31"; let i0=-1,i1=-1; I.d.forEach((d,i)=>{ if(d<a) i0=i; if(d<=b) i1=i; }); if(i0<0||i1<=i0||I.d[i1]<a) return null;
+  return {k:(I.k[i1]/I.k[i0]-1)*100, q:(I.q[i1]/I.q[i0]-1)*100}; }
+const pct1=v=>(v>0?"+":"")+v.toFixed(1)+"%";
 function yearHtml(){
-  const y=S.date.slice(0,4), tot=dayTotals(), now=todayStr().slice(0,7);
-  const cards=MON.map((l,i)=>{ const m=y+"-"+String(i+1).padStart(2,"0"); const ds=Object.keys(tot).filter(d=>d.startsWith(m)); const s=ds.reduce((a,d)=>a+tot[d].pnl,0);
-    return `<button class="ymo ${ds.length?"has":""}" data-act="pickMonth" data-v="${m}-01"${m>now?" disabled":""}><span class="mu sm">${l}</span><b class="${ds.length?cls(s):"mu"}" style="font-size:18px">${ds.length?fmt(s):"-"}</b><span class="mu sm">${ds.length?ds.length+"일 매매":""}</span></button>`; }).join("");
-  return `<section class="card"><div class="row sb" style="margin-bottom:10px"><h2>${y}년 월별 손익</h2><div class="mu sm">월을 누르면 월 단위로 이동</div></div><div class="yr">${cards}</div></section>`;
+  const y=S.date.slice(0,4), A=monthAgg(y);
+  const cards=A.map(o=>`<button class="ymo ${o.days?"has":""}" data-act="pickMonth" data-v="${o.m}-01"${o.fut?" disabled":""}><span class="ys"><span class="mu sm">${o.l}</span><span class="mu sm">${o.days?o.days+"일 매매":""}</span></span><b class="${o.days?cls(o.net):"mu"}" style="font-size:18px">${o.days?fmt(o.net):"-"}</b><span class="ys mu sm"><span>${o.n?"승률 "+Math.round(o.w/o.n*100)+"%":""}</span><span>${o.n?o.n+"건":""}</span></span></button>`).join("");
+  return `<section class="card"><div class="row sb" style="margin-bottom:10px"><h2>${y}년 월별 손익</h2><div class="mu sm">월을 누르면 월 단위로 이동</div></div><div class="yr y12">${cards}</div></section>`;
+}
+function chartDims(){ const ph=innerWidth<=640; return {W:ph?Math.max(320,innerWidth-48):Math.min(1100,innerWidth-120),L:ph?54:62,R:ph?8:14,ph}; }
+function yearFlowHtml(){
+  const y=S.date.slice(0,4), A=monthAgg(y), act=A.filter(o=>o.days);
+  if(!act.length) return `<section class="card"><h2>월간 손익 흐름</h2><div class="empty-box" style="margin-top:12px">${y}년 기록이 없습니다.</div></section>`;
+  const {W,L,R,ph}=chartDims(), H=ph?250:290, T=22, B=26, phh=H-T-B, pw=W-L-R;
+  let hi=Math.max(0,...A.map(o=>Math.max(o.gain,o.net)))*1.12, lo=Math.min(0,...A.map(o=>Math.min(o.loss,o.net)))*1.08; if(hi===lo) hi=1;
+  const step=niceStep(hi-lo,4); hi=Math.ceil(hi/step)*step; lo=Math.floor(lo/step)*step; const yy=v=>T+(hi-v)/(hi-lo)*phh, y0=yy(0);
+  let grid=""; for(let v=lo; v<=hi+1e-6; v+=step) grid+=`<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" ${Math.abs(v)<1e-6?'stroke="var(--line2)"':'stroke="var(--line)" stroke-dasharray="3 4"'}/><text x="${L-8}" y="${yy(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${axK(v)}</text>`;
+  const slot=pw/12, bw=Math.min(18,slot*0.3); let cum=0; const cumPts=[];
+  const g=A.map((o,i)=>{ const cx=L+slot*i+slot/2; if(!o.days) return `<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${i+1}월</text>`;
+    cum+=o.net; cumPts.push([cx,cum]); const ic=idxChg(o.m);
+    const tip=`${y}년 ${i+1}월 순손익 ${fmt(o.net)}원|수익 ${fmt(o.gain)} · 손실 ${fmt(o.loss)}|${o.days}일 매매 · 실현 ${o.n}건 · 승률 ${o.n?Math.round(o.w/o.n*100):0}%${ic?`|코스피 ${pct1(ic.k)} · 코스닥 ${pct1(ic.q)}`:""}`;
+    const gy=yy(o.gain), ly=yy(o.loss), ny=yy(o.net);
+    return `<g class="gb" data-act="pickMonth" data-v="${o.m}-01" data-tip="${esc(tip)}"><rect class="hit" x="${L+slot*i+2}" y="${T}" width="${slot-4}" height="${phh}" fill="transparent" rx="6"/>
+      <rect x="${cx-bw-1}" y="${gy}" width="${bw}" height="${Math.max(o.gain?2:0,y0-gy)}" rx="3" fill="var(--up)" opacity=".85"/>
+      <rect x="${cx+1}" y="${y0}" width="${bw}" height="${Math.max(o.loss?2:0,ly-y0)}" rx="3" fill="var(--dn)" opacity=".85"/>
+      <line x1="${cx-bw-4}" x2="${cx+bw+4}" y1="${ny}" y2="${ny}" stroke="var(--tx)" stroke-width="2.4" stroke-linecap="round"/>
+      ${ph?"":`<text x="${cx}" y="${Math.min(gy,ny)-6}" text-anchor="middle" font-size="11" font-weight="700" fill="${o.net>0?"var(--up)":o.net<0?"var(--dn)":"var(--mu)"}">${fmtK(o.net)}</text>`}
+      <text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${i+1}월</text></g>`; }).join("");
+  const best=act.slice().sort((p,q)=>q.net-p.net)[0], worst=act.slice().sort((p,q)=>p.net-q.net)[0];
+  const pos=act.filter(o=>o.net>0).length, neg=act.filter(o=>o.net<0).length, total=act.reduce((a,o)=>a+o.net,0);
+  const G=act.reduce((a,o)=>a+o.gain,0), Ls=act.reduce((a,o)=>a+o.loss,0);
+  const stat=(k,v,c="")=>`<div><span class="mu sm">${k}</span><div class="v ${c}">${v}</div></div>`;
+  return `<section class="card"><div class="row sb"><h2>월간 손익 흐름</h2><div class="lg"><span><i style="background:var(--up)"></i>수익 합계</span><span><i style="background:var(--dn)"></i>손실 합계</span><span><i style="background:var(--tx);height:3px;vertical-align:3px"></i>순손익</span></div></div>
+  <div class="mu sm" style="margin:4px 0 8px">월별로 수익 난 매매의 합(위)과 손실 난 매매의 합(아래)을 나눠 보여줍니다. 막대를 누르면 그 달로 이동합니다.</div>
+  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${g}</svg></div>
+  <div class="ystat">${stat("수익 월 / 손실 월",`${pos}개월 / ${neg}개월`)}${stat("월평균 순손익",fmt(Math.round(total/act.length))+"원",cls(total))}${stat(`최고의 달 (${Number(best.m.slice(5))}월)`,fmt(best.net)+"원",cls(best.net))}${stat(`최악의 달 (${Number(worst.m.slice(5))}월)`,fmt(worst.net)+"원",cls(worst.net))}${stat("수익 합계 : 손실 합계",Ls?`${(G/Math.abs(Ls)).toFixed(2)} : 1`:"-")}</div></section>`;
+}
+function indexChartHtml(){
+  const y=S.date.slice(0,4), I=S.idx;
+  if(!I) return `<section class="card"><h2>코스피·코스닥 흐름</h2><div class="empty-box" style="margin-top:12px">지수 데이터를 불러오는 중이거나 없습니다.</div></section>`;
+  const ix=I.d.map((d,i)=>i).filter(i=>I.d[i].startsWith(y)); if(!ix.length) return `<section class="card"><h2>코스피·코스닥 흐름</h2><div class="empty-box" style="margin-top:12px">${y}년 지수 데이터가 없습니다.</div></section>`;
+  const b=ix[0]>0?ix[0]-1:ix[0]; const k0=I.k[b], q0=I.q[b];
+  const K=ix.map(i=>(I.k[i]/k0-1)*100), Q=ix.map(i=>(I.q[i]/q0-1)*100);
+  const {W,L,R,ph}=chartDims(), H=ph?230:270, T=16, B=26, phh=H-T-B, pw=W-L-R;
+  let hi=Math.max(0,...K,...Q), lo=Math.min(0,...K,...Q); const pad=(hi-lo)*0.08||1; hi+=pad; lo-=pad; const step=niceStep(hi-lo,4); hi=Math.ceil(hi/step)*step; lo=Math.floor(lo/step)*step;
+  const yy=v=>T+(hi-v)/(hi-lo)*phh; const dayX=d=>{ const dt=parseD(d), s=Date.UTC(+y,0,1), e=Date.UTC(+y+1,0,1); return L+(dt-s)/(e-s)*pw; };
+  let grid=""; for(let v=lo; v<=hi+1e-6; v+=step) grid+=`<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" ${Math.abs(v)<1e-6?'stroke="var(--line2)"':'stroke="var(--line)" stroke-dasharray="3 4"'}/><text x="${L-8}" y="${yy(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${(v>0?"+":"")+Math.round(v)}%</text>`;
+  const slot=pw/12; let ml=""; for(let i=0;i<12;i++){ ml+=`<text x="${L+slot*i+slot/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${i+1}월</text>`; if(i) ml+=`<line x1="${L+slot*i}" x2="${L+slot*i}" y1="${T}" y2="${T+phh}" stroke="var(--line)" opacity=".5"/>`; }
+  const path=V=>ix.map((i,j)=>`${j?"L":"M"}${dayX(I.d[i]).toFixed(1)},${yy(V[j]).toFixed(1)}`).join("");
+  const hits=ix.map((i,j)=>{ const x0=j?(dayX(I.d[ix[j-1]])+dayX(I.d[i]))/2:L, x1=j<ix.length-1?(dayX(I.d[i])+dayX(I.d[ix[j+1]]))/2:dayX(I.d[i])+2; const d=I.d[i];
+    const tip=`${Number(d.slice(5,7))}/${Number(d.slice(8))}(${wdK(d)})|코스피 ${I.k[i].toLocaleString("ko-KR")} (${pct1(K[j])})|코스닥 ${I.q[i].toLocaleString("ko-KR")} (${pct1(Q[j])})`;
+    return `<rect x="${x0.toFixed(1)}" y="${T}" width="${Math.max(1,x1-x0).toFixed(1)}" height="${phh}" fill="transparent" data-tip="${esc(tip)}"/>`; }).join("");
+  const li=ix[ix.length-1], kc=K[K.length-1], qc=Q[Q.length-1];
+  return `<section class="card"><div class="row sb"><h2>코스피·코스닥 흐름</h2><div class="lg"><span><i style="background:#E8A317"></i>코스피 ${I.k[li].toLocaleString("ko-KR")} <b class="${cls(kc)}">${pct1(kc)}</b></span><span><i style="background:#7C5CFF"></i>코스닥 ${I.q[li].toLocaleString("ko-KR")} <b class="${cls(qc)}">${pct1(qc)}</b></span></div></div>
+  <div class="mu sm" style="margin:4px 0 8px">${b<ix[0]?"전년 마지막 거래일":"연초 첫 거래일"} 종가 대비 등락률 · 기준일 ${I.d[li]} · 출처 ${esc(I.src||"")}</div>
+  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${ml}<path d="${path(K)}" fill="none" stroke="#E8A317" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#7C5CFF" stroke-width="2"/>${hits}</svg></div></section>`;
 }
 function miniCalHtml(){
   const m=S.cm||S.date.slice(0,7), tot=dayTotals(), t=todayStr();
@@ -705,8 +764,9 @@ let lastW=innerWidth; addEventListener("resize",()=>{ if(Math.abs(innerWidth-las
 const TIP=document.getElementById("tip"); let tipEl=null; const TOUCH=matchMedia("(hover:none)").matches;
 function hideTip(){ TIP.style.display="none"; tipEl=null; }
 document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]")) hideTip();
+  { const tg=e.target.closest("[data-tip]"); if(TOUCH&&tg&&!tg.dataset.act){ showTip(tg,e.clientX,e.clientY); return; } }
   const b=e.target.closest("[data-act]"); if(!b||b.disabled) return; const v=b.dataset.v;
-  if(TOUCH && b.dataset.tip && b.dataset.act==="pickDay"){ if(tipEl!==b){ showTip(b,e.clientX,e.clientY); return; } }
+  if(TOUCH && b.dataset.tip && (b.dataset.act==="pickDay"||b.dataset.act==="pickMonth")){ if(tipEl!==b){ showTip(b,e.clientX,e.clientY); return; } }
   switch(b.dataset.act){
     case "login": login(); break;
     case "logout": signOut(auth); break;
@@ -746,7 +806,7 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "deleteDay": deleteDay().catch(err=>toast("삭제 실패: "+err.code)); break;
   }
 });
-function showTip(g,cx,cy){ const [h,...r]=g.dataset.tip.split("|"); TIP.innerHTML=`<b>${esc(h)}</b>`+r.map(x=>`<div>${esc(x)}</div>`).join("")+(TOUCH?`<div style="opacity:.7;margin-top:2px">한 번 더 누르면 이동</div>`:""); TIP.style.display="block"; tipEl=g; placeTip(cx,cy); }
+function showTip(g,cx,cy){ const [h,...r]=g.dataset.tip.split("|"); TIP.innerHTML=`<b>${esc(h)}</b>`+r.map(x=>`<div>${esc(x)}</div>`).join("")+(TOUCH&&g.dataset.act?`<div style="opacity:.7;margin-top:2px">한 번 더 누르면 이동</div>`:""); TIP.style.display="block"; tipEl=g; placeTip(cx,cy); }
 function placeTip(cx,cy){ const w=TIP.offsetWidth, h=TIP.offsetHeight; const x=Math.max(8,Math.min(cx+14, innerWidth-w-8)); let y=cy+16; if(y+h>innerHeight-8) y=cy-h-12; TIP.style.left=x+"px"; TIP.style.top=Math.max(8,y)+"px"; }
 document.addEventListener("mouseover",e=>{ if(TOUCH) return; const g=e.target.closest("[data-tip]"); if(!g){ hideTip(); return; } if(g!==tipEl) showTip(g,e.clientX,e.clientY); });
 document.addEventListener("mousemove",e=>{ if(TOUCH||TIP.style.display!=="block") return; placeTip(e.clientX,e.clientY); });
