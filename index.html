@@ -243,6 +243,13 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 .cal.m .cell .sh{display:none}
 @media(max-width:640px){.cal.m .cell .fl{display:none}.cal.m .cell .sh{display:inline}.cal.m .cell b{font-size:13px}.cal.m{grid-template-columns:40px repeat(5,minmax(0,1fr))}.cal.m .wkl b{font-size:11px}.cal.m .wkl span{font-size:10.5px}}
 @media(max-width:420px){.tbar .dnav .wr{display:none}}
+
+/* v5.6 compact one-screen */
+@media(min-width:641px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.kpi{padding:12px 14px}.kpi .v{font-size:22px;margin-top:2px}.kpi .lr .nm{font-size:13.5px}}
+.two>.card{flex:1 1 340px}
+@media(min-width:761px){.two{flex-wrap:nowrap}}
+.wday{min-height:104px;padding:9px 10px;gap:4px}.wday .hd b{white-space:nowrap;font-size:14px}.wday .p{font-size:17px}.wday .s{font-size:11.5px;line-height:1.45}
+.hz .mcal{padding:8px 10px}
 </style>
 </head>
 <body>
@@ -519,7 +526,7 @@ function idxRangeHtml(a,b){
   const K=ix.map(i=>(I.k[i]/k0-1)*100), Q=ix.map(i=>(I.q[i]/q0-1)*100);
   // x축: 주는 월~금 5칸, 월은 그 달 평일 칸
   let slots; if(S.tab==="week"){ const mon=mondayOf(a); slots=[0,1,2,3,4].map(i=>addDays(mon,i)); } else { slots=[]; for(let d=a; d<=b; d=addDays(d,1)){ const w=dow(d); if(w>0&&w<6) slots.push(d); } }
-  const W=innerWidth<=640?Math.max(320,innerWidth-48):640, H=innerWidth<=640?230:260, L=innerWidth<=640?46:52, R=10, T=18, B=26, ph=H-T-B, pw=W-L-R;
+  const W=halfW(), H=innerWidth<=640?210:220, L=innerWidth<=640?46:52, R=10, T=18, B=26, ph=H-T-B, pw=W-L-R;
   let hi=Math.max(0,...K,...Q), lo=Math.min(0,...K,...Q); const pad=(hi-lo)*0.12||0.5; hi+=pad; lo-=pad; const step=niceStep(hi-lo,4); hi=Math.ceil(hi/step)*step; lo=Math.floor(lo/step)*step;
   const yy=v=>T+(hi-v)/(hi-lo)*ph, slot=pw/slots.length, xOf=d=>{ const j=slots.indexOf(d); return L+slot*(j<0?0:j)+slot/2; };
   const dec=step<1?1:0; let grid=""; for(let v=lo; v<=hi+1e-6; v+=step) grid+=`<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" ${Math.abs(v)<1e-6?'stroke="var(--line2)"':'stroke="var(--line)" stroke-dasharray="3 4"'}/><text x="${L-8}" y="${yy(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${(v>0?"+":"")+v.toFixed(dec)}%</text>`;
@@ -574,6 +581,7 @@ function tipFor(d){
   const top=real.slice().sort((p,q)=>Math.abs(q.pnl)-Math.abs(p.pnl)).slice(0,3).map(z=>`${z.name} ${fmtK(z.pnl)}`).join(" · ");
   return `${Number(d.slice(5,7))}/${Number(d.slice(8))}(${wdK(d)}) ${fmt(sum)}원|${tr.length}종목 · 수익 ${w} · 손실 ${l}${hold?` · 보유 ${hold}`:""}${top?"|"+top:""}`;
 }
+function halfW(){ const w=Math.min(innerWidth,1232); return w<=760?Math.max(320,w-48):Math.max(340,Math.round((w-32-16)/2-34)); }
 function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw||1))), f=raw/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
 function axK(v){ const a=Math.abs(v), s=v>0?"+":(v<0?"-":""); if(a===0) return "0"; if(a>=10000) return s+(a/10000).toLocaleString("ko-KR",{maximumFractionDigits:1})+"만"; return s+a.toLocaleString("ko-KR"); }
 function barsHtml(a,b,title){
@@ -583,7 +591,7 @@ function barsHtml(a,b,title){
   if(!ds.some(d=>tot[d])) return `<section class="card"><h2>${title}</h2><div class="empty-box" style="margin-top:12px">이 기간 기록이 없습니다.</div></section>`;
   const vals=ds.map(d=>tot[d]?tot[d].pnl:0); let hi=Math.max(0,...vals)*1.15, lo=Math.min(0,...vals)*1.15; if(hi===lo) hi=1;
   const step=niceStep(hi-lo,4); hi=Math.ceil(hi/step)*step; lo=Math.floor(lo/step)*step;
-  const W=innerWidth<=640?Math.max(320,innerWidth-48):640,H=innerWidth<=640?230:260,L=innerWidth<=640?46:58,R=8,T=18,B=26, ph=H-T-B, pw=W-L-R, y=v=>T+(hi-v)/(hi-lo)*ph, y0=y(0);
+  const W=halfW(),H=innerWidth<=640?210:220,L=innerWidth<=640?46:58,R=8,T=18,B=26, ph=H-T-B, pw=W-L-R, y=v=>T+(hi-v)/(hi-lo)*ph, y0=y(0);
   let grid=""; for(let v=lo; v<=hi+1e-6; v+=step){ grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" ${v===0?'stroke="var(--line2)"':'stroke="var(--line)" stroke-dasharray="3 4"'}/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${axK(v)}</text>`; }
   const n=ds.length, slot=pw/n, bw=Math.min(S.tab==="week"?56:22, slot*0.62), showLbl=n<=12;
   const bars=ds.map((d,i)=>{ const x=tot[d]; const v=x?x.pnl:0; const cx=L+slot*i+slot/2; const top=Math.min(y(v),y0), h=Math.max(x&&v!==0?2:0,Math.abs(y(v)-y0));
