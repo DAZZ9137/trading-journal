@@ -303,6 +303,12 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 @media(max-width:1000px){.ql .lf{display:none!important}.ql a{padding:0;width:34px;height:34px;justify-content:center;border-radius:10px}.ql a img,.ql a i{width:24px;height:24px;border-radius:6px}}
 @media(max-width:640px){.ql{justify-self:start}.ql a{flex:none}}
 .ql a img{background:transparent}
+
+/* v5.9.4 fixed date nav */
+.dnav .dt{display:inline-block;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dnav .dt.t-day{width:150px}.dnav .dt.t-week{width:205px}.dnav .dt.t-month{width:104px}.dnav .dt.t-year{width:64px}
+@media(max-width:420px){.dnav .dt.t-week{width:96px}}
+@media(max-width:640px){.dnav .dt.t-day{width:136px}}
 </style>
 </head>
 <body>
@@ -474,7 +480,7 @@ function dnavHtml(){
   else if(S.tab==="week"){ const m=mondayOf(S.date), f=addDays(m,4); dt=`<span class="wr">${m.slice(5).replace("-",".")}~${f.slice(5).replace("-",".")} · </span>${weekLabel(m)}`; }
   else if(S.tab==="month") dt=`${S.date.slice(0,4)}년 ${Number(S.date.slice(5,7))}월`;
   else dt=`${S.date.slice(0,4)}년`;
-  return `<span class="ng"><span class="lb${cur?"":" on"}">${L[0]}</span><button class="nb" data-act="shift" data-v="-1" aria-label="이전">${tri("l")}</button></span><span class="dt">${dt}</span><span class="ng"><button class="nb" data-act="shift" data-v="1" aria-label="다음"${canNext?"":" disabled"}>${tri("r")}</button>${cur?"":`<button class="go" data-act="goNow">${L[1]}</button>`}</span>`;
+  return `<span class="ng"><span class="lb${cur?"":" on"}">${L[0]}</span><button class="nb" data-act="shift" data-v="-1" aria-label="이전">${tri("l")}</button></span><span class="dt t-${S.tab}">${dt}</span><span class="ng"><button class="nb" data-act="shift" data-v="1" aria-label="다음"${canNext?"":" disabled"}>${tri("r")}</button><button class="go" data-act="goNow"${cur?' style="visibility:hidden" tabindex="-1" aria-hidden="true"':""}>${L[1]}</button></span>`;
 }
 function render(){
   if(!S.user) return;
