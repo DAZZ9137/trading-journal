@@ -258,6 +258,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 @media(max-width:640px){.mcal .g{grid-template-columns:46px repeat(5,1fr)}.mcal .wn b{font-size:11.5px}.mcal .wn i{font-size:10px}}
 .mcal .d .da{display:none}
 @media(max-width:640px){.mcal .d{height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}.mcal .d .dd{font-size:12px}.mcal .d .da{display:block;font-size:10px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}.mcal .wn{min-height:42px}}
+@media(max-width:640px){.wk{gap:4px}.wday{display:flex;flex-direction:row;align-items:center;min-height:0;padding:7px 10px;gap:8px}.wday .hd{flex:1;justify-content:flex-start;align-items:center}.wday .hd .sm{display:none}.wday .hd b{font-size:13px}.wday .s{order:2;font-size:11px;white-space:nowrap}.wday .s>span:not(:first-child){display:none}.wday .p{order:3;font-size:15px;min-width:86px;text-align:right}.wkcal-desc{display:none}}
 </style>
 </head>
 <body>
@@ -465,7 +466,7 @@ function weekCalHtml(){
     const top=tr.filter(isRealized).sort((p,q)=>Math.abs(q.pnl)-Math.abs(p.pnl)).slice(0,3).map(z=>`<span><span class="${cls(z.pnl)}" style="display:inline">${fmtK(z.pnl)}</span> ${esc(z.name)}</span>`).join("");
     const c=["wday",x?"has":"",x&&x.prov?"prov":"",x&&x.chk?"chk":"",d===t?"today":""].join(" ");
     return `<button class="${c}" data-act="pickDay" data-v="${d}"${d>t?" disabled":""}><span class="hd"><b>${Number(d.slice(5,7))}/${Number(d.slice(8))} (${wdK(d)})${hasNote(d)?'<span class="dot" title="일기"></span>':""}</b><span class="mu sm">${x?(x.chk?"확인 필요":x.prov?"잠정":"확정"):""}</span></span><span class="p ${x?cls(x.pnl):"mu"}">${x?fmt(x.pnl):(nt?"거래 없음":"-")}</span><span class="s">${tr.length?`<span>${tr.length}종목</span>`:""}${top}</span></button>`; }).join("");
-  return `<section class="card"><div class="row sb" style="margin-bottom:10px"><h2>${weekLabel(mon)} 달력</h2><div class="mu sm">날짜를 누르면 일 단위로 이동 · 점선 잠정 · 주황 확인 필요</div></div><div class="wk">${cells}</div></section>`;
+  return `<section class="card"><div class="row sb" style="margin-bottom:10px"><h2>${weekLabel(mon)} 달력</h2><div class="mu sm wkcal-desc">날짜를 누르면 일 단위로 이동 · 점선 잠정 · 주황 확인 필요</div></div><div class="wk">${cells}</div></section>`;
 }
 function monthCalHtml(){
   const m=S.date.slice(0,7), tot=dayTotals(), t=todayStr(); let mon=mondayOf(m+"-01"); const rows=[];
