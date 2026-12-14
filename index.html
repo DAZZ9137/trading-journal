@@ -438,6 +438,10 @@ html,body{overscroll-behavior-y:contain}
     <div class="mu sm" style="margin:4px 0 8px">아래 파일을 내려받아 한 번 실행(더블클릭 → 예)하면, PC에서 키움 버튼은 영웅문4, 미래에셋 버튼은 카이로스를 엽니다. 처음 누를 때 브라우저가 "열기" 확인을 물으면 "항상 허용"에 체크하세요.</div>
     <div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn sm" href="pc-launchers.reg" download>설정 파일 받기</a><a class="btn ghost sm" href="pc-launchers-remove.reg" download>설정 지우기 파일</a></div>
   </div>
+  <div style="border-top:1px solid var(--line);padding-top:12px;padding-bottom:12px"><b>아이폰·아이패드에서 앱 바로 열기 (단축어)</b>
+    <div class="mu sm" style="margin:4px 0 8px">아이폰 '단축어' 앱에서 + → '앱 열기' 동작을 넣고 앱을 고른 뒤, 이름을 아래와 똑같이 저장하세요: <b>주식-네이버</b>(네이버증권 앱), <b>주식-SAVE</b>, <b>주식-키움</b>(영웅문S#), <b>주식-미래</b>(M-STOCK). 그다음 아래를 켜면 바로가기 버튼이 그 단축어로 앱을 엽니다. 이 기기에만 저장됩니다.</div>
+    <label class="mu sm"><input type="checkbox" id="iosSc"> 아이폰에서 단축어로 앱 열기</label>
+  </div>
   <div style="border-top:1px solid var(--line);padding-top:12px;padding-bottom:12px"><b>바로가기 앱 연결 (안드로이드)</b>
     <div class="mu sm" style="margin:4px 0 8px">버튼이 앱을 못 열고 스토어로 가면, Play 스토어에서 그 앱 → 공유 → 링크 복사 후 아래에 붙여 넣으세요. 이 기기에만 저장됩니다.</div>
         <div class="row" style="flex-wrap:wrap;gap:6px"><label class="mu sm">네이버 <input id="qp_naver" style="width:200px"></label><label class="mu sm">SAVE <input id="qp_save" style="width:200px"></label><label class="mu sm">키움 <input id="qp_kiwoom" style="width:200px"></label><label class="mu sm">미래에셋 <input id="qp_mirae" style="width:200px"></label><button class="btn sm" data-act="saveQp">연결 저장</button></div>
@@ -749,13 +753,17 @@ function appLink(k,q,ios,web){ const isA=/Android/i.test(navigator.userAgent), i
   if(isA){ const pk=qpkg(k); return pk?`intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${pk};S.browser_fallback_url=${encodeURIComponent("https://play.google.com/store/apps/details?id="+pk)};end`:("market://search?q="+encodeURIComponent(q)+"&c=apps"); }
   if(isI) return ios; return PC_LINK[k]||web||ios; }
 const PC_LINK={save:"https://www.saveticker.com/news",kiwoom:"dazz-kiwoom:open",mirae:"dazz-mirae:open"};
+const IOS_SC={naver:"주식-네이버",save:"주식-SAVE",kiwoom:"주식-키움",mirae:"주식-미래"};
+const isIOSdev=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function iosSc(){ try{ return localStorage.getItem("iosShortcut")==="1"; }catch(e){ return false; } }
+function scLink(k,dflt){ return (isIOSdev()&&iosSc())?"shortcuts://run-shortcut?name="+encodeURIComponent(IOS_SC[k]):dflt; }
 function qlinksHtml(){
   const fav=d=>`https://www.google.com/s2/favicons?domain=${d}&sz=64`;
-  const L=[["네이버증권","네이버","https://m.stock.naver.com/","#03C75A",IC_NAV],
-    ["SAVE","SAVE",appLink("save","SAVE 투자의 모든 소식","https://apps.apple.com/kr/app/id6751139540",""),"#5B5BD6",IC_SAVE],
-    ["키움증권","키움",appLink("kiwoom","영웅문S#","https://apps.apple.com/kr/app/id1570370057","https://www.kiwoom.com/"),"#7B4FE0",fav("kiwoom.com")],
-    ["미래에셋증권","미래에셋",appLink("mirae","미래에셋증권 M-STOCK","https://apps.apple.com/kr/app/id1248716281","https://securities.miraeasset.com/"),"#E5671E",fav("securities.miraeasset.com")]];
-  return `<nav class="ql">${L.map(([n,sn,u,c,ic])=>`<a href="${u}"${/^(dazz-|intent:|market:)/.test(u)?' data-app="1"':' target="_blank" rel="noopener"'} style="--q:${c}" title="${n} 열기">${ic?`<img src="${ic}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${sn[0]}'}))">`:`<i>${sn[0]}</i>`}<span class="lf">${n}</span><span class="sf">${sn}</span></a>`).join("")}</nav>`; }
+  const L=[["네이버증권","네이버",scLink("naver","https://m.stock.naver.com/"),"#03C75A",IC_NAV],
+    ["SAVE","SAVE",scLink("save",appLink("save","SAVE 투자의 모든 소식","https://apps.apple.com/kr/app/id6751139540","")),"#5B5BD6",IC_SAVE],
+    ["키움증권","키움",scLink("kiwoom",appLink("kiwoom","영웅문S#","https://apps.apple.com/kr/app/id1570370057","https://www.kiwoom.com/")),"#7B4FE0",fav("kiwoom.com")],
+    ["미래에셋증권","미래에셋",scLink("mirae",appLink("mirae","미래에셋증권 M-STOCK","https://apps.apple.com/kr/app/id1248716281","https://securities.miraeasset.com/")),"#E5671E",fav("securities.miraeasset.com")]];
+  return `<nav class="ql">${L.map(([n,sn,u,c,ic])=>`<a href="${u}"${/^(dazz-|intent:|market:|shortcuts:)/.test(u)?' data-app="1"':' target="_blank" rel="noopener"'} style="--q:${c}" title="${n} 열기">${ic?`<img src="${ic}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${sn[0]}'}))">`:`<i>${sn[0]}</i>`}<span class="lf">${n}</span><span class="sf">${sn}</span></a>`).join("")}</nav>`; }
 function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw||1))), f=raw/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
 function axK(v){ const a=Math.abs(v), s=v>0?"+":(v<0?"-":""); if(a===0) return "0"; if(a>=10000) return s+(a/10000).toLocaleString("ko-KR",{maximumFractionDigits:1})+"만"; return s+a.toLocaleString("ko-KR"); }
 function barsHtml(a,b,title){
@@ -939,7 +947,7 @@ function updInstall(){ const m=document.getElementById("sInstMsg"), b=document.g
   else m.innerHTML="Chrome·삼성 인터넷: 주소창 오른쪽 또는 메뉴(⋮ / ≡)에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요. 설치 버튼이 바로 보이지 않으면 페이지를 새로고침한 뒤 잠시 후 다시 열어 보세요."; }
 async function installApp(){ if(!deferredPrompt) return updInstall(); deferredPrompt.prompt(); const r=await deferredPrompt.userChoice; deferredPrompt=null; if(r.outcome!=="accepted") toast("설치를 취소했습니다"); updInstall(); }
 if("serviceWorker" in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(()=>{});
-function openSet(){ updInstall(); { let o={}; try{ o=JSON.parse(localStorage.getItem("qpkg")||"{}"); }catch(e){} ["naver","save","kiwoom","mirae"].forEach(k=>{ const el=document.getElementById("qp_"+k); if(el){ el.value=o[k]||""; el.placeholder=QPKG_DEF[k]||"패키지 이름 또는 Play 링크"; } }); } const st=S.settings||{}; document.getElementById("sKey").value=""; document.getElementById("sKey").placeholder=st.anthropicKey?"저장된 키 있음 (바꾸려면 새로 입력)":"sk-ant-..."; document.getElementById("sModel").value=st.model||"claude-sonnet-5-5"; document.getElementById("sState").textContent=st.anthropicKey?"키 저장됨":"키 없음"; document.getElementById("sFeeK").value=st.fee_kiwoom||0.015; document.getElementById("sFeeM").value=st.fee_mirae||0.015; document.getElementById("setm").classList.add("open"); }
+function openSet(){ updInstall(); { const c=document.getElementById("iosSc"); if(c) c.checked=iosSc(); } { let o={}; try{ o=JSON.parse(localStorage.getItem("qpkg")||"{}"); }catch(e){} ["naver","save","kiwoom","mirae"].forEach(k=>{ const el=document.getElementById("qp_"+k); if(el){ el.value=o[k]||""; el.placeholder=QPKG_DEF[k]||"패키지 이름 또는 Play 링크"; } }); } const st=S.settings||{}; document.getElementById("sKey").value=""; document.getElementById("sKey").placeholder=st.anthropicKey?"저장된 키 있음 (바꾸려면 새로 입력)":"sk-ant-..."; document.getElementById("sModel").value=st.model||"claude-sonnet-5-5"; document.getElementById("sState").textContent=st.anthropicKey?"키 저장됨":"키 없음"; document.getElementById("sFeeK").value=st.fee_kiwoom||0.015; document.getElementById("sFeeM").value=st.fee_mirae||0.015; document.getElementById("setm").classList.add("open"); }
 async function saveSet(){ const k=document.getElementById("sKey").value.trim(), m=document.getElementById("sModel").value; const o={model:m,fee_kiwoom:Number(document.getElementById("sFeeK").value)||0.015,fee_mirae:Number(document.getElementById("sFeeM").value)||0.015}; if(k) o.anthropicKey=k;
   await setDoc(doc(db,"journal","main","meta","settings"),o,{merge:true}); document.getElementById("sKey").value=""; document.getElementById("sState").textContent="저장됨"; toast("설정 저장됨"); }
 async function clearKey(){ await setDoc(doc(db,"journal","main","meta","settings"),{anthropicKey:""},{merge:true}); document.getElementById("sState").textContent="키 삭제됨"; }
@@ -1249,7 +1257,7 @@ function placeTip(cx,cy){ const w=TIP.offsetWidth, h=TIP.offsetHeight; const x=M
 document.addEventListener("mouseover",e=>{ if(TOUCH) return; const g=e.target.closest("[data-tip]"); if(!g){ hideTip(); return; } if(g!==tipEl) showTip(g,e.clientX,e.clientY); });
 document.addEventListener("mousemove",e=>{ if(TOUCH||TIP.style.display!=="block") return; placeTip(e.clientX,e.clientY); });
 document.addEventListener("scroll",()=>{ if(TOUCH) hideTip(); },{passive:true});
-document.addEventListener("change",e=>{ if(e.target.id==="fBroker"){ tableToDraft(); loadDraft(dkey(kd(MD.cur),e.target.value)); } if(e.target.id==="fDate"){ tableToDraft(); loadDraft(dkey(e.target.value,kb(MD.cur))); } });
+document.addEventListener("change",e=>{ if(e.target.id==="iosSc"){ try{ localStorage.setItem("iosShortcut",e.target.checked?"1":"0"); }catch(_){} render(); toast(e.target.checked?"아이폰 단축어로 열기를 켰습니다":"단축어로 열기를 껐습니다"); } if(e.target.id==="fBroker"){ tableToDraft(); loadDraft(dkey(kd(MD.cur),e.target.value)); } if(e.target.id==="fDate"){ tableToDraft(); loadDraft(dkey(e.target.value,kb(MD.cur))); } });
 document.addEventListener("input",e=>{ if(e.target.closest("#fTable")||e.target.id==="fScreenTotal") check(); });
 document.getElementById("fImg").addEventListener("change",e=>{ const f=e.target.files[0]; if(!f) return; const url=URL.createObjectURL(f); document.getElementById("fPreview").innerHTML=`<img src="${url}" alt="업로드한 캡처">`; });
 </script>
