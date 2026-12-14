@@ -368,25 +368,18 @@ html,body{overscroll-behavior-y:contain}
 }
 @media(max-width:370px){.brand .by{display:none}.ql a{width:28px;height:28px}.ql a img,.ql a i{width:20px;height:20px}}
 
-/* v5.9.11 phone header: all buttons on one line */
+/* v5.9.12 phone header: row1 title | 기록, row2 바로가기 4 | 버튼 3 */
 @media(max-width:640px){
- .mast{grid-template-columns:minmax(0,1fr) auto auto;column-gap:4px;row-gap:4px}
- .mast>div:first-child{grid-column:1;grid-row:1}
- .ql{grid-column:2;grid-row:1;justify-self:end;gap:3px}
- .mast .rt{grid-column:3;grid-row:1;gap:3px;flex-wrap:nowrap}
- .mast .meta{grid-column:1/-1;grid-row:2;justify-self:end;text-align:right}
- .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:28px;height:28px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
- .ql a img,.ql a i{width:20px;height:20px}
- .mast .rt svg{width:15px;height:15px}
- .brand .by{display:none}
- .brand{font-size:15px}
+ .mast{grid-template-columns:minmax(0,1fr) auto;column-gap:6px;row-gap:6px}
+ .mast>div:first-child{grid-column:1;grid-row:1;min-width:0}
+ .mast .meta{grid-column:2;grid-row:1;justify-self:end;align-self:center;text-align:right;font-size:11px}
+ .ql{grid-column:1;grid-row:2;justify-self:start;margin:0;gap:4px}
+ .mast .rt{grid-column:2;grid-row:2;justify-self:end;gap:4px;flex-wrap:nowrap}
+ .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:32px;height:32px;padding:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center}
+ .ql a img,.ql a i{width:22px;height:22px}
+ .mast .rt svg{width:16px;height:16px}
 }
-@media(max-width:379px){
- .mast{grid-template-columns:minmax(0,1fr) auto}
- .mast .meta{grid-column:2;grid-row:1;align-self:center}
- .ql{grid-column:1;grid-row:2;justify-self:start}
- .mast .rt{grid-column:2;grid-row:2}
-}
+@media(max-width:379px){.brand .by{display:none}}
 </style>
 </head>
 <body>
@@ -404,7 +397,7 @@ html,body{overscroll-behavior-y:contain}
   </div>
   <div class="cap-box">
     <div class="row sb"><b>캡처로 채우기</b><span class="mu sm" id="fAiState"></span></div>
-    <div class="row" style="margin-top:8px"><input type="file" id="fImg" accept="image/*"><button class="btn pri sm" data-act="aiRead">Claude로 읽기</button></div>
+    <div class="row" style="margin-top:8px"><input type="file" id="fImg" accept="image/*" multiple><button class="btn pri sm" data-act="aiRead">Claude로 읽기</button></div>
     <div class="preview" id="fPreview" style="margin-top:8px"></div>
   </div>
   <div class="mu sm">종목별 확인·수정 — 손익·수익률은 증권사 화면 값이 기준입니다. 매수·매도금액과 비용이 비어 있으면 손익·수익률과 수수료율·거래세(0.20%)로 추정해 채웁니다. 실제 값을 알면 고쳐 넣으세요.</div>
@@ -933,25 +926,31 @@ function exportTrades(){ const ts=tradesOf(Object.values(S.days).filter(x=>!x.no
 function exportNotes(){ dl(`주식매매일지_일기_${todayStr()}.csv`,[["날짜","일기"]].concat(Object.keys(S.notes).sort().filter(hasNote).map(d=>[d,S.notes[d].text]))); }
 
 /* ---------- entry modal ---------- */
-let editing=null; let MD={cur:"kiwoom",drafts:{}};
-function tableToDraft(){ MD.drafts[MD.cur]={rows:readRows(),total:document.getElementById("fScreenTotal").value,empty:(MD.drafts[MD.cur]||{}).empty&&!readRows().length,touched:true}; }
-function loadBroker(b){ MD.cur=b; const date=document.getElementById("fDate").value; let d=MD.drafts[b];
-  if(!d){ const ex=S.days[date+"_"+b]; d={rows:ex&&ex.trades?ex.trades.map(t=>({...t})):[],total:"",touched:false}; MD.drafts[b]=d; }
+let editing=null; let MD={cur:"",drafts:{},imgs:[]};
+const dkey=(d,b)=>d+"|"+b; const kd=k=>k.split("|")[0], kb=k=>k.split("|")[1];
+function tableToDraft(){ if(!MD.cur) return; const prev=MD.drafts[MD.cur]||{}; const rows=readRows(); MD.drafts[MD.cur]={rows,total:document.getElementById("fScreenTotal").value,empty:prev.empty&&!rows.length,touched:prev.touched||rows.length>0||!!prev.empty}; }
+function loadDraft(k){ MD.cur=k; const date=kd(k), b=kb(k); document.getElementById("fDate").value=date; document.getElementById("fBroker").value=b; let d=MD.drafts[k];
+  if(!d){ const ex=S.days[date+"_"+b]; d={rows:ex&&ex.trades?ex.trades.map(t=>({...t})):[],total:"",touched:false}; MD.drafts[k]=d; }
   document.querySelector("#fTable tbody").innerHTML=(d.rows.length?d.rows:[{}]).map(rowHtml).join("");
   document.getElementById("fScreenTotal").value=d.total||""; check(); brokerBadge(); }
-function brokerBadge(){ const el=document.getElementById("fDrafts"); if(!el) return; el.innerHTML=["kiwoom","mirae"].map(b=>{ const d=MD.drafts[b]; const n=d?(b===MD.cur?readRows().length:d.rows.length):null; return `<button class="tagc ${b===MD.cur?"on":""}" data-act="mBroker" data-v="${b}">${BRK[b]}${d&&d.touched?(n?` ${n}종목`:(d.empty?" 거래 없음":"")):""}</button>`; }).join(""); }
+function loadBroker(b){ loadDraft(dkey(document.getElementById("fDate").value,b)); }
+function brokerBadge(){ const el=document.getElementById("fDrafts"); if(!el) return; const curD=kd(MD.cur);
+  const keys=new Set([dkey(curD,"kiwoom"),dkey(curD,"mirae")]); Object.keys(MD.drafts).forEach(k=>{ if(MD.drafts[k].touched) keys.add(k); });
+  const ks=[...keys].sort(); const multi=new Set(ks.map(kd)).size>1;
+  el.innerHTML=ks.map(k=>{ const d=MD.drafts[k]; const n=d?(k===MD.cur?readRows().length:d.rows.length):null; const dl=multi?`${Number(kd(k).slice(5,7))}/${Number(kd(k).slice(8))} `:"";
+    return `<button class="tagc ${k===MD.cur?"on":""}" data-act="mDraft" data-v="${k}">${dl}${BRK[kb(k)]}${d&&d.touched?(n?` ${n}종목`:(d.empty?" 거래 없음":"")):""}</button>`; }).join(""); }
 function rowHtml(t={}){ const R=isRealized(t); const nz=x=>x===0?"":x; const v={name:t.name,code:t.code||S.codes[nmz(t.name||"")]||"",buyQty:nz(t.buyQty??(R?"":t.qty)),buy:nz(t.buy),sellQty:nz(t.sellQty??(R?t.qty:"")),sell:nz(t.sell),pnl:R||t.pnl?t.pnl:"",rate:R||t.rate?t.rate:"",fee:t.fee,memo:t.memo};
   const f=(k,ty="number")=>`<td><input data-k="${k}" type="${ty}" value="${esc(v[k]??"")}"></td>`;
   return `<tr data-raw="${esc(t._raw||t.name||"")}" data-est="${t.est?1:""}">${f("name","text")}${f("code","text")}${f("buyQty")}${f("buy")}${f("sellQty")}${f("sell")}${f("pnl")}${f("rate")}${f("fee")}${f("memo","text")}<td><button class="btn ghost sm" data-act="delRow">삭제</button></td></tr>`; }
 function openModal(id){
-  const m=document.getElementById("modal"); m.classList.add("open"); MD.img=null;
+  const m=document.getElementById("modal"); m.classList.add("open");
   editing=id?S.days[id]:null;
   document.getElementById("fDate").value=editing?editing.date:S.date;
-  document.getElementById("fBroker").value=editing?editing.broker:"kiwoom"; MD={cur:document.getElementById("fBroker").value,drafts:{}};
+  document.getElementById("fBroker").value=editing?editing.broker:"kiwoom"; MD={cur:dkey(document.getElementById("fDate").value,document.getElementById("fBroker").value),drafts:{},imgs:[]};
   document.getElementById("fScreenTotal").value=""; document.getElementById("fAiState").textContent=(S.settings&&S.settings.anthropicKey)?"":"설정에서 Claude API 키를 넣으면 자동으로 읽습니다";
   document.getElementById("fPreview").innerHTML=""; document.getElementById("fImg").value="";
   const tb=document.querySelector("#fTable tbody"); tb.innerHTML=(editing&&editing.trades&&editing.trades.length?editing.trades:[{}]).map(rowHtml).join("");
-  MD.drafts[MD.cur]={rows:readRows(),total:"",touched:true}; check(); brokerBadge();
+  MD.drafts[MD.cur]={rows:readRows(),total:"",touched:!!editing}; check(); brokerBadge();
 }
 function readRows(){ return [...document.querySelectorAll("#fTable tbody tr")].map(tr=>{ const o={_raw:tr.dataset.raw||"",_est:!!tr.dataset.est}; tr.querySelectorAll("input").forEach(i=>{ const k=i.dataset.k; o[k]=i.type==="number"?(i.value===""?null:Number(i.value)):i.value.trim(); }); return o; }).filter(o=>o.name); }
 function check(){ const rows=readRows(); const sum=rows.reduce((s,r)=>s+Number(r.pnl||0),0); const st=document.getElementById("fScreenTotal").value; const el=document.getElementById("fCheck");
@@ -990,17 +989,19 @@ function normTrade(r,prev,broker){
   return t;
 }
 async function saveDay(){
-  const date=document.getElementById("fDate").value; if(!date) return toast("날짜를 입력하세요");
-  tableToDraft(); const done=[]; let anyCheck=false;
-  for(const broker of ["kiwoom","mirae"]){ const d=MD.drafts[broker]; if(!d||!d.touched) continue;
+  if(!document.getElementById("fDate").value) return toast("날짜를 입력하세요");
+  tableToDraft(); const done=[]; let anyCheck=false; const dates=new Set();
+  const keys=Object.keys(MD.drafts).filter(k=>MD.drafts[k].touched).sort();
+  for(const k of keys){ const d=MD.drafts[k], date=kd(k), broker=kb(k);
     const id=date+"_"+broker, prev=S.days[id], prevTrades=(prev&&prev.trades)||[];
-    if(!d.rows.length){ if(d.empty){ await setDoc(doc(daysCol,id),{date,broker,status:"confirmed",trades:[],totalPnl:0,noTrade:true,source:"capture",capturedAt:serverTimestamp()}); done.push(BRK[broker]+" 거래 없음"); } continue; }
+    if(!d.rows.length){ if(d.empty){ await setDoc(doc(daysCol,id),{date,broker,status:"confirmed",trades:[],totalPnl:0,noTrade:true,source:"capture",capturedAt:serverTimestamp()}); done.push(`${date.slice(5)} ${BRK[broker]} 거래 없음`); dates.add(date); } continue; }
     const trades=d.rows.map(r=>normTrade(r,prevTrades.find(p=>p.name===(r._raw||r.name)),broker));
     const totalPnl=trades.reduce((s,t)=>s+Number(t.pnl||0),0); const ok=d.total===""||d.total==null||Math.abs(totalPnl-Number(d.total))<=TOLERANCE; if(!ok) anyCheck=true;
     await setDoc(doc(daysCol,id),{date,broker,status:ok?"confirmed":"check",trades,totalPnl,noTrade:false,source:prev?.source==="pdf"?"pdf+edit":"capture",capturedAt:serverTimestamp()});
-    done.push(BRK[broker]+" "+trades.length+"종목"); }
-  if(MD.img&&done.length){ try{ await setDoc(doc(db,"journal","main","captures",date+"_"+Date.now()),{date,img:MD.img,uploadedAt:serverTimestamp(),note:done.join(" · ")}); }catch(e){ toast("캡처 이미지 저장 실패: "+(e.code||e.message)); } MD.img=null; }
-  document.getElementById("modal").classList.remove("open"); S.date=date; S.tab="day"; S.sel=null;
+    done.push(`${date.slice(5)} ${BRK[broker]} ${trades.length}종목`); dates.add(date); }
+  for(const im of (MD.imgs||[])){ const ds=[...im.dates].filter(x=>dates.has(x)); for(const date of ds){ try{ await setDoc(doc(db,"journal","main","captures",date+"_"+Date.now()),{date,img:im.img,uploadedAt:serverTimestamp(),note:done.filter(x=>x.startsWith(date.slice(5))).join(" · ")}); }catch(e){ toast("캡처 이미지 저장 실패: "+(e.code||e.message)); } } }
+  MD.imgs=[];
+  document.getElementById("modal").classList.remove("open"); const last=[...dates].sort().pop(); if(last) S.date=last; S.tab="day"; S.sel=null;
   toast((done.join(" · ")||"저장할 내용 없음")+(anyCheck?" · 화면 합계와 차이 있음":" 저장됨"));
 }
 async function noTrade(){ const date=document.getElementById("fDate").value, broker=document.getElementById("fBroker").value; if(!date) return;
@@ -1022,29 +1023,37 @@ const AI_PROMPT=`이 이미지는 한국 증권사 앱/HTS의 당일 실현손�
 - 증권사를 판단할 단서가 없으면 위치로 정한다: 왼쪽(또는 위)=kiwoom, 오른쪽(또는 아래)=mirae. 한 화면만 있으면 단서로 판단하고 없으면 unknown.
 - 화면에 보이는 값만 읽고, 아래 JSON 하나만 출력하라. 설명·코드블록 표시 금지.
 {"sections":[{"position":"left|right|top|bottom|full","broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"sellQty":숫자|null,"sell":매도금액|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null,"market":"KOSPI|KOSDAQ|ETF|null"}]}]}
-규칙: 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계. market은 화면에 없더라도 그 종목의 상장시장(코스피=KOSPI, 코스닥=KOSDAQ, ETF/ETN=ETF)을 확실히 알면 적고 모르면 null.`;
+규칙: 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계. 한 영역(또는 한 장)에 여러 날짜의 매매가 섞여 있으면 날짜별로 section을 나누고 각 section의 date를 그 매매일로 적어라(증권사가 같아도 날짜가 다르면 별도 section). market은 화면에 없더라도 그 종목의 상장시장(코스피=KOSPI, 코스닥=KOSDAQ, ETF/ETN=ETF)을 확실히 알면 적고 모르면 null.`;
+async function aiOne(f,key){
+  const data=await imgToB64(f); let small=null; try{ small=await capImg(f); }catch(e){}
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:(S.settings.model||"claude-sonnet-5-5"),max_tokens:4000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:AI_PROMPT}]}]})});
+  const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  const txt=(j.content||[]).map(c=>c.text||"").join(""); const m=txt.match(/\{[\s\S]*\}/); if(!m) throw new Error("결과를 해석하지 못했습니다");
+  const o=JSON.parse(m[0]); let secs=o.sections||[{broker:o.broker,date:o.date,screenTotal:o.screenTotal,trades:o.trades}];
+  const fallback=document.getElementById("fDate").value;
+  const used=new Set(); secs=secs.map((x,i)=>{ let b=x.broker; if(b!=="kiwoom"&&b!=="mirae"){ b=(x.position==="right"||x.position==="bottom")?"mirae":(x.position==="left"||x.position==="top")?"kiwoom":(secs.length===1?kb(MD.cur):(i===0?"kiwoom":"mirae")); }
+    const date=(x.date&&/^\d{4}-\d{2}-\d{2}$/.test(x.date))?x.date:fallback; let k=dkey(date,b); if(used.has(k)){ const ob=b==="kiwoom"?"mirae":"kiwoom"; if(!used.has(dkey(date,ob))&&secs.filter(y=>y.date===x.date).length>1){ b=ob; k=dkey(date,b); } } used.add(k); return {...x,broker:b,date}; });
+  { const mp={}, cp={}; secs.forEach(x=>(x.trades||[]).forEach(t=>{ const n=t.name&&nmz(t.name); if(!n) return; if(/^(KOSPI|KOSDAQ|ETF)$/.test(t.market||"")&&!S.mkt[n]&&!S.mkt[t.name]){ mp[t.name]=t.market; S.mkt[t.name]=t.market; } if(/^\d{6}$/.test(t.code||"")&&!S.codes[n]){ cp[n]=t.code; S.codes[n]=t.code; } }));
+    if(Object.keys(mp).length||Object.keys(cp).length) setDoc(doc(db,"journal","main","meta","market"),{map:mp,codes:cp},{merge:true}).catch(()=>{}); }
+  for(const x of secs){ const k=dkey(x.date,x.broker), prev=S.days[x.date+"_"+x.broker];
+    const rows=(x.trades||[]).map(t=>{ const p=prev&&prev.trades&&prev.trades.find(y=>nmz(y.name)===nmz(t.name)); return estimate({...t,code:t.code||S.codes[nmz(t.name||"")]||"",memo:p&&p.memo?p.memo:"",_raw:p?p.name:t.name},x.broker); });
+    const old=MD.drafts[k]; if(old&&old.touched&&old.rows.length&&rows.length){ // 같은 날·증권사가 여러 캡처에 나오면 종목 단위로 합침(같은 종목은 새 값으로)
+      const map=new Map(old.rows.map(r=>[nmz(r.name),r])); rows.forEach(r=>map.set(nmz(r.name),r)); MD.drafts[k]={rows:[...map.values()],total:"",empty:false,touched:true}; }
+    else MD.drafts[k]={rows,total:x.screenTotal!=null?String(x.screenTotal):"",empty:!rows.length,touched:true}; }
+  if(small) MD.imgs.push({img:small,dates:new Set(secs.map(x=>x.date))});
+  return secs;
+}
 async function aiRead(){
-  const f=document.getElementById("fImg").files[0]; const st=document.getElementById("fAiState");
-  if(!f) return toast("캡처 이미지를 먼저 고르세요");
+  const files=[...document.getElementById("fImg").files]; const st=document.getElementById("fAiState");
+  if(!files.length) return toast("캡처 이미지를 먼저 고르세요");
   const key=S.settings&&S.settings.anthropicKey; if(!key){ st.textContent="설정(톱니바퀴)에서 Claude API 키를 먼저 넣어 주세요"; return; }
-  st.textContent="Claude가 읽는 중…";
-  try{
-    const data=await imgToB64(f); try{ MD.img=await capImg(f); }catch(e){ MD.img=null; }
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:(S.settings.model||"claude-sonnet-5-5"),max_tokens:2500,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:AI_PROMPT}]}]})});
-    const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
-    const txt=(j.content||[]).map(c=>c.text||"").join(""); const m=txt.match(/\{[\s\S]*\}/); if(!m) throw new Error("결과를 해석하지 못했습니다");
-    const o=JSON.parse(m[0]); let secs=o.sections||[{broker:o.broker,date:o.date,screenTotal:o.screenTotal,trades:o.trades}];
-    const used=new Set(); secs=secs.map((x,i)=>{ let b=x.broker; if(b!=="kiwoom"&&b!=="mirae"){ b=(x.position==="right"||x.position==="bottom")?"mirae":(x.position==="left"||x.position==="top")?"kiwoom":(secs.length===1?MD.cur:(i===0?"kiwoom":"mirae")); } if(used.has(b)) b=b==="kiwoom"?"mirae":"kiwoom"; used.add(b); return {...x,broker:b}; });
-    { const mp={}, cp={}; secs.forEach(x=>(x.trades||[]).forEach(t=>{ const n=t.name&&nmz(t.name); if(!n) return; if(/^(KOSPI|KOSDAQ|ETF)$/.test(t.market||"")&&!S.mkt[n]&&!S.mkt[t.name]){ mp[t.name]=t.market; S.mkt[t.name]=t.market; } if(/^\d{6}$/.test(t.code||"")&&!S.codes[n]){ cp[n]=t.code; S.codes[n]=t.code; } }));
-      if(Object.keys(mp).length||Object.keys(cp).length) setDoc(doc(db,"journal","main","meta","market"),{map:mp,codes:cp},{merge:true}).catch(()=>{}); }
-    const dt=secs.map(x=>x.date).find(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x)); if(dt) document.getElementById("fDate").value=dt;
-    const date=document.getElementById("fDate").value; tableToDraft();
-    for(const x of secs){ const prev=S.days[date+"_"+x.broker];
-      const rows=(x.trades||[]).map(t=>{ const p=prev&&prev.trades&&prev.trades.find(y=>nmz(y.name)===nmz(t.name)); return estimate({...t,code:t.code||S.codes[nmz(t.name||"")]||"",memo:p&&p.memo?p.memo:"",_raw:p?p.name:t.name},x.broker); });
-      MD.drafts[x.broker]={rows,total:x.screenTotal!=null?String(x.screenTotal):"",empty:!rows.length,touched:true}; }
-    const first=secs.find(x=>(x.trades||[]).length)||secs[0]; document.getElementById("fBroker").value=first.broker; loadBroker(first.broker);
-    st.innerHTML=`<span class="okc">${secs.map(x=>BRK[x.broker]+" "+((x.trades||[]).length?(x.trades.length+"종목"):"거래 없음")).join(" · ")} 읽음</span> · 위 증권사 버튼으로 바꿔가며 확인 후 저장하면 모두 저장됩니다`;
-  }catch(e){ st.innerHTML=`<span class="warn">읽기 실패: ${esc(e.message||e)}</span>`; }
+  tableToDraft(); const all=[]; const fails=[];
+  for(let i=0;i<files.length;i++){ st.textContent=`Claude가 읽는 중… (${i+1}/${files.length})`;
+    try{ all.push(...await aiOne(files[i],key)); }catch(e){ fails.push(`${files[i].name}: ${e.message||e}`); } }
+  if(all.length){ const first=all.find(x=>(x.trades||[]).length)||all[0]; loadDraft(dkey(first.date,first.broker)); }
+  const byDate={}; all.forEach(x=>{ (byDate[x.date]=byDate[x.date]||[]).push(BRK[x.broker]+" "+((x.trades||[]).length?(x.trades.length+"종목"):"거래 없음")); });
+  const days=Object.keys(byDate).sort();
+  st.innerHTML=(days.length?`<span class="okc">${days.map(d=>`${Number(d.slice(5,7))}/${Number(d.slice(8))}: ${byDate[d].join(", ")}`).join(" · ")} 읽음</span> · 위 버튼으로 날짜·증권사를 바꿔가며 확인 후 저장하면 모두 저장됩니다`:"")+(fails.length?`<div class="warn">읽기 실패: ${esc(fails.join(" / "))}</div>`:"");
 }
 
 /* ---------- events ---------- */
@@ -1076,7 +1085,8 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "addRow": document.querySelector("#fTable tbody").insertAdjacentHTML("beforeend",rowHtml()); break;
     case "delRow": b.closest("tr").remove(); check(); break;
     case "aiRead": aiRead(); break;
-    case "mBroker": tableToDraft(); document.getElementById("fBroker").value=v; loadBroker(v); break;
+    case "mBroker": tableToDraft(); loadBroker(v); break;
+    case "mDraft": tableToDraft(); loadDraft(v); break;
     case "saveNote": saveNote().catch(err=>toast("저장 실패: "+err.code)); break;
     case "tag": b.classList.toggle("on"); break;
     case "saveMemo": saveMemo(b).catch(err=>toast("저장 실패: "+err.code)); break;
@@ -1103,7 +1113,7 @@ function placeTip(cx,cy){ const w=TIP.offsetWidth, h=TIP.offsetHeight; const x=M
 document.addEventListener("mouseover",e=>{ if(TOUCH) return; const g=e.target.closest("[data-tip]"); if(!g){ hideTip(); return; } if(g!==tipEl) showTip(g,e.clientX,e.clientY); });
 document.addEventListener("mousemove",e=>{ if(TOUCH||TIP.style.display!=="block") return; placeTip(e.clientX,e.clientY); });
 document.addEventListener("scroll",()=>{ if(TOUCH) hideTip(); },{passive:true});
-document.addEventListener("change",e=>{ if(e.target.id==="fBroker"){ const nb=e.target.value; e.target.value=MD.cur; tableToDraft(); e.target.value=nb; loadBroker(nb); } if(e.target.id==="fDate"){ MD.drafts={}; loadBroker(MD.cur); } });
+document.addEventListener("change",e=>{ if(e.target.id==="fBroker"){ tableToDraft(); loadDraft(dkey(kd(MD.cur),e.target.value)); } if(e.target.id==="fDate"){ tableToDraft(); loadDraft(dkey(e.target.value,kb(MD.cur))); } });
 document.addEventListener("input",e=>{ if(e.target.closest("#fTable")||e.target.id==="fScreenTotal") check(); });
 document.getElementById("fImg").addEventListener("change",e=>{ const f=e.target.files[0]; if(!f) return; const url=URL.createObjectURL(f); document.getElementById("fPreview").innerHTML=`<img src="${url}" alt="업로드한 캡처">`; });
 </script>
