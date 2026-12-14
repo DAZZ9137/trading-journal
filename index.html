@@ -213,6 +213,36 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
   .minis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }
 @media(hover:none){.chart .gb:hover rect.hit{fill:transparent}}
+
+/* v5.5 header/toolbar */
+.mast{grid-template-columns:1fr auto}
+.mast .rt{flex-wrap:wrap;justify-content:flex-end}
+.mast .meta{white-space:nowrap;margin-right:6px}
+.tbar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;align-self:stretch;width:100%}
+.tbar-r{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.tbar .dnav{padding-bottom:0}
+.tbar .dnav .lb,.tbar .dnav .go{position:static;transform:none;margin:0 4px}
+.tbar .dnav .lb{order:0}
+.upl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+.tabs{border:0;background:transparent;padding:0;gap:6px}
+.tabs button{--c:#4F6BED;height:36px;min-width:0;padding:0 14px;border-radius:9px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 11%,transparent);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+.tabs button[data-v=day]{--c:#0E9F9A}.tabs button[data-v=week]{--c:#4F6BED}.tabs button[data-v=month]{--c:#8B5CF6}.tabs button[data-v=year]{--c:#D97706}
+.tabs button.on,:root[data-theme] .seg.tabs button.on{background:var(--c);color:#fff;border-color:var(--c);box-shadow:0 2px 6px color-mix(in srgb,var(--c) 35%,transparent)}
+@media(max-width:900px){.tbar{flex-direction:column;align-items:stretch}.tabs button{flex:1}.tbar-r{justify-content:space-between}}
+@media(max-width:640px){.mast .meta{order:9;flex-basis:100%;text-align:right;margin:2px 0 0;font-size:11px}.tbar-r{gap:4px;flex-wrap:nowrap}.tbar .dnav{flex:1;justify-content:center;min-width:0}.tbar .dnav .lb{display:none}.tbar .dnav .nb{width:30px;height:38px}.tbar .dnav .dt{font-size:14px}.tbar .dnav .go{padding:3px 8px;font-size:11px;margin:0 2px}.upl{padding:0;width:38px;height:36px;justify-content:center}.upl .ut{display:none}}
+
+/* v5.5 month layout */
+.mz{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:stretch}
+.mz .mzk .kpis{grid-template-columns:1fr;height:100%;gap:10px}
+.mz .mzk .kpi{display:flex;flex-direction:column;justify-content:center}
+.cal.m .cell{height:70px}.cal.m .wkl{height:70px}
+.cal.m .cell b{font-size:15px;text-align:right;display:block;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.cal.m .wkl span{font-size:12px;font-weight:700}
+@media(max-width:1000px){.mz{grid-template-columns:1fr}.mz .mzk .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.cal.m{grid-template-columns:34px repeat(5,minmax(0,1fr));gap:4px}.cal.m .cell{height:58px;padding:4px 5px}.cal.m .wkl{height:58px}.cal.m .cell b{font-size:12px}}
+.cal.m .cell .sh{display:none}
+@media(max-width:640px){.cal.m .cell .fl{display:none}.cal.m .cell .sh{display:inline}.cal.m .cell b{font-size:13px}.cal.m{grid-template-columns:40px repeat(5,minmax(0,1fr))}.cal.m .wkl b{font-size:11px}.cal.m .wkl span{font-size:10.5px}}
+@media(max-width:420px){.tbar .dnav .wr{display:none}}
 </style>
 </head>
 <body>
@@ -376,7 +406,7 @@ function dnavHtml(){
   const cur=isCurrent(), canNext=shiftDate(1)<=todayStr();
   let dt;
   if(S.tab==="day") dt=`${S.date}(${wdK(S.date)})`;
-  else if(S.tab==="week"){ const m=mondayOf(S.date), f=addDays(m,4); dt=`${m.slice(5).replace("-",".")}~${f.slice(5).replace("-",".")} · ${weekLabel(m)}`; }
+  else if(S.tab==="week"){ const m=mondayOf(S.date), f=addDays(m,4); dt=`<span class="wr">${m.slice(5).replace("-",".")}~${f.slice(5).replace("-",".")} · </span>${weekLabel(m)}`; }
   else if(S.tab==="month") dt=`${S.date.slice(0,4)}년 ${Number(S.date.slice(5,7))}월`;
   else dt=`${S.date.slice(0,4)}년`;
   return `<span class="ng"><span class="lb${cur?"":" on"}">${L[0]}</span><button class="nb" data-act="shift" data-v="-1" aria-label="이전">${tri("l")}</button></span><span class="dt">${dt}</span><span class="ng"><button class="nb" data-act="shift" data-v="1" aria-label="다음"${canNext?"":" disabled"}>${tri("r")}</button>${cur?"":`<button class="go" data-act="goNow">${L[1]}</button>`}</span>`;
@@ -389,11 +419,11 @@ function render(){
   const hz=x=>`<div class="hz">${miniCalHtml()}<div class="hzm">${x}</div></div>`;
   if(S.tab==="day") body=hz(kpisHtml(list,trades))+diaryHtml()+detailHtml()+miniHtml(trades);
   else if(S.tab==="week") body=hz(weekCalHtml())+kpisHtml(list,trades)+`<div class="two">${barsHtml(a,b,"요일별 손익")}${idxRangeHtml(a,b)}</div>`+stockTableHtml(trades)+miniHtml(trades);
-  else if(S.tab==="month") body=monthCalHtml()+kpisHtml(list,trades)+`<div class="two">${barsHtml(a,b,"일별 손익")}${idxRangeHtml(a,b)}</div>`+patternHtml(trades)+stockTableHtml(trades)+miniHtml(trades);
+  else if(S.tab==="month") body=`<div class="mz">${monthCalHtml()}<div class="mzk">${kpisHtml(list,trades)}</div></div>`+`<div class="two">${barsHtml(a,b,"일별 손익")}${idxRangeHtml(a,b)}</div>`+patternHtml(trades)+stockTableHtml(trades)+miniHtml(trades);
   else body=kpisHtml(list,trades)+yearHtml()+yearFlowHtml()+indexChartHtml();
   document.getElementById("app").innerHTML=`<div class="wrap">
-  <header class="mast"><div>${brandHtml()}<div class="mu sm">${meta}</div></div><div class="dnav">${dnavHtml()}</div><div class="rt"><button class="btn pri sm" data-act="openModal" aria-label="캡처 반영">캡처<span class="lt"> 반영</span></button><button class="thm" data-act="openSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn ghost sm" data-act="logout" aria-label="로그아웃"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="lt">로그아웃</span></button>${thmBtn()}</div></header>
-  <div class="seg" style="align-self:flex-start">${[["day","일"],["week","주"],["month","월"],["year","연"]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</div>
+  <header class="mast"><div>${brandHtml()}</div><div class="rt"><span class="mu sm meta">${meta}</span><button class="thm" data-act="openSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn ghost sm" data-act="logout" aria-label="로그아웃"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="lt">로그아웃</span></button>${thmBtn()}</div></header>
+  <div class="tbar"><div class="seg tabs">${[["day","일일"],["week","주간"],["month","월간"],["year","연간"]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</div><div class="tbar-r"><div class="dnav">${dnavHtml()}</div><button class="btn sm upl" data-act="openModal" aria-label="캡처 업로드" title="캡처 업로드"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><span class="ut">캡처 업로드</span></button></div></div>
   ${body}
   </div>`;
 }
@@ -430,7 +460,7 @@ function monthCalHtml(){
     const cells=[0,1,2,3,4].map(i=>{ const d=addDays(mon,i); if(d.slice(0,7)!==m) return `<div class="cell empty"></div>`;
       const x=tot[d]; if(x){ ws+=x.pnl; has=true; } const nt=Object.values(S.days).some(z=>z.date===d&&z.noTrade);
       const c=["cell",x?"has":"",x&&x.prov?"prov":"",x&&x.chk?"chk":"",d===t?"sel":""].join(" ");
-      return `<button class="${c}" data-act="pickDay" data-v="${d}"><span class="mu sm">${Number(d.slice(8))}${d===t?" 오늘":""}${hasNote(d)?'<span class="dot" title="일기"></span>':""}</span><b class="${x?cls(x.pnl):"mu"}">${x?fmt(x.pnl):(nt?"거래 없음":"")}</b></button>`; }).join("");
+      return `<button class="${c}" data-act="pickDay" data-v="${d}"><span class="mu sm">${Number(d.slice(8))}${d===t?" 오늘":""}${hasNote(d)?'<span class="dot" title="일기"></span>':""}</span><b class="${x?cls(x.pnl):"mu"}">${x?`<span class="fl">${fmt(x.pnl)}</span><span class="sh">${fmtK(x.pnl)}</span>`:(nt?"거래 없음":"")}</b></button>`; }).join("");
     rows.push(`<button class="wkl" data-act="pickWeek" data-v="${mon}" title="${weekLabel(mon)} 보기"><b>${w.m===m?w.n+"주":Number(w.m.slice(5))+"/"+w.n+"주"}</b><span class="${has?cls(ws):""}">${has?fmtK(ws):""}</span></button>`+cells);
     mon=addDays(mon,7); }
   return `<section class="card"><div class="row sb" style="margin-bottom:10px"><h2>${Number(m.slice(5))}월 달력</h2><div class="mu sm">주차를 누르면 주 단위, 날짜를 누르면 일 단위로 이동</div></div>
@@ -457,24 +487,27 @@ function yearFlowHtml(){
   let hi=Math.max(0,...A.map(o=>Math.max(o.gain,o.net)))*1.12, lo=Math.min(0,...A.map(o=>Math.min(o.loss,o.net)))*1.08; if(hi===lo) hi=1;
   const step=niceStep(hi-lo,4); hi=Math.ceil(hi/step)*step; lo=Math.floor(lo/step)*step; const yy=v=>T+(hi-v)/(hi-lo)*phh, y0=yy(0);
   let grid=""; for(let v=lo; v<=hi+1e-6; v+=step) grid+=`<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" ${Math.abs(v)<1e-6?'stroke="var(--line2)"':'stroke="var(--line)" stroke-dasharray="3 4"'}/><text x="${L-8}" y="${yy(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${axK(v)}</text>`;
-  const slot=pw/12, bw=Math.min(18,slot*0.3); let cum=0; const cumPts=[];
+  const slot=pw/12, bw=Math.min(34,slot*0.5); const netPts=[];
   const g=A.map((o,i)=>{ const cx=L+slot*i+slot/2; if(!o.days) return `<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${i+1}월</text>`;
-    cum+=o.net; cumPts.push([cx,cum]); const ic=idxChg(o.m);
+    const ic=idxChg(o.m); netPts.push([cx,yy(o.net),o]);
     const tip=`${y}년 ${i+1}월 순손익 ${fmt(o.net)}원|수익 ${fmt(o.gain)} · 손실 ${fmt(o.loss)}|${o.days}일 매매 · 실현 ${o.n}건 · 승률 ${o.n?Math.round(o.w/o.n*100):0}%${ic?`|코스피 ${pct1(ic.k)} · 코스닥 ${pct1(ic.q)}`:""}`;
-    const gy=yy(o.gain), ly=yy(o.loss), ny=yy(o.net);
+    const gy=yy(o.gain), ly=yy(o.loss);
     return `<g class="gb" data-act="pickMonth" data-v="${o.m}-01" data-tip="${esc(tip)}"><rect class="hit" x="${L+slot*i+2}" y="${T}" width="${slot-4}" height="${phh}" fill="transparent" rx="6"/>
-      <rect x="${cx-bw-1}" y="${gy}" width="${bw}" height="${Math.max(o.gain?2:0,y0-gy)}" rx="3" fill="var(--up)" opacity=".85"/>
-      <rect x="${cx+1}" y="${y0}" width="${bw}" height="${Math.max(o.loss?2:0,ly-y0)}" rx="3" fill="var(--dn)" opacity=".85"/>
-      <line x1="${cx-bw-4}" x2="${cx+bw+4}" y1="${ny}" y2="${ny}" stroke="var(--tx)" stroke-width="2.4" stroke-linecap="round"/>
-      ${ph?"":`<text x="${cx}" y="${Math.min(gy,ny)-6}" text-anchor="middle" font-size="11" font-weight="700" fill="${o.net>0?"var(--up)":o.net<0?"var(--dn)":"var(--mu)"}">${fmtK(o.net)}</text>`}
+      <rect x="${cx-bw/2}" y="${gy}" width="${bw}" height="${Math.max(o.gain?2:0,y0-gy)}" rx="3" fill="var(--up)" opacity=".38"/>
+      <rect x="${cx-bw/2}" y="${y0}" width="${bw}" height="${Math.max(o.loss?2:0,ly-y0)}" rx="3" fill="var(--dn)" opacity=".38"/>
       <text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${i+1}월</text></g>`; }).join("");
+  const NC="#F59E0B";
+  const netLine=netPts.length>1?`<polyline points="${netPts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="none" stroke="${NC}" stroke-width="2.5" stroke-linejoin="round" pointer-events="none"/>`:"";
+  const netDots=netPts.map(([x,yv,o])=>{ const ly=o.net>=0?yv-11:yv+20;
+    return `<g pointer-events="none"><circle cx="${x}" cy="${yv}" r="5.5" fill="${NC}" stroke="var(--card)" stroke-width="2"/>${ph?"":`<text x="${x}" y="${ly}" text-anchor="middle" font-size="12" font-weight="800" paint-order="stroke" stroke="var(--card)" stroke-width="3" fill="${o.net>0?"var(--up)":o.net<0?"var(--dn)":"var(--mu)"}">${fmtK(o.net)}</text>`}</g>`; }).join("");
+  const g2=netLine+netDots;
   const best=act.slice().sort((p,q)=>q.net-p.net)[0], worst=act.slice().sort((p,q)=>p.net-q.net)[0];
   const pos=act.filter(o=>o.net>0).length, neg=act.filter(o=>o.net<0).length, total=act.reduce((a,o)=>a+o.net,0);
   const G=act.reduce((a,o)=>a+o.gain,0), Ls=act.reduce((a,o)=>a+o.loss,0);
   const stat=(k,v,c="")=>`<div><span class="mu sm">${k}</span><div class="v ${c}">${v}</div></div>`;
-  return `<section class="card"><div class="row sb"><h2>월간 손익 흐름</h2><div class="lg"><span><i style="background:var(--up)"></i>수익 합계</span><span><i style="background:var(--dn)"></i>손실 합계</span><span><i style="background:var(--tx);height:3px;vertical-align:3px"></i>순손익</span></div></div>
-  <div class="mu sm" style="margin:4px 0 8px">월별로 수익 난 매매의 합(위)과 손실 난 매매의 합(아래)을 나눠 보여줍니다. 막대를 누르면 그 달로 이동합니다.</div>
-  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${g}</svg></div>
+  return `<section class="card"><div class="row sb"><h2>월간 손익 흐름</h2><div class="lg"><span><i style="background:var(--up)"></i>수익 합계</span><span><i style="background:var(--dn)"></i>손실 합계</span><span><i style="background:#F59E0B;border-radius:50%"></i><b style="color:var(--tx)">순손익</b></span></div></div>
+  <div class="mu sm" style="margin:4px 0 8px">막대는 수익 난 매매의 합(빨강)과 손실 난 매매의 합(파랑), 주황 선은 월 순손익입니다. 막대를 누르면 그 달로 이동합니다.</div>
+  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${g}${g2}</svg></div>
   <div class="ystat">${stat("수익 월 / 손실 월",`${pos}개월 / ${neg}개월`)}${stat("월평균 순손익",fmt(Math.round(total/act.length))+"원",cls(total))}${stat(`최고의 달 (${Number(best.m.slice(5))}월)`,fmt(best.net)+"원",cls(best.net))}${stat(`최악의 달 (${Number(worst.m.slice(5))}월)`,fmt(worst.net)+"원",cls(worst.net))}${stat("수익 합계 : 손실 합계",Ls?`${(G/Math.abs(Ls)).toFixed(2)} : 1`:"-")}</div></section>`;
 }
 function idxRangeHtml(a,b){
