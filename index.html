@@ -355,6 +355,18 @@ html,body{overscroll-behavior-y:contain}
 #ptr.ready{color:var(--ac)}#ptr.ready .ptr-i{transform:rotate(180deg)}
 #ptr.busy .ptr-i{animation:ptrspin .8s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
+
+/* v5.9.10 phone header: title + quick links on row 1 */
+@media(max-width:640px){
+ .mast{grid-template-columns:1fr auto;row-gap:6px}
+ .mast>div:first-child{grid-column:1;grid-row:1;min-width:0}
+ .ql{grid-column:2;grid-row:1;justify-self:end;margin:0;gap:4px}
+ .ql a{width:30px;height:30px;border-radius:8px}
+ .ql a img,.ql a i{width:22px;height:22px}
+ .mast .meta{grid-column:1;grid-row:2;justify-self:start;text-align:left}
+ .mast .rt{grid-column:2;grid-row:2}
+}
+@media(max-width:370px){.brand .by{display:none}.ql a{width:28px;height:28px}.ql a img,.ql a i{width:20px;height:20px}}
 </style>
 </head>
 <body>
