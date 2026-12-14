@@ -267,7 +267,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 .ql a i{width:7px;height:7px;border-radius:50%;background:var(--q)}
 .ql .sf{display:none}
 .mast{grid-template-columns:auto 1fr auto}
-@media(max-width:1150px){.ql .lf{display:none}.ql .sf{display:inline}.ql a{padding:0 9px}}
+@media(max-width:1150px){.ql .lf{display:none}.ql .sf{display:inline}.ql a{padding:0 9px}}@media(max-width:1000px) and (min-width:641px){.ql .sf{display:none}.ql a{padding:0 6px;height:32px}.ql a img,.ql a i{width:20px;height:20px}}
 @media(max-width:640px){.mast{grid-template-columns:1fr auto}.ql{grid-column:1/-1;grid-row:2;margin:2px 0 0;justify-self:stretch}.ql a{flex:1;justify-content:center;height:30px}}
 .tbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px 16px}.tabs button{white-space:nowrap}.ql{flex-wrap:nowrap}
 .tbar .tabs{justify-self:start}.tbar>.dnav{justify-self:center}.tbar>.upl{justify-self:end}
@@ -282,6 +282,20 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 .wday .s>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(min-width:641px){.hz .mcal .d{font-size:10.5px;height:18px}.hz .mcal .wn b{font-size:9.5px}}
 .capi{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.capi img{display:block;max-width:100%;margin-top:8px;border-radius:8px;border:1px solid var(--line)}
+
+/* v5.9.1 */
+.ql a img,.ql a i{width:18px;height:18px;border-radius:5px;flex:none}
+.ql a i{background:var(--q);color:#fff;font-style:normal;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.ql a img{background:#fff}
+.hz .kpi{display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.hz .kpi>.v{font-size:clamp(19px,2.5vw,28px);margin:auto 0;white-space:nowrap}
+.hz .kpi .lr{flex:1;justify-content:space-around}
+.hz .kpi .lr>div{grid-template-columns:1fr}
+.hz .kpi .lr>div>*{grid-column:1/-1}
+.hz .kpi .lr .nm{font-size:15px;white-space:normal;overflow:visible;line-height:1.3;word-break:keep-all}
+.hz .kpi .lr>div>.up,.hz .kpi .lr>div>.dn,.hz .kpi .lr>div>.nm.mu{text-align:right;font-size:17px}
+.hz .kpi .lr>div>.v{font-size:24px}
+.tbar>.dnav{grid-column:auto;grid-row:auto;padding-bottom:0}
 </style>
 </head>
 <body>
@@ -617,9 +631,13 @@ function tipFor(d){
 function halfW(){ const w=Math.min(innerWidth,1232); return w<=760?Math.max(320,w-48):Math.max(340,Math.round((w-32-16)/2-34)); }
 function dlab(d,wide){ const M=Number(d.slice(5,7)), D=Number(d.slice(8)), w=wdK(d); return (wide??innerWidth>=900)?`${M}.${D}.(${w})`:`${D}(${w})`; }
 const MKT_FB={"NHN":"KOSPI"};
-function qlinksHtml(){ const isA=/Android/i.test(navigator.userAgent);
-  const L=[["네이버증권","네이버",isA?"intent://#Intent;package=com.naverfin.payapp;S.browser_fallback_url="+encodeURIComponent("https://m.stock.naver.com/")+";end":"https://m.stock.naver.com/","#03C75A"],["키움증권","키움","https://www.kiwoom.com/","#7B4FE0"],["미래에셋증권","미래에셋","https://securities.miraeasset.com/","#E5671E"]];
-  return `<nav class="ql">${L.map(([n,sn,u,c])=>`<a href="${u}" target="_blank" rel="noopener" style="--q:${c}" title="${n} 열기"><i></i><span class="lf">${n}</span><span class="sf">${sn}</span></a>`).join("")}</nav>`; }
+function qlinksHtml(){ const isA=/Android/i.test(navigator.userAgent), isI=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const fav=d=>`https://www.google.com/s2/favicons?domain=${d}&sz=64`;
+  const L=[["네이버증권","네이버",isA?"intent://#Intent;package=com.naverfin.payapp;S.browser_fallback_url="+encodeURIComponent("https://m.stock.naver.com/")+";end":"https://m.stock.naver.com/","#03C75A",fav("stock.naver.com")],
+    ["키움증권","키움","https://www.kiwoom.com/","#7B4FE0",fav("kiwoom.com")],
+    ["미래에셋증권","미래에셋","https://securities.miraeasset.com/","#E5671E",fav("securities.miraeasset.com")],
+    ["SAVE","SAVE",isA?"market://search?q="+encodeURIComponent("SAVE 투자의 모든 소식"):"https://apps.apple.com/kr/app/id6751139540","#5B5BD6",""]];
+  return `<nav class="ql">${L.map(([n,sn,u,c,ic])=>`<a href="${u}" target="_blank" rel="noopener" style="--q:${c}" title="${n} 열기">${ic?`<img src="${ic}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${sn[0]}'}))">`:`<i>${sn[0]}</i>`}<span class="lf">${n}</span><span class="sf">${sn}</span></a>`).join("")}</nav>`; }
 function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw||1))), f=raw/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
 function axK(v){ const a=Math.abs(v), s=v>0?"+":(v<0?"-":""); if(a===0) return "0"; if(a>=10000) return s+(a/10000).toLocaleString("ko-KR",{maximumFractionDigits:1})+"만"; return s+a.toLocaleString("ko-KR"); }
 function barsHtml(a,b,title){
