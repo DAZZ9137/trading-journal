@@ -490,31 +490,27 @@ function chartDims(){ const ph=innerWidth<=640; return {W:ph?Math.max(320,innerW
 function yearFlowHtml(){
   const y=S.date.slice(0,4), A=monthAgg(y), act=A.filter(o=>o.days);
   if(!act.length) return `<section class="card"><h2>월간 손익 흐름</h2><div class="empty-box" style="margin-top:12px">${y}년 기록이 없습니다.</div></section>`;
-  const {W,L,R,ph}=chartDims(), H=ph?250:290, T=22, B=26, phh=H-T-B, pw=W-L-R;
-  let hi=Math.max(0,...A.map(o=>Math.max(o.gain,o.net)))*1.12, lo=Math.min(0,...A.map(o=>Math.min(o.loss,o.net)))*1.08; if(hi===lo) hi=1;
-  const step=niceStep(hi-lo,4); hi=Math.ceil(hi/step)*step; lo=Math.floor(lo/step)*step; const yy=v=>T+(hi-v)/(hi-lo)*phh, y0=yy(0);
-  let grid=""; for(let v=lo; v<=hi+1e-6; v+=step) grid+=`<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" ${Math.abs(v)<1e-6?'stroke="var(--line2)"':'stroke="var(--line)" stroke-dasharray="3 4"'}/><text x="${L-8}" y="${yy(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${axK(v)}</text>`;
-  const slot=pw/12, bw=Math.min(34,slot*0.5); const netPts=[];
-  const g=A.map((o,i)=>{ const cx=L+slot*i+slot/2; if(!o.days) return `<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${i+1}월</text>`;
-    const ic=idxChg(o.m); netPts.push([cx,yy(o.net),o]);
-    const tip=`${y}년 ${i+1}월 순손익 ${fmt(o.net)}원|수익 ${fmt(o.gain)} · 손실 ${fmt(o.loss)}|${o.days}일 매매 · 실현 ${o.n}건 · 승률 ${o.n?Math.round(o.w/o.n*100):0}%${ic?`|코스피 ${pct1(ic.k)} · 코스닥 ${pct1(ic.q)}`:""}`;
-    const gy=yy(o.gain), ly=yy(o.loss);
-    return `<g class="gb" data-act="pickMonth" data-v="${o.m}-01" data-tip="${esc(tip)}"><rect class="hit" x="${L+slot*i+2}" y="${T}" width="${slot-4}" height="${phh}" fill="transparent" rx="6"/>
-      <rect x="${cx-bw/2}" y="${gy}" width="${bw}" height="${Math.max(o.gain?2:0,y0-gy)}" rx="3" fill="var(--up)" opacity=".38"/>
-      <rect x="${cx-bw/2}" y="${y0}" width="${bw}" height="${Math.max(o.loss?2:0,ly-y0)}" rx="3" fill="var(--dn)" opacity=".38"/>
-      <text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${i+1}월</text></g>`; }).join("");
-  const NC="#F59E0B";
-  const netLine=netPts.length>1?`<polyline points="${netPts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="none" stroke="${NC}" stroke-width="2.5" stroke-linejoin="round" pointer-events="none"/>`:"";
-  const netDots=netPts.map(([x,yv,o])=>{ const ly=o.net>=0?yv-11:yv+20;
-    return `<g pointer-events="none"><circle cx="${x}" cy="${yv}" r="5.5" fill="${NC}" stroke="var(--card)" stroke-width="2"/>${ph?"":`<text x="${x}" y="${ly}" text-anchor="middle" font-size="12" font-weight="800" paint-order="stroke" stroke="var(--card)" stroke-width="3" fill="${o.net>0?"var(--up)":o.net<0?"var(--dn)":"var(--mu)"}">${fmtK(o.net)}</text>`}</g>`; }).join("");
-  const g2=netLine+netDots;
+  const {W,L,R,ph}=chartDims(), pw=W-L-R, slot=pw/12;
+  const tipOf=(o,i)=>{ const ic=idxChg(o.m); return `${y}년 ${i+1}월 순손익 ${fmt(o.net)}원|수익 ${fmt(o.gain)} · 손실 ${fmt(o.loss)}|${o.days}일 매매 · 실현 ${o.n}건 · 승률 ${o.n?Math.round(o.w/o.n*100):0}%${ic?`|코스피 ${pct1(ic.k)} · 코스닥 ${pct1(ic.q)}`:""}`; };
+  const panel=(H,T,B,vals,draw,title,showX)=>{ const phh=H-T-B; let hi=Math.max(0,...vals)*1.1, lo=Math.min(0,...vals)*1.1; if(hi===lo) hi=1;
+    const step=niceStep(hi-lo,7); hi=Math.ceil(hi/step-1e-9)*step; lo=Math.floor(lo/step+1e-9)*step; const yy=v=>T+(hi-v)/(hi-lo)*phh, y0=yy(0);
+    let grid=`<text x="${L}" y="12" font-size="11.5" font-weight="700" fill="var(--mu)">${title}</text>`;
+    for(let v=lo; v<=hi+1e-6; v+=step) grid+=`<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" ${Math.abs(v)<1e-6?'stroke="var(--line2)"':'stroke="var(--line)" stroke-dasharray="3 4"'}/><text x="${L-8}" y="${yy(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${axK(v)}</text>`;
+    const body=A.map((o,i)=>{ const cx=L+slot*i+slot/2; const xl=showX?`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mu)">${i+1}월</text>`:"";
+      if(!o.days) return xl; return `<g class="gb" data-act="pickMonth" data-v="${o.m}-01" data-tip="${esc(tipOf(o,i))}"><rect class="hit" x="${L+slot*i+2}" y="${T}" width="${slot-4}" height="${phh}" fill="transparent" rx="6"/>${draw(o,cx,yy,y0)}${xl}</g>`; }).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:auto">${grid}${body}</svg>`; };
+  const bw=Math.min(30,slot*0.46);
+  const lab=(x,yv,v,below)=>ph?"":`<text x="${x}" y="${below?yv+14:yv-6}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${v>0?"var(--up)":v<0?"var(--dn)":"var(--mu)"}">${fmtK(v)}</text>`;
+  const p1=panel(ph?190:220,24,6,A.filter(o=>o.days).map(o=>o.net),(o,cx,yy,y0)=>{ const yv=yy(o.net); return `<rect x="${cx-bw/2}" y="${Math.min(yv,y0)}" width="${bw}" height="${Math.max(2,Math.abs(yv-y0))}" rx="3" fill="${o.net>=0?"var(--up)":"var(--dn)"}"/>${lab(cx,Math.min(yv,y0)+(o.net<0?Math.abs(yv-y0):0),o.net,o.net<0)}`; },"순손익",false);
+  const p2=panel(ph?160:180,22,26,A.filter(o=>o.days).flatMap(o=>[o.gain,o.loss]),(o,cx,yy,y0)=>{ const gy=yy(o.gain), ly=yy(o.loss); const w2=bw*0.8;
+    return `<rect x="${cx-w2/2}" y="${gy}" width="${w2}" height="${Math.max(o.gain?2:0,y0-gy)}" rx="2" fill="var(--up)" opacity=".55"/><rect x="${cx-w2/2}" y="${y0}" width="${w2}" height="${Math.max(o.loss?2:0,ly-y0)}" rx="2" fill="var(--dn)" opacity=".55"/>`; },"수익 합계 · 손실 합계",true);
   const best=act.slice().sort((p,q)=>q.net-p.net)[0], worst=act.slice().sort((p,q)=>p.net-q.net)[0];
   const pos=act.filter(o=>o.net>0).length, neg=act.filter(o=>o.net<0).length, total=act.reduce((a,o)=>a+o.net,0);
   const G=act.reduce((a,o)=>a+o.gain,0), Ls=act.reduce((a,o)=>a+o.loss,0);
   const stat=(k,v,c="")=>`<div><span class="mu sm">${k}</span><div class="v ${c}">${v}</div></div>`;
-  return `<section class="card"><div class="row sb"><h2>월간 손익 흐름</h2><div class="lg"><span><i style="background:var(--up)"></i>수익 합계</span><span><i style="background:var(--dn)"></i>손실 합계</span><span><i style="background:#F59E0B;border-radius:50%"></i><b style="color:var(--tx)">순손익</b></span></div></div>
-  <div class="mu sm" style="margin:4px 0 8px">막대는 수익 난 매매의 합(빨강)과 손실 난 매매의 합(파랑), 주황 선은 월 순손익입니다. 막대를 누르면 그 달로 이동합니다.</div>
-  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${g}${g2}</svg></div>
+  return `<section class="card"><div class="row sb"><h2>월간 손익 흐름</h2><div class="lg"><span><i style="background:var(--up)"></i>수익 합계</span><span><i style="background:var(--dn)"></i>손실 합계</span></div></div>
+  <div class="mu sm" style="margin:4px 0 8px">위는 월 순손익, 아래는 수익 난 매매의 합(빨강)과 손실 난 매매의 합(파랑)입니다. 각자 눈금을 따로 써서 작은 달도 높낮이가 보입니다. 막대를 누르면 그 달로 이동합니다.</div>
+  <div class="chart">${p1}${p2}</div>
   <div class="ystat">${stat("수익 월 / 손실 월",`${pos}개월 / ${neg}개월`)}${stat("월평균 순손익",fmt(Math.round(total/act.length))+"원",cls(total))}${stat(`최고의 달 (${Number(best.m.slice(5))}월)`,fmt(best.net)+"원",cls(best.net))}${stat(`최악의 달 (${Number(worst.m.slice(5))}월)`,fmt(worst.net)+"원",cls(worst.net))}${stat("수익 합계 : 손실 합계",Ls?`${(G/Math.abs(Ls)).toFixed(2)} : 1`:"-")}</div></section>`;
 }
 function idxRangeHtml(a,b){
