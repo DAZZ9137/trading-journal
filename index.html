@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DAZZ 매매일지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F1115;--card:#171A21;--card2:#12151B;--line:#262A33;--line2:#3A3F4B;--tx:#E8EAED;--mu:#9AA0AA;--up:#FF6B6B;--dn:#5B9BFF;--ac:#F5B544;--ok:#7FD6A4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:14px}
+button,input,select,textarea{font-family:inherit;font-size:14px}
+button{cursor:pointer}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 64px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.sb{justify-content:space-between}
+.mu{color:var(--mu)}
+.sm{font-size:12px}
+h1{margin:0;font-size:20px}h2{margin:0;font-size:16px}
+.btn{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#1E2230;color:var(--tx)}
+.btn.pri{background:var(--ac);border:none;color:#1A1300;font-weight:700}
+.btn.ghost{background:transparent}
+.btn.sm{height:32px;padding:0 10px;font-size:13px}
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{height:34px;min-width:56px;border:none;border-radius:8px;background:transparent;color:var(--mu);font-weight:500}
+.seg button.on{background:#2A2F3B;color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi .v{font-size:26px;font-weight:700;margin-top:6px}
+.two{display:flex;flex-wrap:wrap;gap:16px}.two>.card{flex:1 1 420px;min-width:0}
+.cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cal .h{text-align:center;font-size:12px;color:var(--mu)}
+.cell{height:64px;border-radius:10px;padding:6px 8px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;background:#141720;border:1px solid var(--line);color:var(--tx)}
+.cell.has{background:#1B1F28}.cell.prov{border:1px dashed var(--ac)}.cell.chk{border:1px solid #E0803B}.cell.sel{border:2px solid var(--ac);background:#262B38}.cell.empty{visibility:hidden}
+.cell b{font-size:12px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--mu);font-weight:500;font-size:12px}
+tbody tr.on{background:#1E2230}
+.tag{font-size:12px;padding:2px 8px;border-radius:6px}
+.tag.kiwoom{background:#2A2140;color:#C9B6FF}.tag.mirae{background:#14303A;color:#8FD8EA}
+.scroll{overflow-x:auto}
+.namebtn{background:none;border:none;color:var(--tx);font-weight:700;padding:6px 0;text-align:left;min-height:36px}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.mini{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;color:var(--tx)}
+.empty-box{padding:24px;text-align:center;color:var(--mu);border:1px dashed var(--line2);border-radius:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;z-index:10}
+.modal.open{display:flex}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;width:min(1100px,100%);padding:18px;display:flex;flex-direction:column;gap:12px}
+.sheet input,.sheet select,.sheet textarea{background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--tx);padding:8px}
+.sheet table input{width:100%;min-width:80px;padding:6px}
+.grid2{display:flex;flex-wrap:wrap;gap:12px}.grid2>div{flex:1 1 320px;min-width:0}
+.preview img{max-width:100%;border-radius:10px;border:1px solid var(--line)}
+.warn{color:#E0A35B}.okc{color:var(--ok)}
+.login{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.bars{height:240px;display:flex;align-items:stretch;gap:4px;position:relative}
+.bars .zero{position:absolute;left:0;right:0;border-top:1px solid var(--line2)}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.bar .u,.bar .d{width:70%;max-width:24px}
+.bar .u{background:var(--up);border-radius:3px 3px 0 0;margin-top:auto}
+.bar .d{background:var(--dn);border-radius:0 0 3px 3px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2A2F3B;padding:10px 16px;border-radius:10px;display:none;z-index:20}
+</style>
+</head>
+<body>
+<div id="app"><div class="login"><div class="mu">불러오는 중…</div></div></div>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal"><div class="sheet">
+  <div class="row sb"><h2>캡처 반영 · 확정 입력</h2><button class="btn ghost sm" data-act="closeModal">닫기</button></div>
+  <div class="row">
+    <label class="mu sm">날짜 <input type="date" id="fDate"></label>
+    <label class="mu sm">증권사 <select id="fBroker"><option value="kiwoom">키움</option><option value="mirae">미래에셋</option></select></label>
+    <label class="mu sm">화면 합계(검증용) <input type="number" id="fScreenTotal" placeholder="예: 453922"></label>
+    <button class="btn sm" data-act="noTrade">거래 없음으로 저장</button>
+  </div>
+  <div class="grid2">
+    <div>
+      <div class="mu sm" style="margin-bottom:6px">1) 캡처 이미지 보기 (저장되지 않음, 입력 참고용)</div>
+      <input type="file" id="fImg" accept="image/*">
+      <div class="preview" id="fPreview" style="margin-top:8px"></div>
+    </div>
+    <div>
+      <div class="mu sm" style="margin-bottom:6px">2) Claude가 캡처에서 뽑아준 JSON 붙여넣기 (선택)</div>
+      <textarea id="fJson" rows="6" style="width:100%" placeholder='[{"name":"로킷헬스케어","buy":24000,"sell":1926000,"pnl":453922,"rate":30.84,"fee":3968,"avg":24000}]'></textarea>
+      <button class="btn sm" data-act="applyJson" style="margin-top:6px">표에 채우기</button>
+    </div>
+  </div>
+  <div class="mu sm">3) 종목별 확인·수정 (손익·수익률·비용은 캡처 값이 기준, 수량·단가는 키움 API 값이 있으면 유지)</div>
+  <div class="scroll"><table id="fTable"><thead><tr><th>종목명</th><th>수량</th><th>매수금액</th><th>매도금액</th><th>평균단가</th><th>손익</th><th>수익률%</th><th>비용</th><th>메모</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="row sb">
+    <button class="btn sm" data-act="addRow">+ 종목 추가</button>
+    <div id="fCheck" class="sm"></div>
+  </div>
+  <div class="row" style="justify-content:flex-end;gap:8px">
+    <button class="btn ghost" data-act="deleteDay">이 날짜·증권사 삭제</button>
+    <button class="btn pri" data-act="saveDay">확정 저장</button>
+  </div>
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA5IE4j6wvMUd0s0TyLeEOay22ypo83g4Q",
+  authDomain: "trading-journal0.firebaseapp.com",
+  projectId: "trading-journal0",
+  storageBucket: "trading-journal0.firebasestorage.app",
+  messagingSenderId: "100499688630",
+  appId: "1:100499688630:web:adc3e5e1021966aa89ea17"
+};
+const OWNER = "lonelyms9137@gmail.com";
+const TOLERANCE = 1000; // 캡처·API 손익 허용 오차(원)
+
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getFirestore(fb);
+const daysCol = collection(db, "journal", "main", "days");
+
+const S = { user:null, days:{}, prices:{}, meta:null, tab:"day", date:todayStr(), month:todayStr().slice(0,7), sel:null, mode:"min", gridOpen:true, unsub:[] };
+const BRK = { kiwoom:"키움", mirae:"미래에셋" };
+
+/* ---------- utils ---------- */
+function todayStr(){ const d=new Date(Date.now()+9*3600e3); return d.toISOString().slice(0,10); }
+function fmt(n){ n=Math.round(n||0); return (n>0?"+":"")+n.toLocaleString("ko-KR"); }
+function won(n){ return n==null||n===""?"-":Math.round(n).toLocaleString("ko-KR"); }
+function cls(n){ return n>0?"up":(n<0?"dn":"mu"); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function parseD(s){ const [y,m,d]=s.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)); }
+function dstr(d){ return d.toISOString().slice(0,10); }
+function addDays(s,n){ const d=parseD(s); d.setUTCDate(d.getUTCDate()+n); return dstr(d); }
+function dow(s){ return parseD(s).getUTCDay(); }
+function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display="none",2500); }
+function isRealized(t){ return Number(t.sell)>0; }
+
+/* ---------- auth ---------- */
+onAuthStateChanged(auth, async u=>{
+  S.unsub.forEach(f=>f()); S.unsub=[];
+  if(!u){ S.user=null; renderLogin(); return; }
+  if(u.email!==OWNER){ await signOut(auth); renderLogin("허용되지 않은 계정입니다: "+u.email); return; }
+  S.user=u; render();
+  S.unsub.push(onSnapshot(daysCol, snap=>{ S.days={}; snap.forEach(d=>S.days[d.id]={id:d.id,...d.data()}); render(); }, e=>toast("데이터 읽기 실패: "+e.code)));
+  S.unsub.push(onSnapshot(doc(db,"journal","main","meta","sync"), d=>{ S.meta=d.exists()?d.data():null; render(); }));
+});
+function renderLogin(msg){
+  document.getElementById("app").innerHTML=`<div class="login"><h1>DAZZ 매매일지</h1><div class="mu">본인 구글 계정으로만 사용할 수 있습니다.</div>${msg?`<div class="warn">${esc(msg)}</div>`:""}<button class="btn pri" data-act="login">구글로 로그인</button></div>`;
+}
+async function login(){
+  const p=new GoogleAuthProvider();
+  try{ await signInWithPopup(auth,p); }catch(e){ if(String(e.code).includes("popup")) await signInWithRedirect(auth,p); else toast("로그인 실패: "+e.code); }
+}
+
+/* ---------- data selection ---------- */
+function range(){
+  const d=S.date;
+  if(S.tab==="day") return [d,d];
+  if(S.tab==="week"){ const k=(dow(d)+6)%7; const s=addDays(d,-k); return [s,addDays(s,6)]; }
+  if(S.tab==="month") return [d.slice(0,7)+"-01", d.slice(0,7)+"-31"];
+  return [d.slice(0,4)+"-01-01", d.slice(0,4)+"-12-31"];
+}
+function docsIn(a,b){ return Object.values(S.days).filter(x=>x.date>=a&&x.date<=b); }
+function dayTotals(){ const m={}; for(const x of Object.values(S.days)){ if(x.noTrade) continue; m[x.date]=m[x.date]||{pnl:0,prov:false,chk:false}; m[x.date].pnl+=Number(x.totalPnl||0); if(x.status==="provisional") m[x.date].prov=true; if(x.status==="check") m[x.date].chk=true; } return m; }
+function tradesOf(list){ const out=[]; for(const x of list){ for(const t of (x.trades||[])) out.push({...t,broker:x.broker,date:x.date,docId:x.id,status:x.status}); } return out; }
+
+/* ---------- render ---------- */
+function render(){
+  if(!S.user) return;
+  const [a,b]=range(); const list=docsIn(a,b).filter(x=>!x.noTrade); const trades=tradesOf(list);
+  const realized=trades.filter(isRealized); const wins=realized.filter(t=>t.pnl>0).length;
+  const total=list.reduce((s,x)=>s+Number(x.totalPnl||0),0);
+  const days=new Set(list.map(x=>x.date)).size;
+  const best=realized.slice().sort((p,q)=>q.pnl-p.pnl)[0];
+  const byBroker={}; list.forEach(x=>byBroker[x.broker]=(byBroker[x.broker]||0)+Number(x.totalPnl||0));
+  const rangeLabel=S.tab==="day"?a:(a+" ~ "+b);
+  const meta=S.meta? `키움 API 동기화 · ${esc(S.meta.lastRunAt||"-")} ${S.meta.ok?'<span class="okc">성공</span>':'<span class="warn">실패</span>'}` : "키움 API 동기화 기록 없음";
+
+  document.getElementById("app").innerHTML=`<div class="wrap">
+  <header class="row sb">
+    <div><h1>DAZZ 매매일지</h1><div class="mu sm">키움 · 미래에셋 통합</div></div>
+    <div class="row">
+      <div class="mu sm" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px">${meta}</div>
+      <button class="btn pri" data-act="openModal">캡처 반영</button>
+      <button class="btn ghost sm" data-act="logout">로그아웃</button>
+    </div>
+  </header>
+  <div class="row sb">
+    <div class="seg">${[["day","일"],["week","주"],["month","월"],["year","연"]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</div>
+    <div class="row"><button class="btn sm" data-act="shift" data-v="-1">‹</button><input type="date" id="pickDate" value="${S.date}" class="btn sm"><button class="btn sm" data-act="shift" data-v="1">›</button><span class="mu">${rangeLabel}</span></div>
+  </div>
+  <div class="kpis">
+    <div class="card kpi"><div class="mu sm">실현손익</div><div class="v ${cls(total)}">${fmt(total)}원</div><div class="mu sm">${Object.entries(byBroker).map(([k,v])=>BRK[k]+" "+fmt(v)).join(" · ")||"기록 없음"}</div></div>
+    <div class="card kpi"><div class="mu sm">승률</div><div class="v">${realized.length?Math.round(wins/realized.length*100)+"%":"-"}</div><div class="mu sm">실현 ${realized.length}건 중 ${wins}건 수익</div></div>
+    <div class="card kpi"><div class="mu sm">매매 일수 · 종목</div><div class="v">${days}일 · ${new Set(trades.map(t=>t.name)).size}종목</div><div class="mu sm">보유 중 종목은 승률에서 제외</div></div>
+    <div class="card kpi"><div class="mu sm">최대 수익 종목</div><div class="v" style="font-size:20px;margin-top:10px">${best?esc(best.name):"-"}</div><div class="sm up">${best?fmt(best.pnl)+" ("+fmt(best.rate)+"%)":""}</div></div>
+  </div>
+  <div class="two">${calendarHtml()}${barsHtml()}</div>
+  ${detailHtml()}
+  ${miniHtml(trades)}
+  </div>`;
+  const pd=document.getElementById("pickDate"); if(pd) pd.onchange=e=>{ S.date=e.target.value; S.month=S.date.slice(0,7); S.sel=null; render(); };
+}
+
+function calendarHtml(){
+  const m=S.month, [y,mo]=m.split("-").map(Number); const tot=dayTotals();
+  const first=m+"-01"; const k=(dow(first)+6)%7; let start=addDays(first,-k); const cells=[];
+  for(let w=0;w<6;w++){ for(let c=0;c<7;c++){ const d=addDays(start,w*7+c); if(c>4) continue; if(d.slice(0,7)!==m){ cells.push(`<div class="cell empty"></div>`); continue; }
+    const t=tot[d]; const nt=Object.values(S.days).some(x=>x.date===d&&x.noTrade);
+    const c2=["cell",t?"has":"",t&&t.prov?"prov":"",t&&t.chk?"chk":"",d===S.date?"sel":""].join(" ");
+    cells.push(`<button class="${c2}" data-act="pickDay" data-v="${d}"><span class="mu sm">${Number(d.slice(8))}${d===todayStr()?" 오늘":""}</span><b class="${t?cls(t.pnl):"mu"}">${t?fmt(t.pnl):(nt?"거래 없음":"")}</b></button>`); } }
+  return `<section class="card"><div class="row sb" style="margin-bottom:10px"><div class="row"><button class="btn sm" data-act="month" data-v="-1">‹</button><h2>${y}년 ${mo}월</h2><button class="btn sm" data-act="month" data-v="1">›</button></div><div class="mu sm">실선 확정 · 점선 잠정 · 주황 확인 필요</div></div>
+  <div class="cal" style="margin-bottom:6px">${["월","화","수","목","금"].map(x=>`<div class="h">${x}</div>`).join("")}</div><div class="cal">${cells.join("")}</div></section>`;
+}
+
+function barsHtml(){
+  const m=S.month; const tot=dayTotals(); const ds=Object.keys(tot).filter(d=>d.startsWith(m)).sort();
+  if(!ds.length) return `<section class="card"><h2>${Number(m.slice(5))}월 일별 손익</h2><div class="empty-box" style="margin-top:12px">이 달의 기록이 없습니다.</div></section>`;
+  const vals=ds.map(d=>tot[d].pnl); const maxU=Math.max(0,...vals), maxD=Math.max(0,...vals.map(v=>-v)); const span=(maxU+maxD)||1; const upH=maxU/span*200, dnH=maxD/span*200;
+  const bars=ds.map(d=>{ const v=tot[d].pnl; return `<div class="bar" title="${d} ${fmt(v)}"><div style="height:${upH}px;display:flex;flex-direction:column;justify-content:flex-end;width:100%;align-items:center"><div class="u" style="height:${v>0?Math.max(2,v/span*200):0}px"></div></div><div style="height:${dnH}px;width:100%;display:flex;justify-content:center"><div class="d" style="height:${v<0?Math.max(2,-v/span*200):0}px"></div></div><div class="mu" style="font-size:11px;margin-top:4px">${Number(d.slice(8))}</div></div>`; }).join("");
+  return `<section class="card"><h2>${Number(m.slice(5))}월 일별 손익</h2><div class="mu sm" style="margin:4px 0 12px">최대 ${fmt(maxU)} / 최소 ${fmt(-maxD)}</div><div class="bars">${bars}</div></section>`;
+}
+
+function detailHtml(){
+  const d=S.date; const list=Object.values(S.days).filter(x=>x.date===d&&!x.noTrade); const trades=tradesOf(list);
+  const st=list.length?(list.some(x=>x.status==="check")?"확인 필요":list.some(x=>x.status==="provisional")?"잠정":"확정"):"";
+  if(!trades.length) return `<section class="card"><h2>${d} 매매 내역</h2><div class="empty-box" style="margin-top:12px">기록이 없습니다. 20:10 키움 자동 수집 후 표시되며, '캡처 반영'으로 직접 입력할 수 있습니다.</div></section>`;
+  if(S.sel==null||!trades[S.sel]) S.sel=0;
+  const rows=trades.map((t,i)=>`<tr class="${i===S.sel?"on":""}"><td><button class="namebtn" data-act="sel" data-v="${i}">${esc(t.name)} <span class="mu">›</span></button></td><td><span class="tag ${t.broker}">${BRK[t.broker]}</span></td><td>${t.qty?won(t.qty)+"주":"-"}</td><td>${won(t.buy)}</td><td>${isRealized(t)?won(t.sell):"-"}</td><td class="${cls(t.pnl)}"><b>${isRealized(t)?fmt(t.pnl):"-"}</b></td><td class="${cls(t.pnl)}">${isRealized(t)?fmt(t.rate)+"%":"보유 중"}</td><td class="mu">${t.fee==null?"-":won(t.fee)}</td><td class="mu" style="text-align:left;white-space:normal">${esc(t.memo||"")}</td></tr>`).join("");
+  const total=list.reduce((s,x)=>s+Number(x.totalPnl||0),0);
+  return `<section class="card"><div class="row sb" style="margin-bottom:8px"><h2>${d} 매매 내역 · ${st}</h2><div class="row">${list.map(x=>`<button class="btn sm" data-act="edit" data-v="${x.id}">${BRK[x.broker]} 수정</button>`).join("")}</div></div>
+  <div class="scroll"><table><thead><tr><th>종목</th><th>증권사</th><th>수량</th><th>매수금액</th><th>매도금액</th><th>손익</th><th>수익률</th><th>비용</th><th style="text-align:left">메모</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th>합계</th><td></td><td></td><td></td><td></td><td class="${cls(total)}"><b>${fmt(total)}</b></td><td></td><td></td><td></td></tr></tfoot></table></div>
+  ${chartHtml(trades[S.sel])}</section>`;
+}
+
+function seriesFor(t){
+  const p=S.prices[t.code+"_"+t.date];
+  if(p===undefined && t.code){ S.prices[t.code+"_"+t.date]=null; getDoc(doc(db,"journal","main","prices",t.code+"_"+t.date)).then(d=>{ S.prices[t.code+"_"+t.date]=d.exists()?d.data():false; render(); }); }
+  return p||null;
+}
+function polyline(arr,w,h,pad,extra){ const vs=arr.map(x=>x[1]).concat(extra||[]); const lo=Math.min(...vs), hi=Math.max(...vs)||1; const span=(hi-lo)||1;
+  const pts=arr.map((x,i)=>[(i/(arr.length-1||1))*w, pad+(1-(x[1]-lo)/span)*(h-2*pad)]); return {pts, y:v=>pad+(1-(v-lo)/span)*(h-2*pad)}; }
+function chartHtml(t){
+  if(!t) return "";
+  const p=seriesFor(t); const arr=p?(S.mode==="min"?p.minute:p.daily):null;
+  const head=`<div class="row sb" style="margin:16px 0 8px"><div><b>${esc(t.name)}</b> <span class="mu sm">${esc(t.code||"")}</span><div class="mu sm">${t.broker==="kiwoom"?"키움 체결시각 기준 매수·매도 지점":"미래에셋은 체결시각이 없어 평균단가선으로 표시"}</div></div><div class="seg"><button class="${S.mode==="min"?"on":""}" data-act="mode" data-v="min">당일 분봉</button><button class="${S.mode==="day"?"on":""}" data-act="mode" data-v="day">일봉</button></div></div>`;
+  if(!arr||arr.length<2) return head+`<div class="empty-box">${p===null?"시세 불러오는 중…":"시세 데이터가 없습니다. 키움 API 수집이 연결되면 표시됩니다."}</div>`;
+  const avg=t.avgBuy||t.avg||null; const L=polyline(arr,720,220,16,avg?[avg]:[]);
+  const stroke=t.pnl<0?"var(--dn)":(t.pnl>0?"var(--up)":"#C7CBD3");
+  let marks="";
+  if(S.mode==="min"&&t.fills){ for(const f of t.fills){ const i=arr.findIndex(x=>String(x[0])>=String(f.time)); if(i<0) continue; const [x,y]=L.pts[i]; const c=f.side==="buy"?"var(--up)":"var(--dn)"; marks+=`<circle cx="${x}" cy="${L.y(f.price)}" r="5" fill="${c}" stroke="#0F1115" stroke-width="2"/><text x="${x}" y="${L.y(f.price)+(f.side==="buy"?20:-10)}" fill="${c}" font-size="12" text-anchor="middle">${f.side==="buy"?"매수":"매도"}</text>`; } }
+  const avgLine=avg?`<line x1="0" x2="720" y1="${L.y(avg)}" y2="${L.y(avg)}" stroke="var(--ac)" stroke-dasharray="5 5"/><text x="714" y="${L.y(avg)-6}" text-anchor="end" fill="var(--ac)" font-size="12">평균단가 ${won(avg)}</text>`:"";
+  return head+`<svg viewBox="0 0 720 220" style="width:100%;height:auto;display:block;background:var(--card2);border-radius:10px">${avgLine}<polyline points="${L.pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${stroke}" stroke-width="2"/>${marks}</svg><div class="row sb mu" style="font-size:11px;margin-top:4px"><span>${esc(arr[0][0])}</span><span>${esc(arr[arr.length-1][0])}</span></div>`;
+}
+
+function miniHtml(trades){
+  const uniq={}; trades.forEach(t=>{ const k=t.name; if(!uniq[k]) uniq[k]={...t,sum:0}; uniq[k].sum+=Number(t.pnl||0); });
+  const items=Object.values(uniq);
+  const body=!S.gridOpen?"":(items.length?`<div class="minis">${items.map(t=>{ const p=seriesFor(t); const arr=p?(S.tab==="day"?p.minute:p.daily):null; const svg=arr&&arr.length>1?`<svg viewBox="0 0 200 60" style="width:100%;height:60px;display:block;margin-top:8px"><polyline points="${polyline(arr,200,60,6).pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${t.sum<0?"var(--dn)":t.sum>0?"var(--up)":"#C7CBD3"}" stroke-width="1.8"/></svg>`:`<div class="mu sm" style="height:60px;display:flex;align-items:center">시세 없음</div>`;
+    return `<button class="mini" data-act="jump" data-v="${esc(t.date)}" data-n="${esc(t.name)}"><div class="row sb"><b>${esc(t.name)}</b><span class="sm ${cls(t.sum)}">${fmt(t.sum)}</span></div>${svg}<div class="mu" style="font-size:11px">${BRK[t.broker]} · ${S.tab==="day"?"당일 분봉":"일봉"}</div></button>`; }).join("")}</div>`:`<div class="empty-box" style="margin-top:12px">이 기간 매매 종목이 없습니다.</div>`);
+  return `<section class="card"><button class="namebtn" style="width:100%;display:flex;justify-content:space-between" data-act="toggleGrid"><span>이 기간 매매 종목 차트 (${items.length})</span><span class="mu sm">${S.gridOpen?"접기 ▲":"펼치기 ▼"}</span></button>${body}</section>`;
+}
+
+/* ---------- modal ---------- */
+let editing=null;
+function rowHtml(t={}){ const f=(k,ty="number")=>`<td><input data-k="${k}" type="${ty}" value="${esc(t[k]??"")}"></td>`;
+  return `<tr>${f("name","text")}${f("qty")}${f("buy")}${f("sell")}${f("avg")}${f("pnl")}${f("rate")}${f("fee")}${f("memo","text")}<td><button class="btn ghost sm" data-act="delRow">삭제</button></td></tr>`; }
+function openModal(id){
+  const m=document.getElementById("modal"); m.classList.add("open");
+  editing=id?S.days[id]:null;
+  document.getElementById("fDate").value=editing?editing.date:S.date;
+  document.getElementById("fBroker").value=editing?editing.broker:"mirae";
+  document.getElementById("fScreenTotal").value="";
+  document.getElementById("fJson").value=""; document.getElementById("fPreview").innerHTML=""; document.getElementById("fImg").value="";
+  const tb=document.querySelector("#fTable tbody"); tb.innerHTML=(editing&&editing.trades&&editing.trades.length?editing.trades:[{}]).map(rowHtml).join("");
+  check();
+}
+function readRows(){ return [...document.querySelectorAll("#fTable tbody tr")].map(tr=>{ const o={}; tr.querySelectorAll("input").forEach(i=>{ const k=i.dataset.k; o[k]=i.type==="number"?(i.value===""?null:Number(i.value)):i.value.trim(); }); return o; }).filter(o=>o.name); }
+function check(){ const rows=readRows(); const sum=rows.reduce((s,r)=>s+Number(r.pnl||0),0); const st=document.getElementById("fScreenTotal").value; const el=document.getElementById("fCheck");
+  if(st===""){ el.innerHTML=`입력 합계 <b class="${cls(sum)}">${fmt(sum)}</b>`; return true; }
+  const ok=Math.abs(sum-Number(st))<=1; el.innerHTML=`입력 합계 <b class="${cls(sum)}">${fmt(sum)}</b> · 화면 합계 ${fmt(Number(st))} · ${ok?'<span class="okc">일치</span>':'<span class="warn">불일치</span>'}`; return ok; }
+async function saveDay(){
+  const date=document.getElementById("fDate").value, broker=document.getElementById("fBroker").value; if(!date) return toast("날짜를 입력하세요");
+  const id=date+"_"+broker; const prev=S.days[id]; const rows=readRows();
+  let status="confirmed"; const prevTrades=(prev&&prev.trades)||[];
+  const trades=rows.map(r=>{ const api=prevTrades.find(p=>p.name===r.name)||{}; const t={...api,...Object.fromEntries(Object.entries(r).filter(([k,v])=>v!==null&&v!==""))};
+    ["qty","avgBuy","avgSell","fills","code"].forEach(k=>{ if(api[k]!=null && (r[k]==null||r[k]==="")) t[k]=api[k]; });
+    if(t.qty==null && t.avg && t.buy) t.qty=Math.round(t.buy/t.avg);
+    if(api.apiPnl!=null && t.pnl!=null && Math.abs(api.apiPnl-t.pnl)>TOLERANCE) status="check";
+    return t; });
+  if(!check()) status="check";
+  const totalPnl=trades.reduce((s,t)=>s+Number(t.pnl||0),0);
+  await setDoc(doc(daysCol,id),{date,broker,status,trades,totalPnl,noTrade:false,capturedAt:serverTimestamp(),syncedAt:prev?.syncedAt||null},{merge:false});
+  document.getElementById("modal").classList.remove("open"); S.date=date; S.month=date.slice(0,7); toast(status==="check"?"저장됨 · 확인 필요":"확정 저장됨");
+}
+async function noTrade(){ const date=document.getElementById("fDate").value, broker=document.getElementById("fBroker").value; if(!date) return;
+  await setDoc(doc(daysCol,date+"_"+broker),{date,broker,status:"confirmed",trades:[],totalPnl:0,noTrade:true,capturedAt:serverTimestamp()}); document.getElementById("modal").classList.remove("open"); toast("거래 없음으로 저장됨"); }
+async function deleteDay(){ const id=document.getElementById("fDate").value+"_"+document.getElementById("fBroker").value; if(!S.days[id]) return toast("저장된 기록이 없습니다"); if(!confirm(id+" 기록을 삭제할까요?")) return; await deleteDoc(doc(daysCol,id)); document.getElementById("modal").classList.remove("open"); toast("삭제됨"); }
+function applyJson(){ try{ let j=JSON.parse(document.getElementById("fJson").value); if(!Array.isArray(j)) j=j.trades||[]; document.querySelector("#fTable tbody").innerHTML=j.map(rowHtml).join("")||rowHtml(); check(); }catch(e){ toast("JSON 형식 오류"); } }
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]"); if(!b) return; const v=b.dataset.v;
+  switch(b.dataset.act){
+    case "login": login(); break;
+    case "logout": signOut(auth); break;
+    case "tab": S.tab=v; render(); break;
+    case "shift": { const n=Number(v); S.date = S.tab==="day"?addDays(S.date,n): S.tab==="week"?addDays(S.date,7*n): S.tab==="month"? (()=>{const d=parseD(S.date.slice(0,7)+"-01"); d.setUTCMonth(d.getUTCMonth()+n); return dstr(d);})() : (Number(S.date.slice(0,4))+n)+S.date.slice(4); S.month=S.date.slice(0,7); S.sel=null; render(); break; }
+    case "month": { const d=parseD(S.month+"-01"); d.setUTCMonth(d.getUTCMonth()+Number(v)); S.month=dstr(d).slice(0,7); render(); break; }
+    case "pickDay": S.date=v; S.sel=null; if(S.tab!=="day") S.tab="day"; render(); break;
+    case "sel": S.sel=Number(v); render(); break;
+    case "mode": S.mode=v; render(); break;
+    case "toggleGrid": S.gridOpen=!S.gridOpen; render(); break;
+    case "jump": S.date=v; S.month=v.slice(0,7); S.tab="day"; { const ts=tradesOf(Object.values(S.days).filter(x=>x.date===v&&!x.noTrade)); S.sel=Math.max(0,ts.findIndex(t=>t.name===b.dataset.n)); } render(); break;
+    case "openModal": openModal(null); break;
+    case "edit": openModal(v); break;
+    case "closeModal": document.getElementById("modal").classList.remove("open"); break;
+    case "addRow": document.querySelector("#fTable tbody").insertAdjacentHTML("beforeend",rowHtml()); break;
+    case "delRow": b.closest("tr").remove(); check(); break;
+    case "applyJson": applyJson(); break;
+    case "saveDay": saveDay().catch(err=>toast("저장 실패: "+err.code)); break;
+    case "noTrade": noTrade().catch(err=>toast("저장 실패: "+err.code)); break;
+    case "deleteDay": deleteDay().catch(err=>toast("삭제 실패: "+err.code)); break;
+  }
+});
+document.addEventListener("input",e=>{ if(e.target.closest("#fTable")||e.target.id==="fScreenTotal") check(); });
+document.getElementById("fImg").addEventListener("change",e=>{ const f=e.target.files[0]; if(!f) return; const url=URL.createObjectURL(f); document.getElementById("fPreview").innerHTML=`<img src="${url}" alt="업로드한 캡처">`; });
+</script>
+</body>
+</html>
