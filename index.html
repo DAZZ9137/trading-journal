@@ -346,6 +346,15 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 
 /* v5.9.8 phone week: mini calendar already shows daily P&L, hide duplicate list */
 @media(max-width:640px){.tab-week .hz .hzm{display:none}.tab-week .hz .mcal{margin-bottom:0}}
+
+/* v5.9.9 pull to refresh */
+html,body{overscroll-behavior-y:contain}
+#ptr{position:fixed;top:calc(env(safe-area-inset-top) - 44px);left:50%;transform:translate(-50%,0);z-index:60;display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line2);box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:12px;font-weight:600;color:var(--mu);opacity:0;transition:opacity .15s;pointer-events:none}
+#ptr.show{opacity:1}
+#ptr .ptr-i{display:inline-block;transition:transform .15s}
+#ptr.ready{color:var(--ac)}#ptr.ready .ptr-i{transform:rotate(180deg)}
+#ptr.busy .ptr-i{animation:ptrspin .8s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -857,6 +866,17 @@ function miniHtml(trades){
 }
 
 /* ---------- settings / export ---------- */
+// ---- 당겨서 새로고침 (폰·태블릿, 설치 앱 포함) ----
+(function(){ const ind=document.createElement("div"); ind.id="ptr"; ind.innerHTML='<span class="ptr-i">↓</span><span class="ptr-t">당겨서 새로고침</span>'; document.body.appendChild(ind);
+  let y0=null, dy=0, on=false; const TH=80;
+  const blocked=t=>document.querySelector(".modal.open")||t.closest("input,textarea,select,.scroll,.chart");
+  addEventListener("touchstart",e=>{ if(e.touches.length!==1||scrollY>0||blocked(e.target)){ y0=null; return; } y0=e.touches[0].clientY; dy=0; on=false; },{passive:true});
+  addEventListener("touchmove",e=>{ if(y0==null) return; dy=e.touches[0].clientY-y0; if(dy<=0||scrollY>0){ ind.style.transform=""; ind.classList.remove("show"); return; }
+    on=dy>TH; const d=Math.min(dy*0.5,70); ind.classList.add("show"); ind.style.transform=`translate(-50%,${d}px)`; ind.classList.toggle("ready",on); ind.querySelector(".ptr-t").textContent=on?"놓으면 새로고침":"당겨서 새로고침"; },{passive:true});
+  addEventListener("touchend",()=>{ if(y0==null) return; y0=null;
+    if(on){ ind.classList.add("busy"); ind.querySelector(".ptr-t").textContent="새로고침 중…"; ind.style.transform="translate(-50%,40px)"; setTimeout(()=>location.reload(),150); }
+    else { ind.style.transform=""; ind.classList.remove("show","ready"); } },{passive:true});
+})();
 // ---- 홈 화면 설치 (PWA) ----
 let deferredPrompt=null;
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
