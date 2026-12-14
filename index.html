@@ -139,7 +139,7 @@ tbody tr.on{background:#1E2230}
 .lr>div{min-width:0}
 .mk{font-size:10.5px;font-weight:600;padding:1px 5px;border-radius:4px;margin-right:6px;vertical-align:1px;border:1px solid}
 .cd{font-size:11px;font-weight:400;color:var(--mu);margin-left:6px;font-variant-numeric:tabular-nums}
-.mk.ks{color:#4C8DF6;border-color:#4C8DF655}.mk.kq{color:#E67E3A;border-color:#E67E3A55}.mk.etf{color:var(--mu);border-color:var(--line2)}
+.mk.ks{color:#2E9E4F;border-color:#2E9E4F66;background:#2E9E4F14}.mk.kq{color:#C2389B;border-color:#C2389B66;background:#C2389B14}.mk.etf{color:var(--mu);border-color:var(--line2)}
 td.br,th.br{text-align:left}
 td.nm2,th.nm2{text-align:left}
 td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
@@ -538,9 +538,9 @@ function idxRangeHtml(a,b){
     const tip=`${Number(d.slice(5,7))}/${Number(d.slice(8))}(${wdK(d)})|코스피 ${I.k[i].toLocaleString("ko-KR")} (전일비 ${pct1(j?(I.k[i]/I.k[ix[j-1]]-1)*100:K[0])})|코스닥 ${I.q[i].toLocaleString("ko-KR")} (전일비 ${pct1(j?(I.q[i]/I.q[ix[j-1]]-1)*100:Q[0])})${my?`|내 손익 ${fmt(my.pnl)}원`:""}`;
     return `<rect x="${(x-slot/2).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${ph}" fill="transparent" data-tip="${esc(tip)}"/>`; }).join("");
   const li=ix[ix.length-1], kc=K[K.length-1], qc=Q[Q.length-1];
-  return `<section class="card"><div class="row sb"><h2>${ttl}</h2><div class="lg"><span><i style="background:#E8A317"></i>코스피 <b class="${cls(kc)}">${pct1(kc)}</b></span><span><i style="background:#7C5CFF"></i>코스닥 <b class="${cls(qc)}">${pct1(qc)}</b></span></div></div>
+  return `<section class="card"><div class="row sb"><h2>${ttl}</h2><div class="lg"><span><i style="background:#2E9E4F"></i>코스피 <b class="${cls(kc)}">${pct1(kc)}</b></span><span><i style="background:#C2389B"></i>코스닥 <b class="${cls(qc)}">${pct1(qc)}</b></span></div></div>
   <div class="mu sm" style="margin:4px 0 8px">직전 거래일(${I.d[base]}) 종가 대비 · 코스피 ${I.k[li].toLocaleString("ko-KR")} · 코스닥 ${I.q[li].toLocaleString("ko-KR")} (${I.d[li]})</div>
-  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${xl}<path d="${path(K)}" fill="none" stroke="#E8A317" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#7C5CFF" stroke-width="2"/>${dots(K,"#E8A317")}${dots(Q,"#7C5CFF")}${hits}</svg></div></section>`;
+  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${xl}<path d="${path(K)}" fill="none" stroke="#2E9E4F" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#C2389B" stroke-width="2"/>${dots(K,"#2E9E4F")}${dots(Q,"#C2389B")}${hits}</svg></div></section>`;
 }
 function indexChartHtml(){
   const y=S.date.slice(0,4), I=S.idx;
@@ -558,9 +558,9 @@ function indexChartHtml(){
     const tip=`${Number(d.slice(5,7))}/${Number(d.slice(8))}(${wdK(d)})|코스피 ${I.k[i].toLocaleString("ko-KR")} (${pct1(K[j])})|코스닥 ${I.q[i].toLocaleString("ko-KR")} (${pct1(Q[j])})`;
     return `<rect x="${x0.toFixed(1)}" y="${T}" width="${Math.max(1,x1-x0).toFixed(1)}" height="${phh}" fill="transparent" data-tip="${esc(tip)}"/>`; }).join("");
   const li=ix[ix.length-1], kc=K[K.length-1], qc=Q[Q.length-1];
-  return `<section class="card"><div class="row sb"><h2>코스피·코스닥 흐름</h2><div class="lg"><span><i style="background:#E8A317"></i>코스피 ${I.k[li].toLocaleString("ko-KR")} <b class="${cls(kc)}">${pct1(kc)}</b></span><span><i style="background:#7C5CFF"></i>코스닥 ${I.q[li].toLocaleString("ko-KR")} <b class="${cls(qc)}">${pct1(qc)}</b></span></div></div>
+  return `<section class="card"><div class="row sb"><h2>코스피·코스닥 흐름</h2><div class="lg"><span><i style="background:#2E9E4F"></i>코스피 ${I.k[li].toLocaleString("ko-KR")} <b class="${cls(kc)}">${pct1(kc)}</b></span><span><i style="background:#C2389B"></i>코스닥 ${I.q[li].toLocaleString("ko-KR")} <b class="${cls(qc)}">${pct1(qc)}</b></span></div></div>
   <div class="mu sm" style="margin:4px 0 8px">${b<ix[0]?"전년 마지막 거래일":"연초 첫 거래일"} 종가 대비 등락률 · 기준일 ${I.d[li]} · 출처 ${esc(I.src||"")}</div>
-  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${ml}<path d="${path(K)}" fill="none" stroke="#E8A317" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#7C5CFF" stroke-width="2"/>${hits}</svg></div></section>`;
+  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${ml}<path d="${path(K)}" fill="none" stroke="#2E9E4F" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#C2389B" stroke-width="2"/>${hits}</svg></div></section>`;
 }
 function miniCalHtml(){
   const m=S.cm||S.date.slice(0,7), tot=dayTotals(), t=todayStr();
