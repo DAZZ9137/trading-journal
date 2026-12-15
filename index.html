@@ -421,7 +421,7 @@ html,body{overscroll-behavior-y:contain}
   <div class="mu sm">종목별 확인·수정 — 손익·수익률은 증권사 화면 값이 기준입니다. 매수·매도금액과 비용이 비어 있으면 손익·수익률과 수수료율·거래세(0.20%)로 추정해 채웁니다. 실제 값을 알면 고쳐 넣으세요.</div>
   <div class="scroll"><table id="fTable"><thead><tr><th>종목명</th><th>코드</th><th>매수수량</th><th>매수금액</th><th>매도수량</th><th>매도금액</th><th>손익</th><th>수익률%</th><th>비용</th><th>메모</th><th></th></tr></thead><tbody></tbody></table></div>
   <div class="row sb">
-    <button class="btn sm" data-act="addRow">+ 종목 추가</button>
+    <div class="row" style="gap:6px"><button class="btn sm" data-act="addRow">+ 종목 추가</button><button class="btn sm ghost" data-act="mergeRows">같은 종목 합치기</button></div>
     <div id="fCheck" class="sm"></div>
   </div>
   <div class="row" style="justify-content:flex-end;gap:8px">
@@ -998,6 +998,17 @@ function check(){ const rows=readRows(); const sum=rows.reduce((s,r)=>s+Number(r
   const ok=Math.abs(sum-Number(st))<=TOLERANCE; el.innerHTML=`입력 합계 <b class="${cls(sum)}">${fmt(sum)}</b> · 화면 합계 ${fmt(Number(st))} · ${ok?'<span class="okc">일치</span>':'<span class="warn">차이 있음</span>'}`; return ok; }
 const TAX_RATE=0.002; // 2026 증권거래세(코스피 0.05%+농특세 0.15%, 코스닥 0.20%) · ETF 면제
 function feeRate(broker){ const st=S.settings||{}; const v=Number(st["fee_"+broker]); return (isFinite(v)&&v>0?v:0.015)/100; }
+/* v5.13: 같은 날·증권사 안에서 같은 종목(분할 매수·매도)은 한 줄로 합침 */
+function mergeRows(rows){ const m=new Map(), out=[];
+  const add=(a,b)=>(a==null||a==="")&&(b==null||b==="")?null:Number(a||0)+Number(b||0);
+  for(const r of rows){ const n=nmz(r.name||""); if(!n){ out.push(r); continue; } const o=m.get(n);
+    if(!o){ const c={...r,_n:1}; m.set(n,c); out.push(c); continue; }
+    for(const f of ["buyQty","buy","sellQty","sell","pnl","fee"]) o[f]=add(o[f],r[f]);
+    o.code=o.code||r.code; o.market=o.market||r.market; o._raw=o._raw||r._raw; o._est=o._est||r._est;
+    if(r.memo&&!(o.memo||"").includes(r.memo)) o.memo=o.memo?o.memo+" / "+r.memo:r.memo; o._n++; }
+  return out.map(o=>{ const n=o._n; delete o._n; if(n>1){ const sq=Number(o.sellQty||0), bq=Number(o.buyQty||0), bu=Number(o.buy||0);
+      const basis=bu&&sq>0?(bq>sq?bu*sq/bq:bu):0; o.rate=o.pnl!=null&&basis?Math.round(o.pnl/basis*10000)/100:(sq>0?o.rate:null);
+      if(sq>0&&bq===0) o.buyQty=null; } return o; }); }
 function estimate(t,broker){
   const sq=Number(t.sellQty||0); if(!(sq>0)||t.pnl==null) return t;
   const f=feeRate(broker), T=(mktOf({name:nmz(t.name||"")})==="ETF")?0:TAX_RATE, pnl=Number(t.pnl);
@@ -1035,7 +1046,7 @@ async function saveDay(){
   for(const k of keys){ const d=MD.drafts[k], date=kd(k), broker=kb(k);
     const id=date+"_"+broker, prev=S.days[id], prevTrades=(prev&&prev.trades)||[];
     if(!d.rows.length){ if(d.empty){ await setDoc(doc(daysCol,id),{date,broker,status:"confirmed",trades:[],totalPnl:0,noTrade:true,source:"capture",capturedAt:serverTimestamp()}); done.push(`${date.slice(5)} ${BRK[broker]} 거래 없음`); dates.add(date); } continue; }
-    const trades=d.rows.map(r=>normTrade(r,prevTrades.find(p=>p.name===(r._raw||r.name)),broker));
+    d.rows=mergeRows(d.rows); const trades=d.rows.map(r=>normTrade(r,prevTrades.find(p=>p.name===(r._raw||r.name)),broker));
     const totalPnl=trades.reduce((s,t)=>s+Number(t.pnl||0),0); const ok=d.total===""||d.total==null||Math.abs(totalPnl-Number(d.total))<=TOLERANCE; if(!ok) anyCheck=true;
     await setDoc(doc(daysCol,id),{date,broker,status:ok?"confirmed":"check",trades,totalPnl,noTrade:false,source:prev?.source==="pdf"?"pdf+edit":"capture",capturedAt:serverTimestamp()});
     done.push(`${date.slice(5)} ${BRK[broker]} ${trades.length}종목`); dates.add(date); }
@@ -1172,7 +1183,7 @@ const AI_PROMPT=`이 이미지는 한국 증권사 앱/HTS의 당일 실현손�
 - 증권사를 판단할 단서가 없으면 위치로 정한다: 왼쪽(또는 위)=kiwoom, 오른쪽(또는 아래)=mirae. 한 화면만 있으면 단서로 판단하고 없으면 unknown.
 - 화면에 보이는 값만 읽고, 아래 JSON 하나만 출력하라. 설명·코드블록 표시 금지.
 {"sections":[{"position":"left|right|top|bottom|full","broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"sellQty":숫자|null,"sell":매도금액|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null,"market":"KOSPI|KOSDAQ|ETF|null"}]}]}
-규칙: 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계. 한 영역(또는 한 장)에 여러 날짜의 매매가 섞여 있으면 날짜별로 section을 나누고 각 section의 date를 그 매매일로 적어라(증권사가 같아도 날짜가 다르면 별도 section). market은 화면에 없더라도 그 종목의 상장시장(코스피=KOSPI, 코스닥=KOSDAQ, ETF/ETN=ETF)을 확실히 알면 적고 모르면 null.`;
+규칙: 같은 영역·같은 날짜에 같은 종목이 여러 줄(분할 매수·매도, 주문·체결 내역)로 나오면 한 종목으로 합쳐 수량과 금액(체결수량×체결가 또는 주문가)은 합계로, 손익·비용도 합계로 적어라. 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계. 한 영역(또는 한 장)에 여러 날짜의 매매가 섞여 있으면 날짜별로 section을 나누고 각 section의 date를 그 매매일로 적어라(증권사가 같아도 날짜가 다르면 별도 section). market은 화면에 없더라도 그 종목의 상장시장(코스피=KOSPI, 코스닥=KOSDAQ, ETF/ETN=ETF)을 확실히 알면 적고 모르면 null.`;
 async function aiOne(f,key){
   const data=await imgToB64(f); let small=null; try{ small=await capImg(f); }catch(e){}
   const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:(S.settings.model||"claude-sonnet-5-5"),max_tokens:4000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:AI_PROMPT}]}]})});
@@ -1185,7 +1196,7 @@ async function aiOne(f,key){
   { const mp={}, cp={}; secs.forEach(x=>(x.trades||[]).forEach(t=>{ const n=t.name&&nmz(t.name); if(!n) return; if(/^(KOSPI|KOSDAQ|ETF)$/.test(t.market||"")&&!S.mkt[n]&&!S.mkt[t.name]){ mp[t.name]=t.market; S.mkt[t.name]=t.market; } if(/^\d{6}$/.test(t.code||"")&&!S.codes[n]){ cp[n]=t.code; S.codes[n]=t.code; } }));
     if(Object.keys(mp).length||Object.keys(cp).length) setDoc(doc(db,"journal","main","meta","market"),{map:mp,codes:cp},{merge:true}).catch(()=>{}); }
   for(const x of secs){ const k=dkey(x.date,x.broker), prev=S.days[x.date+"_"+x.broker];
-    const rows=(x.trades||[]).map(t=>{ const p=prev&&prev.trades&&prev.trades.find(y=>nmz(y.name)===nmz(t.name)); return estimate({...t,code:t.code||S.codes[nmz(t.name||"")]||"",memo:p&&p.memo?p.memo:"",_raw:p?p.name:t.name},x.broker); });
+    let rows=(x.trades||[]).map(t=>{ const p=prev&&prev.trades&&prev.trades.find(y=>nmz(y.name)===nmz(t.name)); return estimate({...t,code:t.code||S.codes[nmz(t.name||"")]||"",memo:p&&p.memo?p.memo:"",_raw:p?p.name:t.name},x.broker); }); rows=mergeRows(rows);
     const old=MD.drafts[k]; if(old&&old.touched&&old.rows.length&&rows.length){ // 같은 날·증권사가 여러 캡처에 나오면 종목 단위로 합침(같은 종목은 새 값으로)
       const map=new Map(old.rows.map(r=>[nmz(r.name),r])); rows.forEach(r=>map.set(nmz(r.name),r)); MD.drafts[k]={rows:[...map.values()],total:"",empty:false,touched:true}; }
     else MD.drafts[k]={rows,total:x.screenTotal!=null?String(x.screenTotal):"",empty:!rows.length,touched:true}; }
@@ -1231,6 +1242,7 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "openModal": openModal(null); break;
     case "edit": openModal(v); break;
     case "closeModal": document.getElementById("modal").classList.remove("open"); break;
+    case "mergeRows": { tableToDraft(); const d=MD.drafts[MD.cur]; if(d){ const n0=d.rows.length; d.rows=mergeRows(d.rows); loadDraft(MD.cur); toast(n0===d.rows.length?"합칠 종목이 없습니다":`${n0}줄 → ${d.rows.length}줄로 합침`); } break; }
     case "addRow": document.querySelector("#fTable tbody").insertAdjacentHTML("beforeend",rowHtml()); break;
     case "delRow": b.closest("tr").remove(); check(); break;
     case "aiRead": aiRead(); break;
