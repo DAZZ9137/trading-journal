@@ -1,0 +1,40 @@
+// 국내 전 종목(코스피·코스닥 주식 + ETF) 최근 거래일 종가 → prices.json
+// 보유 종목만 골라 받지 않는다: 공개 저장소에 무엇을 들고 있는지 드러나지 않게 하기 위함 (셀프자산관리와 같은 원칙)
+import { writeFile } from 'node:fs/promises';
+const OUT = process.argv[2] || 'prices.json';
+const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; trading-journal/1.0)' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const num = (v) => { const n = Number(String(v ?? '').replace(/,/g, '')); return isFinite(n) && n > 0 ? n : null; };
+async function get(url, type = 'json', tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try { const r = await fetch(url, { headers: UA }); if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return type === 'json' ? await r.json() : await r.text(); }
+    catch (e) { if (i === tries - 1) { console.warn('실패', url, e.message); return null; } await sleep(800 * (i + 1)); }
+  }
+}
+async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k]); } })); }
+const p = {}, mk = {}, dates = {};
+const need = [];
+for (const m of ['KOSPI', 'KOSDAQ']) {
+  for (let pg = 1; pg < 60; pg++) {
+    const j = await get(`https://m.stock.naver.com/api/stocks/marketValue/${m}?page=${pg}&pageSize=100`);
+    const list = j?.stocks || [];
+    for (const s of list) { if (!s.itemCode) continue; mk[s.itemCode] = m; const c = num(s.closePrice); if (c) { p[s.itemCode] = c; const d = String(s.localTradedAt || '').slice(0, 10); if (d) dates[d] = (dates[d] || 0) + 1; } else need.push(s.itemCode); }
+    if (list.length < 100) break;
+  }
+}
+const etf = await get('https://finance.naver.com/api/sise/etfItemList.nhn');
+for (const e of etf?.result?.etfItemList || []) { if (!e.itemcode) continue; mk[e.itemcode] = 'ETF'; const c = num(e.nowVal); if (c) p[e.itemcode] = c; else need.push(e.itemcode); }
+console.log('목록', Object.keys(mk).length, '종가', Object.keys(p).length, '추가 조회', need.length);
+// 목록에 종가가 없으면 일봉으로 보충 ("YYYYMMDD|시|고|저|종|량")
+await pool(need, 8, async (c) => {
+  const x = await get(`https://fchart.stock.naver.com/sise.nhn?symbol=${c}&timeframe=day&count=2&requestType=0`, 'text');
+  const all = [...(x || '').matchAll(/data="(\d{8})\|[^|]*\|[^|]*\|[^|]*\|([\d.]+)\|/g)]; const last = all[all.length - 1];
+  if (last) { p[c] = Number(last[2]); const d = `${last[1].slice(0, 4)}-${last[1].slice(4, 6)}-${last[1].slice(6, 8)}`; dates[d] = (dates[d] || 0) + 1; }
+});
+// 기준일: 가장 많이 나온 거래일 (목록에 날짜가 없으면 삼성전자 일봉 날짜)
+let asOf = Object.entries(dates).sort((a, b) => b[1] - a[1])[0]?.[0];
+if (!asOf) { const x = await get('https://fchart.stock.naver.com/sise.nhn?symbol=005930&timeframe=day&count=1&requestType=0', 'text'); const m = (x || '').match(/data="(\d{8})\|/); if (m) asOf = `${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6, 8)}`; }
+const n = Object.keys(p).length;
+console.log('저장', n, '종목 · 기준일', asOf);
+if (n < 1500) { console.error('종가가 너무 적게 모였습니다(접속 차단 의심). 저장하지 않습니다.'); process.exit(1); }
+await writeFile(OUT, JSON.stringify({ asOf, updatedAt: new Date().toISOString(), src: '네이버 증권', p, m: mk }));

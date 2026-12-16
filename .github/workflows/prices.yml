@@ -1,0 +1,22 @@
+name: daily-prices
+on:
+  schedule: [{ cron: '0 9 * * 1-5' }]   # 평일 18:00 KST (국내 장 마감 후)
+  workflow_dispatch:
+  push:   # 수집기나 이 파일을 고쳐 올리면 바로 한 번 실행(첫 실행·수정 확인용)
+    branches: [main]
+    paths: ['tools/collect_prices.mjs', '.github/workflows/prices.yml']
+permissions: { contents: write }
+concurrency: { group: prices, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/collect_prices.mjs prices.json
+      - run: |
+          git config user.name "prices-bot"; git config user.email "prices-bot@users.noreply.github.com"
+          git add prices.json
+          git diff --cached --quiet || { git commit -qm "chore: 전일 종가 갱신"; git pull --rebase -q; git push; }
