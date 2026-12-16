@@ -517,6 +517,10 @@ onAuthStateChanged(auth, async u=>{
   if(!u){ S.user=null; renderLogin(); return; }
   if(u.email!==OWNER){ await signOut(auth); renderLogin("허용되지 않은 계정입니다: "+u.email); return; }
   S.user=u; render();
+  // v5.19: 셀프자산관리 앱이 모아 둔 국내 전 종목 목록(코드·시장·월말/최근 종가) — 같은 github.io 주소라 바로 읽힘
+  if(!S.ref) fetch("../Money_management/data/prices_monthly.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.kr) return; const n2c={}, px={}; Object.entries(j.krName||{}).forEach(([c,n])=>{ n2c[nmz(n)]=c; n2c[nmzP(n)]=c; });
+    const mi=(j.months||[]).length-1; Object.entries(j.kr).forEach(([c,a])=>{ for(let i=a.length-1;i>=0;i--) if(a[i]!=null){ px[c]=a[i]; break; } });
+    S.ref={mkt:j.krMkt||{},n2c,px,asOf:String(j.updated||"").slice(0,10)}; render(); }).catch(()=>{});
   if(!S.px) fetch("prices.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ S.px=j; render(); } }).catch(()=>{});
   if(!S.idx) fetch("market-index.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ S.idx=j; render(); } }).catch(()=>{});
   S.unsub.push(onSnapshot(daysCol, snap=>{ S.days={}; snap.forEach(d=>S.days[d.id]={id:d.id,...d.data()}); S._dv=(S._dv||0)+1; render(); }, e=>toast("데이터 읽기 실패: "+e.code)));
@@ -546,8 +550,8 @@ function docsIn(a,b){ return Object.values(S.days).filter(x=>x.date>=a&&x.date<=
 function dayTotals(){ const m={}; for(const x of Object.values(S.days)){ if(x.noTrade) continue; m[x.date]=m[x.date]||{pnl:0,prov:false,chk:false}; m[x.date].pnl+=Number(x.totalPnl||0); if(x.status==="provisional") m[x.date].prov=true; if(x.status==="check") m[x.date].chk=true; } return m; }
 function tradesOf(list){ const out=[]; for(const x of list){ for(const t of (x.trades||[])) out.push({...t,rawName:t.name,name:nmz(t.name),broker:x.broker,date:x.date,docId:x.id,status:x.status}); } return out; }
 function nmz(n){ return String(n||"").trim().replace(/보통주$/,"").replace(/^삼성\s+/,"").replace(/\s*증권상장지수.*$/,"").trim(); }
-function mktOf(t){ return t.market || S.mkt[t.name] || S.mkt[t.rawName] || S.mkt[nmz(t.name||"")] || MKT_FB[t.name] || ""; }
-function codeOf(t){ return t.code || S.codes[t.name] || S.codes[t.rawName] || S.codes[nmz(t.name||"")] || CODE_FB[t.name] || CODE_FB[nmz(t.name||"")] || ""; }
+function mktOf(t){ return t.market || S.mkt[t.name] || S.mkt[t.rawName] || S.mkt[nmz(t.name||"")] || MKT_FB[t.name] || (S.ref&&S.ref.mkt[codeOf(t)]) || ""; }
+function codeOf(t){ return t.code || S.codes[t.name] || S.codes[t.rawName] || S.codes[nmz(t.name||"")] || CODE_FB[t.name] || CODE_FB[nmz(t.name||"")] || (S.ref&&(S.ref.n2c[nmz(t.name||"")]||S.ref.n2c[nmzP(t.name||"")])) || ""; }
 function nameHtml(t){ const c=codeOf(t); return `${mktTag(t)}${esc(t.name)}${c?`<span class="cd">${esc(c)}</span>`:""}`; }
 function mktTag(t){ const m=mktOf(t); return m==="KOSPI"?`<span class="mk ks">코스피</span>`:m==="KOSDAQ"?`<span class="mk kq">코스닥</span>`:m==="ETF"?`<span class="mk etf">ETF</span>`:""; }
 function buyPx(t){ if(t.avgBuy) return t.avgBuy; const q=t.buyQty??(isRealized(t)?null:t.qty); if(q&&t.buy) return t.buy/q; return null; }
@@ -623,7 +627,8 @@ function holdList(){
 }
 function brIc(b){ const d=b==="kiwoom"?"kiwoom.com":"securities.miraeasset.com", L=b==="kiwoom"?"키":"미"; return `<span class="bic ${b}" title="${BRK[b]}"><img src="https://www.google.com/s2/favicons?domain=${d}&sz=64" alt="${BRK[b]}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${L}'}))"></span>`; }
 function hMk(x){ const m=mktOf(x); const c=m==="KOSPI"?["ks","코스피","P"]:m==="KOSDAQ"?["kq","코스닥","D"]:m==="ETF"?["etf","ETF","E"]:null; return c?`<span class="mk ${c[0]}"><span class="ml">${c[1]}</span><span class="ms">${c[2]}</span></span>`:""; }
-function pxOf(x){ const P=S.px; if(!P) return null; const c=codeOf(x)||x.code; return (c&&P.p&&P.p[c])||(P.n&&(P.n[nmzP(x.name)]||P.n[x.name]))||null; }
+function pxOf(x){ const c=codeOf(x)||x.code, P=S.px; const v=P&&((c&&P.p&&P.p[c])||(P.n&&(P.n[nmzP(x.name)]||P.n[x.name]))); if(v) return v; return (S.ref&&c&&S.ref.px[c])||null; }
+function pxDate(){ return S.px&&S.px.asOf?S.px.asOf:(S.ref&&S.ref.asOf?S.ref.asOf:""); }
 function holdHtml(){
   const all=holdList().map(x=>{ const px=pxOf(x); const ev=px?px*x.qty:null; return {...x,px,ev,rt:ev!=null&&x.cost?(ev-x.cost)/x.cost*100:null}; });
   const f=S.hf||"all"; const hs=S.hs||{k:"cost",d:-1};
@@ -631,7 +636,7 @@ function holdHtml(){
   const L=all.filter(x=>f==="all"||x.broker===f).sort((p,q)=>{ const a=key(p), b=key(q); if(a==null&&b==null) return 0; if(a==null) return 1; if(b==null) return -1; return (typeof a==="string"?a.localeCompare(b,"ko"):a-b)*hs.d; });
   const tot=L.reduce((a,x)=>a+x.cost,0); const by=b=>all.filter(x=>x.broker===b); const sumB=b=>by(b).reduce((a,x)=>a+x.cost,0);
   const priced=L.filter(x=>x.ev!=null), evT=priced.reduce((a,x)=>a+x.ev,0), evC=priced.reduce((a,x)=>a+x.cost,0), pl=evT-evC;
-  const pxd=S.px&&S.px.asOf?S.px.asOf.slice(5).replace("-","."):"";
+  const pxd=pxDate()?pxDate().slice(5).replace("-","."):"";
   const top=L.slice().sort((p,q)=>q.cost-p.cost)[0];
   const kp=`<div class="kpis">
     <div class="card kpi"><div class="mu sm">보유 종목</div><div class="v">${L.length}종목</div><div class="lr2 sm"><span>키움 ${by("kiwoom").length}</span><span>미래에셋 ${by("mirae").length}</span></div></div>
@@ -647,7 +652,7 @@ function holdHtml(){
   const tbl=L.length?`<div class="scroll" style="margin-top:8px"><table class="stk hold"><thead><tr><th class="br">증권사</th>${sh("name","종목","nm2")}<th class="hp">수량</th><th class="hp">평균단가</th>${sh("cost","매입금액")}<th class="hp">종가${pxd?" "+pxd:""}</th><th>평가금액</th>${sh("rt","수익률")}<th class="hp">매수일</th></tr></thead>
     <tbody>${body}</tbody><tfoot><tr><th class="br">합계</th><td class="nm2"></td><td class="hp"></td><td class="hp"></td><td><b>${won(tot)}</b></td><td class="hp"></td><td>${priced.length?`<b>${won(evT)}</b><span class="s2 ${cls(pl)}">${fmt(pl)}</span>`:""}</td><td class="${cls(pl)}"><b>${priced.length&&evC?pctf(pl/evC*100):""}</b></td><td class="hp"></td></tr></tfoot></table></div>`:`<div class="empty-box" style="margin-top:12px">보유 종목이 없습니다.</div>`;
   return kp+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2>${seg}</div>${tbl}
-    <div class="mu sm" style="margin-top:8px">PDF 잔고 기준점(${S.pos&&S.pos.asOf?S.pos.asOf.slice(2).replace(/-/g,"."):"-"})에 이후 매매 기록을 더해 이동평균으로 계산 · 평균단가는 수수료 포함 원가 · 매수일은 마지막으로 0주가 된 뒤 처음 산 날 · 평가금액·수익률은 ${S.px&&S.px.asOf?S.px.asOf+" 종가":"전일 종가(수집 전)"} 기준, 세금·수수료 제외 · 종목·매입금액·수익률 제목을 누르면 정렬</div></section>`;
+    <div class="mu sm" style="margin-top:8px">PDF 잔고 기준점(${S.pos&&S.pos.asOf?S.pos.asOf.slice(2).replace(/-/g,"."):"-"})에 이후 매매 기록을 더해 이동평균으로 계산 · 평균단가는 수수료 포함 원가 · 매수일은 마지막으로 0주가 된 뒤 처음 산 날 · 평가금액·수익률은 ${pxDate()?pxDate()+" 종가":"종가 미수집"} 기준, 세금·수수료 제외 · 종목·매입금액·수익률 제목을 누르면 정렬</div></section>`;
 }
 function kpisHtml(list,trades){
   const realized=trades.filter(isRealized), wins=realized.filter(t=>t.pnl>0).length;
