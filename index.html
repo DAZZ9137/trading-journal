@@ -226,7 +226,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 .upl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
 .tabs{border:0;background:transparent;padding:0;gap:6px}
 .tabs button{--c:#4F6BED;height:36px;min-width:0;padding:0 14px;border-radius:9px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 11%,transparent);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
-.tabs button[data-v=day]{--c:#0E9F9A}.tabs button[data-v=week]{--c:#4F6BED}.tabs button[data-v=month]{--c:#8B5CF6}.tabs button[data-v=year]{--c:#D97706}
+.tabs button[data-v=day]{--c:#0E9F9A}.tabs button[data-v=week]{--c:#4F6BED}.tabs button[data-v=month]{--c:#8B5CF6}.tabs button[data-v=year]{--c:#D97706}.tabs button[data-v=hold]{--c:#475569}
 .tabs button.on,:root[data-theme] .seg.tabs button.on{background:var(--c);color:#fff;border-color:var(--c);box-shadow:0 2px 6px color-mix(in srgb,var(--c) 35%,transparent)}
 @media(max-width:900px){.tbar{flex-direction:column;align-items:stretch}.tabs button{flex:1}.tbar-r{justify-content:space-between}}
 @media(max-width:640px){.mast .meta{order:9;flex-basis:100%;text-align:right;margin:2px 0 0;font-size:11px}.tbar-r{gap:4px;flex-wrap:nowrap}.tbar .dnav{flex:1;justify-content:center;min-width:0}.tbar .dnav .lb{display:none}.tbar .dnav .nb{width:30px;height:38px}.tbar .dnav .dt{font-size:14px}.tbar .dnav .go{padding:3px 8px;font-size:11px;margin:0 2px}.upl{padding:0;width:38px;height:36px;justify-content:center}.upl .ut{display:none}}
@@ -306,7 +306,10 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 
 /* v5.9.4 fixed date nav */
 .dnav .dt{display:inline-block;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
-.dnav .dt.t-day{width:150px}.dnav .dt.t-week{width:205px}.dnav .dt.t-month{width:104px}.dnav .dt.t-year{width:64px}
+.dnav .dt.t-day{width:150px}.dnav .dt.t-week{width:205px}.dnav .dt.t-month{width:104px}.dnav .dt.t-year{width:64px}.dnav .dt.t-hold{width:auto;font-size:14px;font-weight:600}
+.kpi .lr2{display:flex;justify-content:space-between;color:var(--mu);margin-top:2px}.hseg button{height:30px;padding:0 12px;font-size:13px;white-space:nowrap}.stk.hold .hb,.stk.hold .ph{display:none}
+@media(max-width:640px){.stk.hold .br{display:none}.stk.hold .hb{display:inline-block;margin-right:4px;font-size:10px;padding:1px 4px}.stk.hold .ph{display:block;font-size:11px;color:var(--mu);font-weight:400}.stk.hold .cd{display:none}.stk.hold td,.stk.hold th{padding:8px 4px;font-size:13px}.stk.hold .nm2 b{font-size:13px}.stk.hold .hd2{display:none}.hseg{width:100%}.hseg button{flex:1;padding:0 9px}}
+@media(max-width:360px){.stk.hold .mk{display:none}.stk.hold td,.stk.hold th{padding:7px 3px;font-size:12.5px}}.stk.hold td,.stk.hold th{text-align:right}.stk.hold .br,.stk.hold .nm2{text-align:left}
 @media(max-width:420px){.dnav .dt.t-week{width:96px}}
 @media(max-width:640px){.dnav .dt.t-day{width:136px}}
 
@@ -594,12 +597,49 @@ function render(){
   if(S.tab==="day") body=dstripHtml()+hz(kpisHtml(list,trades))+detailHtml()+miniHtml(trades)+diaryHtml();
   else if(S.tab==="week") body=hz(weekCalHtml())+kpisHtml(list,trades)+`<div class="two">${barsHtml(a,b,"요일별 손익")}${idxRangeHtml(a,b)}</div>`+stockTableHtml(trades)+miniHtml(trades);
   else if(S.tab==="month") body=`<div class="mz">${monthCalHtml()}<div class="mzk">${kpisHtml(list,trades)}</div></div>`+`<div class="two">${barsHtml(a,b,"일별 손익")}${idxRangeHtml(a,b)}</div>`+patternHtml(trades)+stockTableHtml(trades)+miniHtml(trades);
+  else if(S.tab==="hold") body=holdHtml();
   else body=kpisHtml(list,trades)+yearHtml()+yearFlowHtml()+indexChartHtml();
   document.getElementById("app").innerHTML=`<div class="wrap tab-${S.tab}">
   <header class="mast"><div>${brandHtml()}</div>${qlinksHtml()}<span class="mu sm meta">${meta}</span><div class="rt"><button class="btn ghost sm" data-act="logout" aria-label="로그아웃"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="lt">로그아웃</span></button>${thmBtn()}<button class="thm" data-act="openSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
-  <div class="tbar"><div class="seg tabs">${[["day","일일"],["week","주간"],["month","월간"],["year","연간"]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</div><div class="dnav">${dnavHtml()}</div><button class="btn sm upl" data-act="openModal" aria-label="캡처 업로드" title="캡처 업로드"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><span class="ut">캡처 업로드</span></button></div>
+  <div class="tbar"><div class="seg tabs">${[["day","일일"],["week","주간"],["month","월간"],["year","연간"],["hold","보유"]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</div><div class="dnav">${S.tab==="hold"?holdNavHtml():dnavHtml()}</div><button class="btn sm upl" data-act="openModal" aria-label="캡처 업로드" title="캡처 업로드"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><span class="ut">캡처 업로드</span></button></div>
   ${body}
   </div>`;
+}
+/* ---------- v5.16 보유 탭 ---------- */
+function holdLastDay(){ const ds=Object.values(S.days).map(z=>z.date).sort(); return ds[ds.length-1]||todayStr(); }
+function holdNavHtml(){ const d=holdLastDay(); return `<span class="dt t-hold">보유 현황 · ${d.slice(2).replace(/-/g,".")} 기록까지</span>`; }
+function holdList(){
+  const last=holdLastDay(), out=[];
+  // 수량·원가: 기준점(PDF 잔고) + 이후 기록 (기간 전 보유분까지 반영)
+  const st0=[addDays(last,1),S.pos&&S.pos.asOf?addDays(S.pos.asOf,1):""].sort().pop(); ["kiwoom","mirae"].forEach(b=>basePositions(b,st0).forEach(x=>out.push({broker:b,key:nmzP(x.name),name:x.name,code:x.code,qty:x.qty,avg:x.avg})));
+  // 보유 시작일·최근 매매: 전체 기록을 처음부터 다시 따라가며 계산
+  const st={}; Object.values(S.days).filter(z=>!z.noTrade).sort((a,b)=>a.date<b.date?-1:1).forEach(z=>(z.trades||[]).forEach(t=>{
+    const k=z.broker+"|"+nmzP(t.name); const o=st[k]||(st[k]={q:0,since:null,lastBuy:null,lastSell:null,name:t.name,code:t.code||""});
+    const R=isRealized(t), bq=Number((t.buyQty??(R?0:t.qty))||0), sq=Number((R?(t.sellQty??t.qty):0)||0); if(t.code) o.code=t.code; o.name=t.name;
+    if(bq>0){ if(o.q<=0.5) o.since=z.date; o.q+=bq; o.lastBuy=z.date; }
+    if(sq>0){ o.q-=Math.min(sq,o.q); o.lastSell=z.date; if(o.q<=0.5){ o.q=0; o.since=null; } } }));
+  return out.map(x=>{ const o=st[x.broker+"|"+x.key]||{}; return {...x,name:o.name||x.name,code:x.code||o.code||"",since:o.since||null,lastBuy:o.lastBuy||null,lastSell:o.lastSell||null,cost:x.qty*x.avg}; });
+}
+function holdHtml(){
+  const all=holdList(); const f=S.hf||"all"; const L=all.filter(x=>f==="all"||x.broker===f).sort((p,q)=>q.cost-p.cost);
+  const last=holdLastDay(); const tot=L.reduce((a,x)=>a+x.cost,0); const by=b=>all.filter(x=>x.broker===b);
+  const sumB=b=>by(b).reduce((a,x)=>a+x.cost,0);
+  const days=d=>d?Math.round((parseD(last)-parseD(d))/864e5):null;
+  const longest=L.filter(x=>x.since).sort((p,q)=>p.since<q.since?-1:1)[0];
+  const top=L[0];
+  const kp=`<div class="kpis">
+    <div class="card kpi"><div class="mu sm">보유 종목</div><div class="v">${L.length}종목</div><div class="lr2 sm"><span>키움 ${by("kiwoom").length}</span><span>미래에셋 ${by("mirae").length}</span></div></div>
+    <div class="card kpi"><div class="mu sm">총 매입금액</div><div class="v">${won(tot)}원</div><div class="lr2 sm"><span>키움 ${fmtK(sumB("kiwoom")).replace("+","")}</span><span>미래에셋 ${fmtK(sumB("mirae")).replace("+","")}</span></div></div>
+    <div class="card kpi"><div class="mu sm">비중 1위</div><div class="v" style="font-size:18px">${top?esc(nmzP(top.name)):"-"}</div><div class="mu sm">${top&&tot?(top.cost/tot*100).toFixed(1)+"% · "+won(top.cost)+"원":""}</div></div>
+    <div class="card kpi"><div class="mu sm">가장 오래 보유</div><div class="v" style="font-size:18px">${longest?esc(nmzP(longest.name)):"-"}</div><div class="mu sm">${longest?longest.since.slice(2).replace(/-/g,".")+"부터 · "+days(longest.since)+"일":""}</div></div></div>`;
+  const seg=`<div class="seg hseg">${[["all","전체"],["kiwoom","키움"],["mirae","미래에셋"]].map(([k,l])=>`<button class="${f===k?"on":""}" data-act="holdF" data-v="${k}">${l}</button>`).join("")}</div>`;
+  const body=L.map(x=>{ const d=days(x.since); return `<tr><td class="br"><span class="tag ${x.broker}">${BRK[x.broker]}</span></td><td class="nm2"><button class="namelink" data-act="hist" data-n="${esc(x.name)}"><span class="tag ${x.broker} hb">${BRK[x.broker].slice(0,2)}</span><b>${nameHtml({...x,name:nmzP(x.name)})}</b> <span class="mu">›</span></button></td>
+    <td>${won(x.qty)}<span class="s2 ph">${d==null?"":d+"일"}</span></td><td class="hp">${won(x.avg)}</td><td><b>${won(x.cost)}</b><span class="s2 ph">@${won(x.avg)}</span></td><td class="hp mu">${tot?(x.cost/tot*100).toFixed(1)+"%":"-"}</td>
+    <td class="hp">${x.since?x.since.slice(2).replace(/-/g,"."):"<span class=mu>기간 전</span>"}</td><td class="hd2">${d==null?"-":d+"일"}</td><td class="hp mu">${x.lastBuy?x.lastBuy.slice(5).replace("-","."):"-"}</td></tr>`; }).join("");
+  const tbl=L.length?`<div class="scroll" style="margin-top:8px"><table class="stk hold"><thead><tr><th class="br">증권사</th><th class="nm2">종목</th><th>수량</th><th class="hp">평균단가</th><th>매입금액</th><th class="hp">비중</th><th class="hp">보유 시작</th><th class="hd2">보유기간</th><th class="hp">최근 매수</th></tr></thead>
+    <tbody>${body}</tbody><tfoot><tr><th class="br">합계</th><td></td><td></td><td class="hp"></td><td><b>${won(tot)}</b></td><td class="hp"></td><td class="hp"></td><td class="hd2"></td><td class="hp"></td></tr></tfoot></table></div>`:`<div class="empty-box" style="margin-top:12px">보유 종목이 없습니다.</div>`;
+  return kp+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2>${seg}</div>${tbl}
+    <div class="mu sm" style="margin-top:8px">PDF 잔고 기준점(${S.pos&&S.pos.asOf?S.pos.asOf.slice(2).replace(/-/g,"."):"-"})에 이후 매매 기록을 더해 이동평균으로 계산 · 평균단가는 수수료 포함 원가 · 보유기간은 마지막으로 0주가 된 뒤 처음 산 날부터 센 일수 · 실시간 시세 연동이 없어 현재가·평가손익은 증권사 앱에서 확인</div></section>`;
 }
 function kpisHtml(list,trades){
   const realized=trades.filter(isRealized), wins=realized.filter(t=>t.pnl>0).length;
@@ -1247,6 +1287,7 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "login": login(); break;
     case "logout": signOut(auth); break;
     case "theme": toggleTheme(); break;
+    case "holdF": S.hf=v; render(); break;
     case "tab": S.tab=v; S.date=v==="day"?latestDay():todayStr(); S.sel=null; S.cm=null; render(); break;
     case "shift": S.date=shiftDate(Number(v)); S.sel=null; S.cm=null; render(); break;
     case "goNow": S.date=S.tab==="day"?latestDay():todayStr(); S.sel=null; render(); break;
