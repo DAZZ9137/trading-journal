@@ -20,7 +20,7 @@
 <style>
 :root{--bg:#0F1115;--card:#171A21;--card2:#12151B;--line:#262A33;--line2:#3A3F4B;--tx:#E8EAED;--mu:#9AA0AA;--up:#FF6B6B;--dn:#5B9BFF;--ac:#F5B544;--ok:#7FD6A4;color-scheme:dark}
 :root[data-theme="light"]{--bg:#F5F6F8;--card:#FFFFFF;--card2:#F0F2F5;--line:#E2E5EA;--line2:#C9CED6;--tx:#1A1D23;--mu:#5F6672;--up:#E03131;--dn:#1C6FD9;--ac:#E8A317;--ok:#2F9E5B;color-scheme:light}
-:root[data-theme="light"] .cell{background:#F7F8FA}:root[data-theme="light"] .cell.has{background:#FFFFFF}:root[data-theme="light"] .cell.sel{background:#FFF6E0}:root[data-theme="light"] .btn{background:#FFFFFF}:root[data-theme="light"] .btn.ghost{background:transparent}:root[data-theme="light"] .btn.pri{background:var(--ac);color:#1A1300}:root[data-theme="light"] .seg button.on{background:#E9ECF1;color:#1A1D23}:root[data-theme="light"] tbody tr.on{background:#F2F4F8}:root[data-theme="light"] .tag.kiwoom{background:#EEE8FF;color:#5B3CC4}:root[data-theme="light"] .tag.mirae{background:#E3F4F8;color:#0F6E85}:root[data-theme="light"] .toast{background:#1A1D23;color:#fff}
+:root[data-theme="light"] .cell{background:#F7F8FA}:root[data-theme="light"] .cell.has{background:#FFFFFF}:root[data-theme="light"] .cell.sel{background:#FFF6E0}:root[data-theme="light"] .btn{background:#FFFFFF}:root[data-theme="light"] .btn.ghost{background:transparent}:root[data-theme="light"] .btn.pri{background:var(--ac);color:#1A1300}:root[data-theme="light"] .seg button.on{background:#E9ECF1;color:#1A1D23}:root[data-theme="light"] tbody tr.on{background:#F2F4F8}:root[data-theme="light"] .tag.kiwoom{background:#FFE4F1;color:#C8006A}:root[data-theme="light"] .tag.mirae{background:#FFEEDD;color:#C2570A}:root[data-theme="light"] .toast{background:#1A1D23;color:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:14px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button,input,select,textarea{font-family:inherit;font-size:14px}
@@ -54,7 +54,7 @@ th:first-child,td:first-child{text-align:left}
 thead th{color:var(--mu);font-weight:500;font-size:12px}
 tbody tr.on{background:#1E2230}
 .tag{font-size:12px;padding:2px 8px;border-radius:6px}
-.tag.kiwoom{background:#2A2140;color:#C9B6FF}.tag.mirae{background:#14303A;color:#8FD8EA}
+.tag.kiwoom{background:#3B1129;color:#FF86C2}.tag.mirae{background:#3A2412;color:#FFB070}
 .scroll{overflow-x:auto}
 .namebtn{background:none;border:none;color:var(--tx);font-weight:700;padding:6px 0;text-align:left;min-height:36px}
 .minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
@@ -139,7 +139,7 @@ tbody tr.on{background:#1E2230}
 .lr>div{min-width:0}
 .mk{font-size:10.5px;font-weight:600;padding:1px 5px;border-radius:4px;margin-right:6px;vertical-align:1px;border:1px solid}
 .cd{font-size:11px;font-weight:400;color:var(--mu);margin-left:6px;font-variant-numeric:tabular-nums}
-.mk.ks{color:#2E9E4F;border-color:#2E9E4F66;background:#2E9E4F14}.mk.kq{color:#C2389B;border-color:#C2389B66;background:#C2389B14}.mk.etf{color:var(--mu);border-color:var(--line2)}
+.mk.ks{color:#2E9E4F;border-color:#2E9E4F66;background:#2E9E4F14}.mk.kq{color:#7C4DDB;border-color:#7C4DDB66;background:#7C4DDB14}.mk.etf{color:var(--mu);border-color:var(--line2)}
 td.br,th.br{text-align:left}
 td.nm2,th.nm2{text-align:left}
 td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
@@ -307,8 +307,8 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 /* v5.9.4 fixed date nav */
 .dnav .dt{display:inline-block;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dnav .dt.t-day{width:150px}.dnav .dt.t-week{width:205px}.dnav .dt.t-month{width:104px}.dnav .dt.t-year{width:64px}.dnav .dt.t-hold{width:auto;font-size:14px;font-weight:600}
-.kpi .lr2{display:flex;justify-content:space-between;color:var(--mu);margin-top:2px}.hseg button{height:30px;padding:0 12px;font-size:13px;white-space:nowrap}.stk.hold .hb,.stk.hold .ph{display:none}.stk .s2.up{color:var(--up)}.stk .s2.dn{color:var(--dn)}.srt{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3px;color:inherit;font:inherit}.srt .ar{font-size:10px;opacity:.45}.srt.on{color:var(--tx);font-weight:700}.srt.on .ar{opacity:1;color:var(--ac)}
-@media(max-width:640px){.stk.hold .br{display:none}.stk.hold .hb{display:inline-block;margin-right:4px;font-size:10px;padding:1px 4px}.stk.hold .ph{display:block;font-size:11px;color:var(--mu);font-weight:400}.stk.hold .cd{display:none}.stk.hold td,.stk.hold th{padding:8px 4px;font-size:13px}.stk.hold .nm2 b{font-size:13px}.stk.hold .hd2{display:none}.stk.hold .tg{display:flex;gap:3px;margin-bottom:2px}.stk.hold .tg .mk{margin:0}.stk.hold .hn{display:block;white-space:normal;word-break:keep-all;line-height:1.25}.stk.hold td.nm2{max-width:104px}.stk.hold .s2{font-size:10.5px}.hseg{width:100%}.hseg button{flex:1;padding:0 9px}}
+.kpi .lr2{display:flex;justify-content:space-between;color:var(--mu);margin-top:2px}.hseg button{height:30px;padding:0 12px;font-size:13px;white-space:nowrap}.stk.hold .ph,.stk.hold .ph2,.stk.hold .bic,.stk.hold .ms{display:none}.bic{width:18px;height:18px;border-radius:5px;overflow:hidden;flex:none;align-items:center;justify-content:center}.bic img{width:100%;height:100%;display:block}.bic i{font-style:normal;font-size:10px;font-weight:700;color:#fff;width:100%;height:100%;display:flex;align-items:center;justify-content:center}.bic.kiwoom i{background:#F00878}.bic.mirae i{background:#F58220}.stk .s2.up{color:var(--up)}.stk .s2.dn{color:var(--dn)}.srt{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3px;color:inherit;font:inherit}.srt .ar{font-size:10px;opacity:.45}.srt.on{color:var(--tx);font-weight:700}.srt.on .ar{opacity:1;color:var(--ac)}
+@media(max-width:640px){.stk.hold .br{display:none}.stk.hold .hb{display:inline-block;margin-right:4px;font-size:10px;padding:1px 4px}.stk.hold .ph{display:block;font-size:11px;color:var(--mu);font-weight:400}.stk.hold .cd{display:block;margin:1px 0 0;font-size:10px;color:var(--mu);opacity:.75;font-weight:400}.stk.hold .bic{display:inline-flex}.stk.hold .ph2{display:inline}.stk.hold .ml{display:none}.stk.hold .ms{display:inline}.stk.hold .tg .mk{min-width:16px;text-align:center;padding:0 3px;font-weight:700}.stk.hold td,.stk.hold th{padding:8px 4px;font-size:13px}.stk.hold .nm2 b{font-size:13px}.stk.hold .hd2{display:none}.stk.hold .tg{display:flex;gap:3px;margin-bottom:2px}.stk.hold .tg .mk{margin:0}.stk.hold .hn{display:block;white-space:normal;word-break:keep-all;line-height:1.25}.stk.hold td.nm2{max-width:104px}.stk.hold .s2{font-size:10.5px}.hseg{width:100%}.hseg button{flex:1;padding:0 9px}}
 @media(max-width:360px){.stk.hold .mk{font-size:9.5px;padding:0 3px}.stk.hold td,.stk.hold th{padding:7px 2px;font-size:12px}.stk.hold td.nm2{max-width:90px}.stk.hold .nm2 .hn{font-size:12px}}.stk.hold td,.stk.hold th{text-align:right}.stk.hold .br,.stk.hold .nm2{text-align:left}
 @media(max-width:420px){.dnav .dt.t-week{width:96px}}
 @media(max-width:640px){.dnav .dt.t-day{width:136px}}
@@ -621,6 +621,8 @@ function holdList(){
     if(sq>0){ o.q-=Math.min(sq,o.q); o.lastSell=z.date; if(o.q<=0.5){ o.q=0; o.since=null; } } }));
   return out.map(x=>{ const o=st[x.broker+"|"+x.key]||{}; return {...x,name:o.name||x.name,code:x.code||o.code||"",since:o.since||null,lastBuy:o.lastBuy||null,lastSell:o.lastSell||null,cost:x.qty*x.avg}; });
 }
+function brIc(b){ const d=b==="kiwoom"?"kiwoom.com":"securities.miraeasset.com", L=b==="kiwoom"?"키":"미"; return `<span class="bic ${b}" title="${BRK[b]}"><img src="https://www.google.com/s2/favicons?domain=${d}&sz=64" alt="${BRK[b]}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${L}'}))"></span>`; }
+function hMk(x){ const m=mktOf(x); const c=m==="KOSPI"?["ks","코스피","P"]:m==="KOSDAQ"?["kq","코스닥","D"]:m==="ETF"?["etf","ETF","E"]:null; return c?`<span class="mk ${c[0]}"><span class="ml">${c[1]}</span><span class="ms">${c[2]}</span></span>`:""; }
 function pxOf(x){ const P=S.px; if(!P) return null; const c=codeOf(x)||x.code; return (c&&P.p&&P.p[c])||(P.n&&(P.n[nmzP(x.name)]||P.n[x.name]))||null; }
 function holdHtml(){
   const all=holdList().map(x=>{ const px=pxOf(x); const ev=px?px*x.qty:null; return {...x,px,ev,rt:ev!=null&&x.cost?(ev-x.cost)/x.cost*100:null}; });
@@ -638,7 +640,7 @@ function holdHtml(){
     <div class="card kpi"><div class="mu sm">비중 1위</div><div class="v" style="font-size:18px">${top?esc(nmzP(top.name)):"-"}</div><div class="mu sm">${top&&tot?(top.cost/tot*100).toFixed(1)+"% · "+won(top.cost)+"원":""}</div></div></div>`;
   const seg=`<div class="seg hseg">${[["all","전체"],["kiwoom","키움"],["mirae","미래에셋"]].map(([k,l])=>`<button class="${f===k?"on":""}" data-act="holdF" data-v="${k}">${l}</button>`).join("")}</div>`;
   const sh=(k,l,c)=>`<th class="${c||""}"><button class="srt${hs.k===k?" on":""}" data-act="holdS" data-v="${k}">${l}<span class="ar">${hs.k===k?(hs.d>0?"▲":"▼"):"↕"}</span></button></th>`;
-  const body=L.map(x=>`<tr><td class="br"><span class="tag ${x.broker}">${BRK[x.broker]}</span></td><td class="nm2"><button class="namelink" data-act="hist" data-n="${esc(x.name)}"><span class="tg"><span class="tag ${x.broker} hb">${BRK[x.broker].slice(0,2)}</span>${mktTag(x)}</span><b class="hn">${esc(nmzP(x.name))}</b><span class="s2 ph">${won(x.qty)}주</span>${codeOf(x)?`<span class="cd">${esc(codeOf(x))}</span>`:""}</button></td>
+  const body=L.map(x=>`<tr><td class="br"><span class="tag ${x.broker}">${BRK[x.broker]}</span></td><td class="nm2"><button class="namelink" data-act="hist" data-n="${esc(x.name)}"><span class="tg">${brIc(x.broker)}${hMk(x)}</span><b class="hn">${esc(nmzP(x.name))}</b>${codeOf(x)?`<span class="cd">${esc(codeOf(x))}<span class="ph2"> · ${won(x.qty)}주</span></span>`:`<span class="s2 ph">${won(x.qty)}주</span>`}</button></td>
     <td class="hp">${won(x.qty)}</td><td class="hp">${won(x.avg)}</td><td><b>${won(x.cost)}</b><span class="s2 ph">@${won(x.avg)}</span></td>
     <td class="hp">${x.px?won(x.px):"-"}</td><td>${x.ev!=null?`<b>${won(x.ev)}</b><span class="s2 ${cls(x.ev-x.cost)}">${fmt(x.ev-x.cost)}</span>`:"-"}</td><td class="${cls(x.rt||0)}"><b>${x.rt!=null?pctf(x.rt):"-"}</b></td>
     <td class="hp">${x.since?x.since.slice(2).replace(/-/g,"."):"<span class=mu>기간 전</span>"}</td></tr>`).join("");
@@ -747,9 +749,9 @@ function idxRangeHtml(a,b){
     const tip=`${Number(d.slice(5,7))}/${Number(d.slice(8))}(${wdK(d)})|코스피 ${I.k[i].toLocaleString("ko-KR")} (전일비 ${pct1(j?(I.k[i]/I.k[ix[j-1]]-1)*100:K[0])})|코스닥 ${I.q[i].toLocaleString("ko-KR")} (전일비 ${pct1(j?(I.q[i]/I.q[ix[j-1]]-1)*100:Q[0])})${my?`|내 손익 ${fmt(my.pnl)}원`:""}`;
     return `<rect x="${(x-slot/2).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${ph}" fill="transparent" data-tip="${esc(tip)}"/>`; }).join("");
   const li=ix[ix.length-1], kc=K[K.length-1], qc=Q[Q.length-1];
-  return `<section class="card"><div class="row sb"><h2>${ttl}</h2><div class="lg"><span><i style="background:#2E9E4F"></i>코스피 <b class="${cls(kc)}">${pct1(kc)}</b></span><span><i style="background:#C2389B"></i>코스닥 <b class="${cls(qc)}">${pct1(qc)}</b></span></div></div>
+  return `<section class="card"><div class="row sb"><h2>${ttl}</h2><div class="lg"><span><i style="background:#2E9E4F"></i>코스피 <b class="${cls(kc)}">${pct1(kc)}</b></span><span><i style="background:#7C4DDB"></i>코스닥 <b class="${cls(qc)}">${pct1(qc)}</b></span></div></div>
   <div class="mu sm" style="margin:4px 0 8px">직전 거래일(${I.d[base]}) 종가 대비 · 코스피 ${I.k[li].toLocaleString("ko-KR")} · 코스닥 ${I.q[li].toLocaleString("ko-KR")} (${I.d[li]})</div>
-  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${xl}<path d="${path(K)}" fill="none" stroke="#2E9E4F" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#C2389B" stroke-width="2"/>${dots(K,"#2E9E4F")}${dots(Q,"#C2389B")}${hits}</svg></div></section>`;
+  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${xl}<path d="${path(K)}" fill="none" stroke="#2E9E4F" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#7C4DDB" stroke-width="2"/>${dots(K,"#2E9E4F")}${dots(Q,"#7C4DDB")}${hits}</svg></div></section>`;
 }
 function indexChartHtml(){
   const y=S.date.slice(0,4), I=S.idx;
@@ -767,9 +769,9 @@ function indexChartHtml(){
     const tip=`${Number(d.slice(5,7))}/${Number(d.slice(8))}(${wdK(d)})|코스피 ${I.k[i].toLocaleString("ko-KR")} (${pct1(K[j])})|코스닥 ${I.q[i].toLocaleString("ko-KR")} (${pct1(Q[j])})`;
     return `<rect x="${x0.toFixed(1)}" y="${T}" width="${Math.max(1,x1-x0).toFixed(1)}" height="${phh}" fill="transparent" data-tip="${esc(tip)}"/>`; }).join("");
   const li=ix[ix.length-1], kc=K[K.length-1], qc=Q[Q.length-1];
-  return `<section class="card"><div class="row sb"><h2>코스피·코스닥 흐름</h2><div class="lg"><span><i style="background:#2E9E4F"></i>코스피 ${I.k[li].toLocaleString("ko-KR")} <b class="${cls(kc)}">${pct1(kc)}</b></span><span><i style="background:#C2389B"></i>코스닥 ${I.q[li].toLocaleString("ko-KR")} <b class="${cls(qc)}">${pct1(qc)}</b></span></div></div>
+  return `<section class="card"><div class="row sb"><h2>코스피·코스닥 흐름</h2><div class="lg"><span><i style="background:#2E9E4F"></i>코스피 ${I.k[li].toLocaleString("ko-KR")} <b class="${cls(kc)}">${pct1(kc)}</b></span><span><i style="background:#7C4DDB"></i>코스닥 ${I.q[li].toLocaleString("ko-KR")} <b class="${cls(qc)}">${pct1(qc)}</b></span></div></div>
   <div class="mu sm" style="margin:4px 0 8px">${b<ix[0]?"전년 마지막 거래일":"연초 첫 거래일"} 종가 대비 등락률 · 기준일 ${I.d[li]} · 출처 ${esc(I.src||"")}</div>
-  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${ml}<path d="${path(K)}" fill="none" stroke="#2E9E4F" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#C2389B" stroke-width="2"/>${hits}</svg></div></section>`;
+  <div class="chart"><svg viewBox="0 0 ${W} ${H}">${grid}${ml}<path d="${path(K)}" fill="none" stroke="#2E9E4F" stroke-width="2"/><path d="${path(Q)}" fill="none" stroke="#7C4DDB" stroke-width="2"/>${hits}</svg></div></section>`;
 }
 function dstripHtml(){ const mon=mondayOf(S.date), tot=dayTotals(), t=todayStr();
   return `<div class="dstrip">${[0,1,2,3,4].map(i=>{ const d=addDays(mon,i), x=tot[d]; const c=["ds",d===S.date?"on":"",x?(x.pnl>0?"up":x.pnl<0?"dn":""):"",d>t?"fut":""].join(" ");
@@ -820,8 +822,8 @@ function qlinksHtml(){
   const fav=d=>`https://www.google.com/s2/favicons?domain=${d}&sz=64`;
   const L=[["네이버증권","네이버","https://m.stock.naver.com/","#03C75A",IC_NAV],
     ["SAVE","SAVE",scLink("save",appLink("save","SAVE 투자의 모든 소식","https://apps.apple.com/kr/app/id6751139540","")),"#5B5BD6",IC_SAVE],
-    ["키움증권","키움",scLink("kiwoom",appLink("kiwoom","영웅문S#","https://apps.apple.com/kr/app/id1570370057","https://www.kiwoom.com/")),"#7B4FE0",fav("kiwoom.com")],
-    ["미래에셋증권","미래에셋",scLink("mirae",appLink("mirae","미래에셋증권 M-STOCK","https://apps.apple.com/kr/app/id1248716281","https://securities.miraeasset.com/")),"#E5671E",fav("securities.miraeasset.com")]];
+    ["키움증권","키움",scLink("kiwoom",appLink("kiwoom","영웅문S#","https://apps.apple.com/kr/app/id1570370057","https://www.kiwoom.com/")),"#F00878",fav("kiwoom.com")],
+    ["미래에셋증권","미래에셋",scLink("mirae",appLink("mirae","미래에셋증권 M-STOCK","https://apps.apple.com/kr/app/id1248716281","https://securities.miraeasset.com/")),"#F58220",fav("securities.miraeasset.com")]];
   return `<nav class="ql">${L.map(([n,sn,u,c,ic])=>`<a href="${u}"${/^(dazz-|intent:|market:|shortcuts:)/.test(u)?' data-app="1"':' target="_blank" rel="noopener"'} style="--q:${c}" title="${n} 열기">${ic?`<img src="${ic}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${sn[0]}'}))">`:`<i>${sn[0]}</i>`}<span class="lf">${n}</span><span class="sf">${sn}</span></a>`).join("")}</nav>`; }
 function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw||1))), f=raw/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
 function axK(v){ const a=Math.abs(v), s=v>0?"+":(v<0?"-":""); if(a===0) return "0"; if(a>=10000) return s+(a/10000).toLocaleString("ko-KR",{maximumFractionDigits:1})+"만"; return s+a.toLocaleString("ko-KR"); }
