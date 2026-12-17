@@ -31,9 +31,13 @@ await pool(need, 8, async (c) => {
   const all = [...(x || '').matchAll(/data="(\d{8})\|[^|]*\|[^|]*\|[^|]*\|([\d.]+)\|/g)]; const last = all[all.length - 1];
   if (last) { p[c] = Number(last[2]); const d = `${last[1].slice(0, 4)}-${last[1].slice(4, 6)}-${last[1].slice(6, 8)}`; dates[d] = (dates[d] || 0) + 1; }
 });
-// 기준일: 가장 많이 나온 거래일 (목록에 날짜가 없으면 삼성전자 일봉 날짜)
+// 기준일: 삼성전자 일봉의 마지막 거래일. 장중(15:40 전)에 돌면 오늘 봉은 아직 종가가 아니므로 직전 거래일로 표시
 let asOf = Object.entries(dates).sort((a, b) => b[1] - a[1])[0]?.[0];
-if (!asOf) { const x = await get('https://fchart.stock.naver.com/sise.nhn?symbol=005930&timeframe=day&count=1&requestType=0', 'text'); const m = (x || '').match(/data="(\d{8})\|/); if (m) asOf = `${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6, 8)}`; }
+{ const x = await get('https://fchart.stock.naver.com/sise.nhn?symbol=005930&timeframe=day&count=2&requestType=0', 'text');
+  const ds = [...(x || '').matchAll(/data="(\d{8})\|/g)].map((m) => `${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6, 8)}`);
+  const kst = new Date(Date.now() + 9 * 3600e3), today = kst.toISOString().slice(0, 10), hm = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+  if (ds.length) asOf = ds[ds.length - 1] === today && hm < 15 * 60 + 40 ? (ds[ds.length - 2] || asOf) : ds[ds.length - 1];
+  if (asOf === today && hm < 15 * 60 + 40) { const d = new Date(today + 'T00:00:00Z'); do { d.setUTCDate(d.getUTCDate() - 1); } while ([0, 6].includes(d.getUTCDay())); asOf = d.toISOString().slice(0, 10); } }
 const n = Object.keys(p).length;
 console.log('저장', n, '종목 · 기준일', asOf);
 if (n < 1500) { console.error('종가가 너무 적게 모였습니다(접속 차단 의심). 저장하지 않습니다.'); process.exit(1); }
