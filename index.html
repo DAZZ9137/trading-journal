@@ -1450,6 +1450,14 @@ async function pasteFromClipboard(){ try{ if(!navigator.clipboard||!navigator.cl
     for(const it of items){ const ty=it.types.find(x=>x.startsWith("image/")); if(ty) blobs.push(await it.getType(ty)); }
     if(!blobs.length) return toast("클립보드에 캡처 이미지가 없습니다"); if(document.getElementById("holdm").classList.contains("open")) addHoldPasted(blobs); else addPasted(blobs); }
   catch(e){ toast("이 브라우저는 버튼 붙여넣기를 지원하지 않습니다 — Ctrl+V를 눌러 주세요"); } }
+/* v5.27 키보드: Esc = 캡처 보기 등 창 닫기, ←/→ = 날짜 이동(캡처 보기가 열려 있으면 그 날짜 캡처로) */
+document.addEventListener("keydown",e=>{ const t=e.target; if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)) return; if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const isOpen=id=>{ const m=document.getElementById(id); return m&&m.classList.contains("open"); }; const capOpen=isOpen("capm");
+  if(e.key==="Escape"){ for(const id of ["capm","setm","holdm","pdfm"]) if(isOpen(id)){ document.getElementById(id).classList.remove("open"); e.preventDefault(); return; } return; }
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return; if(!S.user||S.tab==="hold") return;
+  if(!capOpen&&["modal","setm","holdm","pdfm"].some(isOpen)) return;
+  const n=e.key==="ArrowLeft"?-1:1; let nd=capOpen?(n<0?prevWeekday(S.date):nextWeekday(S.date)):shiftDate(n); if(nd>todayStr()) return;
+  e.preventDefault(); S.date=nd; S.sel=null; S.cm=null; render(); if(capOpen) openCaps(nd); });
 /* ---------- events ---------- */
 let lastW=innerWidth; addEventListener("resize",()=>{ if(Math.abs(innerWidth-lastW)<40) return; lastW=innerWidth; clearTimeout(window.__rz); window.__rz=setTimeout(()=>{ if(S.user) render(); },150); });
 const TIP=document.getElementById("tip"); let tipEl=null; const TOUCH=matchMedia("(hover:none)").matches;
