@@ -66,7 +66,7 @@ tbody tr.on{background:#1E2230}
 .sheet input,.sheet select,.sheet textarea{background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--tx);padding:8px}
 .sheet table input{width:100%;min-width:80px;padding:6px}
 .grid2{display:flex;flex-wrap:wrap;gap:12px}.grid2>div{flex:1 1 320px;min-width:0}
-.preview img{max-width:100%;border-radius:10px;border:1px solid var(--line)}
+.preview img{max-width:100%;border-radius:10px;border:1px solid var(--line)}.preview img+img,.preview img:has(+img){max-width:calc(50% - 4px);margin-right:6px;vertical-align:top}
 .warn{color:#E0A35B}.okc{color:var(--ok)}
 .login{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
 .bars{height:240px;display:flex;align-items:stretch;gap:4px;position:relative}
@@ -1285,8 +1285,8 @@ async function aiOne(f,key){
   if(small) MD.imgs.push({img:small,dates:new Set(secs.map(x=>x.date))});
   return secs;
 }
-async function aiRead(){
-  const files=[...document.getElementById("fImg").files,...(MD.pasted||[])]; const st=document.getElementById("fAiState");
+async function aiRead(list){
+  const files=list||[...document.getElementById("fImg").files]; const st=document.getElementById("fAiState");
   if(!files.length) return toast("캡처 이미지를 먼저 고르세요");
   const key=S.settings&&S.settings.anthropicKey; if(!key){ st.textContent="설정(톱니바퀴)에서 Claude API 키를 먼저 넣어 주세요"; return; }
   tableToDraft(); const all=[]; const fails=[];
@@ -1304,7 +1304,13 @@ function addPasted(blobs){ if(!blobs.length) return; if(!S.user) return;
   MD.pasted=MD.pasted||[]; const ts=Date.now();
   blobs.forEach((b,i)=>{ const f=new File([b],`붙여넣기_${ts}_${i+1}.png`,{type:b.type||"image/png"}); MD.pasted.push(f); });
   const pv=document.getElementById("fPreview"); pv.innerHTML=MD.pasted.map(f=>`<img src="${URL.createObjectURL(f)}" alt="붙여넣은 캡처">`).join("");
-  const key=S.settings&&S.settings.anthropicKey; if(key) aiRead().then(()=>{ MD.pasted=[]; document.getElementById("fImg").value=""; }); else document.getElementById("fAiState").textContent="설정(톱니바퀴)에서 Claude API 키를 먼저 넣어 주세요"; }
+  const key=S.settings&&S.settings.anthropicKey; if(!key){ document.getElementById("fAiState").textContent="설정(톱니바퀴)에서 Claude API 키를 먼저 넣어 주세요"; return; }
+  PQ.push(...MD.pasted.slice(-blobs.length)); runPQ(); }
+// 붙여넣기를 여러 번 해도 한 장씩 차례로 읽고, 읽은 날짜·증권사는 모두 저장 대기(저장 한 번에 전부 저장)
+const PQ=[]; let PQbusy=false, PQdone=[];
+async function runPQ(){ if(PQbusy) return; PQbusy=true; try{ while(PQ.length){ const f=PQ.shift(); await aiRead([f]); collectRead(); } } finally{ PQbusy=false; } }
+function collectRead(){ const ks=Object.keys(MD.drafts).filter(k=>MD.drafts[k].touched).sort(); const st=document.getElementById("fAiState");
+  st.innerHTML=`<span class="okc">읽은 내역 ${ks.length}건: ${ks.map(k=>`${Number(kd(k).slice(5,7))}/${Number(kd(k).slice(8))} ${BRK[kb(k)]} ${MD.drafts[k].rows.length?MD.drafts[k].rows.length+"종목":"거래 없음"}`).join(" · ")}</span> · <b>저장</b>을 누르면 모두 저장됩니다${PQ.length?` (남은 캡처 ${PQ.length}장 읽는 중…)`:""}`; }
 document.addEventListener("paste",e=>{ const t=e.target; if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")&&!(e.clipboardData&&[...e.clipboardData.items].some(i=>i.type.startsWith("image/")))) return;
   const imgs=[...(e.clipboardData?e.clipboardData.items:[])].filter(i=>i.kind==="file"&&i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);
   if(imgs.length){ e.preventDefault(); addPasted(imgs); } });
