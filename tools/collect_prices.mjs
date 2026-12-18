@@ -22,7 +22,8 @@ for (const m of ['KOSPI', 'KOSDAQ']) {
     if (list.length < 100) break;
   }
 }
-const etf = await get('https://finance.naver.com/api/sise/etfItemList.nhn');
+// ETF 목록은 EUC-KR 응답이라 바이트로 받아 직접 디코딩
+let etf = null; try { const r = await fetch('https://finance.naver.com/api/sise/etfItemList.nhn', { headers: UA }); const buf = await r.arrayBuffer(); let t = new TextDecoder('utf-8').decode(buf); if (t.includes('\uFFFD')) t = new TextDecoder('euc-kr').decode(buf); etf = JSON.parse(t); } catch (e) { console.warn('ETF 목록 실패', e.message); }
 for (const e of etf?.result?.etfItemList || []) { if (!e.itemcode) continue; mk[e.itemcode] = 'ETF'; if (e.itemname) nm[e.itemcode] = e.itemname; const c = num(e.nowVal); if (c) p[e.itemcode] = c; else need.push(e.itemcode); }
 console.log('목록', Object.keys(mk).length, '종가', Object.keys(p).length, '추가 조회', need.length);
 // 목록에 종가가 없으면 일봉으로 보충 ("YYYYMMDD|시|고|저|종|량")
