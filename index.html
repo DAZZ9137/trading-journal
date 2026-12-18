@@ -480,7 +480,9 @@ html,body{overscroll-behavior-y:contain}
   </div>
   <div style="border-top:1px solid var(--line);padding-top:12px"><b>내보내기</b>
     <div class="mu sm" style="margin:4px 0 8px">엑셀에서 열 수 있는 CSV 파일로 저장합니다.</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="exportTrades">매매 기록 CSV</button><button class="btn sm" data-act="exportNotes">일기 CSV</button><button class="btn sm" data-act="backupJson">전체 백업(JSON)</button></div><div class="mu sm" style="margin-top:4px">전체 백업: 매매 기록·일기·종목 정보·보유 기준점(캡처 이미지·API 키 제외). PDF 다시 반영 같은 큰 작업 전에 받아 두세요.</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="exportTrades">매매 기록 CSV</button><button class="btn sm" data-act="exportNotes">일기 CSV</button><button class="btn sm" data-act="backupJson">전체 백업(JSON)</button></div><div style="margin-top:12px"><b>PDF 기록 날짜 바로잡기</b><div class="mu sm" style="margin:4px 0 6px">예전에 PDF로 넣은 기록은 결제일(매매일+2거래일)로 들어가 있습니다. 새 PDF 없이 기존 기록을 매매일로 옮깁니다. 캡처로 넣은 같은 날 기록은 PDF 값으로 바꾸되 메모·태그는 합칩니다. 실행 전 전체 백업 파일이 자동으로 내려받아집니다.</div>
+    <div class="row" style="gap:6px"><button class="btn sm" data-act="fixDatesPv">미리보기</button><button class="btn sm pri" data-act="fixDatesRun" id="fixRunBtn" disabled>바로잡기 실행</button></div><div id="fixOut" class="sm" style="margin-top:6px"></div></div>
+    <div class="mu sm" style="margin-top:4px">전체 백업: 매매 기록·일기·종목 정보·보유 기준점(캡처 이미지·API 키 제외). PDF 다시 반영 같은 큰 작업 전에 받아 두세요.</div>
   </div>
 </div></div>
 
@@ -1055,6 +1057,27 @@ async function clearKey(){ await setDoc(doc(db,"journal","main","meta","settings
 function dl(name,rows){ const csv="﻿"+rows.map(r=>r.map(v=>{ v=v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(",")).join("\r\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
 function exportTrades(){ const ts=tradesOf(Object.values(S.days).filter(x=>!x.noTrade)).sort((p,q)=>p.date<q.date?-1:1);
   dl(`주식매매일지_매매기록_${todayStr()}.csv`,[["날짜","증권사","시장","종목","코드","매수수량","매수단가","총매수액","매도수량","매도단가","총매도액","손익","수익률%","비용","태그","메모"]].concat(ts.map(t=>{ const R=isRealized(t); return [t.date,BRK[t.broker],({KOSPI:"코스피",KOSDAQ:"코스닥",ETF:"ETF"})[mktOf(t)]||"",t.name,codeOf(t),t.buyQty??(R?"":t.qty),buyPx(t)?Math.round(buyPx(t)):"",t.buy||"",R?(t.sellQty??t.qty):"",R&&sellPx(t)?Math.round(sellPx(t)):"",R?t.sell:"",R?t.pnl:"",R?t.rate:"",t.fee??"",(t.tags||[]).join(" "),t.memo||""]; }))); }
+/* v5.24 기존 PDF 기록(결제일) → 매매일로 옮기기 */
+function fixDatesPlan(){ const all=Object.values(S.days).filter(z=>/^pdf/.test(z.source||"")&&!z.shifted&&!z.noTrade);
+  // 11월부터는 캡처로 고친 PDF 날(pdf+edit)이 섞여 있어 자동으로 옮기지 않고 확인 목록으로
+  const hold=all.filter(z=>z.source==="pdf+edit"&&z.date>="2026-11-01"); const src=all.filter(z=>!hold.includes(z));
+  const moving=new Set(src.map(z=>z.id)); const sets=[], dels=new Set(src.map(z=>z.id)), repl=[]; const sample=[];
+  src.forEach(z=>{ const nd=prevTD(z.date,2), id=nd+"_"+z.broker; dels.delete(id); const ex=S.days[id]; let trades=(z.trades||[]).map(t=>({...t}));
+    if(ex&&!moving.has(id)){ const et=ex.trades||[]; repl.push(nd.slice(5)+" "+BRK[z.broker]); trades=trades.map(t=>{ const k=keyOf(t); const q=et.find(y=>keyOf(y)===k||nmzP(y.name)===nmzP(t.name)); if(!q) return t; const memo=[t.memo,q.memo].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(" / "); const tags=[...new Set([...(t.tags||[]),...(q.tags||[])])]; return {...t,...(memo?{memo}:{}),...(tags.length?{tags}:{})}; }); }
+    if(sample.length<3&&(z.trades||[]).length) sample.push(`${(z.trades[0].name)} ${z.date.slice(5)}→${nd.slice(5)}`);
+    sets.push([id,{date:nd,broker:z.broker,status:z.status||"confirmed",trades,totalPnl:trades.reduce((a,t)=>a+Number(t.pnl||0),0),noTrade:false,source:z.source,shifted:true}]); });
+  const by=b=>src.filter(z=>z.broker===b).length; return {sets,dels:[...dels],repl,sample,nk:by("kiwoom"),nm:by("mirae"),hold:hold.map(z=>z.date.slice(5)+" "+BRK[z.broker])}; }
+let FIXP=null;
+function fixDatesPv(){ FIXP=fixDatesPlan(); const o=document.getElementById("fixOut"); const b=document.getElementById("fixRunBtn");
+  if(!FIXP.sets.length){ o.innerHTML=`<span class="okc">옮길 PDF 기록이 없습니다(이미 바로잡았거나 PDF 기록 없음).</span>`; b.disabled=true; return; }
+  o.innerHTML=`옮길 날: 키움 ${FIXP.nk}일 · 미래에셋 ${FIXP.nm}일 (예: ${esc(FIXP.sample.join(", "))})<br>캡처 기록과 겹쳐 PDF 값으로 바뀌는 날 ${FIXP.repl.length}일${FIXP.repl.length?` (${esc(FIXP.repl.slice(0,12).join(", "))}${FIXP.repl.length>12?" 외":""})`:""} · 메모·태그는 합침<br>옮긴 뒤 비는 예전 날짜 ${FIXP.dels.length}건 삭제 · 11/28·12/1 매매는 PDF에 없어 캡처 기록 그대로${FIXP.hold.length?`<br><span class="warn">11월 이후 PDF 날을 캡처로 고친 기록 ${FIXP.hold.length}일은 옮기지 않았습니다(${esc(FIXP.hold.join(", "))}) — 새 PDF를 반영하면 정확히 정리됩니다</span>`:""}`; b.disabled=false; }
+async function fixDatesRun(){ if(!FIXP||!FIXP.sets.length) return; const o=document.getElementById("fixOut"); o.innerHTML="백업 받는 중…"; await backupJson();
+  o.innerHTML="옮기는 중…"; const ops=[...FIXP.sets.map(([id,d])=>["set",id,d]),...FIXP.dels.map(id=>["del",id])];
+  for(let i=0;i<ops.length;i+=400){ const b=writeBatch(db); ops.slice(i,i+400).forEach(([k,id,d])=>k==="set"?b.set(doc(daysCol,id),{...d,syncedAt:serverTimestamp()}):b.delete(doc(daysCol,id))); await b.commit(); }
+  if(S.pos&&S.pos.list&&S.pos.list.length&&S.pos.asOf){ const upd={}; ["kiwoom","mirae"].forEach(b=>{ const l=S.pos.list.filter(x=>x.broker===b); if(l.length&&!(S.snaps||{})[b+"_pdf"]) upd[b+"_pdf"]={broker:b,asOf:prevTD(b==="mirae"&&S.pos.asOf==="2026-12-01"?"2026-11-30":S.pos.asOf,2),src:"pdf",list:l.map(x=>({name:x.name,code:x.code||"",qty:x.qty,avg:x.avg}))}; });
+    if(Object.keys(upd).length) await setDoc(doc(db,"journal","main","meta","snaps"),{s:upd,updatedAt:serverTimestamp()},{merge:true});
+    await setDoc(doc(db,"journal","main","meta","positions"),{asOf:"",list:[],source:"snaps로 이전",updatedAt:serverTimestamp()}); }
+  FIXP=null; document.getElementById("fixRunBtn").disabled=true; o.innerHTML=`<span class="okc">완료: ${ops.length}건 반영. 화면이 곧 새 날짜로 바뀝니다.</span>`; toast("PDF 기록을 매매일로 옮겼습니다"); }
 async function backupJson(){ const o={app:"trading-journal",at:new Date().toISOString(),days:{},notes:{},meta:{}};
   (await getDocs(daysCol)).forEach(d=>o.days[d.id]=d.data()); (await getDocs(collection(db,"journal","main","notes"))).forEach(d=>o.notes[d.id]=d.data());
   for(const k of ["market","positions","snaps"]){ const d=await getDoc(doc(db,"journal","main","meta",k)); if(d.exists()) o.meta[k]=d.data(); }
@@ -1285,7 +1308,7 @@ async function applyPdf(){ if(!PDFR) return; const {broker,start,end,R,stale,sta
   for(const [date,list] of Object.entries(R.days)){ const id=date+"_"+broker, prev=S.days[id], pt=(prev&&prev.trades)||[];
     const old=shift?S.days[nextTD(date,2)+"_"+broker]:null, ot=(old&&old.trades)||[]; // 예전 결제일 기록의 메모도 옮김
     const trades=list.map(t=>{ const k=keyOf(t); const f=y=>keyOf(y)===k||nmzP(y.name)===nmzP(t.name); const p=pt.find(f), q=ot.find(f); const o={...t}; const memo=[p&&p.memo,q&&q.memo].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(" / "); if(memo) o.memo=memo; const tags=[...new Set([...((p&&p.tags)||[]),...((q&&q.tags)||[])])]; if(tags.length) o.tags=tags; return o; });
-    ops.push(["set",id,{date,broker,status:"confirmed",trades,totalPnl:trades.reduce((a,t)=>a+Number(t.pnl||0),0),noTrade:false,source:"pdf",syncedAt:serverTimestamp()}]); }
+    ops.push(["set",id,{date,broker,status:"confirmed",trades,totalPnl:trades.reduce((a,t)=>a+Number(t.pnl||0),0),noTrade:false,source:"pdf",...(shift?{shifted:true}:{}),syncedAt:serverTimestamp()}]); }
   if(delStale) stale.forEach(z=>ops.push(["del",z.id])); if(delStaleC) (staleC||[]).forEach(z=>ops.push(["del",z.id]));
   for(let i=0;i<ops.length;i+=400){ const b=writeBatch(db); ops.slice(i,i+400).forEach(([k,id,d])=>k==="set"?b.set(doc(daysCol,id),d):b.delete(doc(daysCol,id))); await b.commit(); }
   // 시장·코드 보강
@@ -1488,6 +1511,8 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "clearKey": clearKey().catch(err=>toast("삭제 실패: "+err.code)); break;
     case "exportTrades": exportTrades(); break;
     case "exportNotes": exportNotes(); break;
+    case "fixDatesPv": fixDatesPv(); break;
+    case "fixDatesRun": fixDatesRun().catch(err=>{ toast("실패: "+(err.code||err.message)); }); break;
     case "backupJson": backupJson().catch(err=>toast("백업 실패: "+(err.code||err.message))); break;
     case "saveDay": saveDay().catch(err=>toast("저장 실패: "+err.code)); break;
     case "noTrade": noTrade().catch(err=>toast("저장 실패: "+err.code)); break;
