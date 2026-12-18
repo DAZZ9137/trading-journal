@@ -12,18 +12,18 @@ async function get(url, type = 'json', tries = 3) {
   }
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k]); } })); }
-const p = {}, mk = {}, dates = {};
+const p = {}, mk = {}, nm = {}, dates = {};
 const need = [];
 for (const m of ['KOSPI', 'KOSDAQ']) {
   for (let pg = 1; pg < 60; pg++) {
     const j = await get(`https://m.stock.naver.com/api/stocks/marketValue/${m}?page=${pg}&pageSize=100`);
     const list = j?.stocks || [];
-    for (const s of list) { if (!s.itemCode) continue; mk[s.itemCode] = m; const c = num(s.closePrice); if (c) { p[s.itemCode] = c; const d = String(s.localTradedAt || '').slice(0, 10); if (d) dates[d] = (dates[d] || 0) + 1; } else need.push(s.itemCode); }
+    for (const s of list) { if (!s.itemCode) continue; mk[s.itemCode] = m; if (s.stockName) nm[s.itemCode] = s.stockName; const c = num(s.closePrice); if (c) { p[s.itemCode] = c; const d = String(s.localTradedAt || '').slice(0, 10); if (d) dates[d] = (dates[d] || 0) + 1; } else need.push(s.itemCode); }
     if (list.length < 100) break;
   }
 }
 const etf = await get('https://finance.naver.com/api/sise/etfItemList.nhn');
-for (const e of etf?.result?.etfItemList || []) { if (!e.itemcode) continue; mk[e.itemcode] = 'ETF'; const c = num(e.nowVal); if (c) p[e.itemcode] = c; else need.push(e.itemcode); }
+for (const e of etf?.result?.etfItemList || []) { if (!e.itemcode) continue; mk[e.itemcode] = 'ETF'; if (e.itemname) nm[e.itemcode] = e.itemname; const c = num(e.nowVal); if (c) p[e.itemcode] = c; else need.push(e.itemcode); }
 console.log('목록', Object.keys(mk).length, '종가', Object.keys(p).length, '추가 조회', need.length);
 // 목록에 종가가 없으면 일봉으로 보충 ("YYYYMMDD|시|고|저|종|량")
 await pool(need, 8, async (c) => {
@@ -41,4 +41,4 @@ let asOf = Object.entries(dates).sort((a, b) => b[1] - a[1])[0]?.[0];
 const n = Object.keys(p).length;
 console.log('저장', n, '종목 · 기준일', asOf);
 if (n < 1500) { console.error('종가가 너무 적게 모였습니다(접속 차단 의심). 저장하지 않습니다.'); process.exit(1); }
-await writeFile(OUT, JSON.stringify({ asOf, updatedAt: new Date().toISOString(), src: '네이버 증권', p, m: mk }));
+await writeFile(OUT, JSON.stringify({ asOf, updatedAt: new Date().toISOString(), src: '네이버 증권', p, m: mk, n: nm }));
