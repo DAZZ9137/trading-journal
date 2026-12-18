@@ -765,10 +765,11 @@ function yearFlowHtml(){
   const p2=panel(ph?160:180,22,26,A.filter(o=>o.days).flatMap(o=>[o.gain,Math.abs(o.loss)]),(o,cx,yy,y0)=>{ const w2=Math.min(bw*0.62,slot*0.3), gap=2, gy=yy(o.gain), ly=yy(Math.abs(o.loss));
     return `<rect x="${cx-gap/2-w2}" y="${gy}" width="${w2}" height="${Math.max(o.gain?2:0,y0-gy)}" rx="2" fill="var(--up)" opacity=".6"/><rect x="${cx+gap/2}" y="${ly}" width="${w2}" height="${Math.max(o.loss?2:0,y0-ly)}" rx="2" fill="var(--dn)" opacity=".6"/>`; },"수익 합계 · 손실 합계",true);
   const KC="#F00878", MC="#F58220";
-  const p3=panel(ph?200:230,22,26,A.filter(o=>o.days).flatMap(o=>[o.bk.kiwoom.gain+o.bk.mirae.gain,o.bk.kiwoom.loss+o.bk.mirae.loss]),(o,cx,yy,y0)=>{ const w3=Math.min(bw,slot*0.5), K=o.bk.kiwoom, M=o.bk.mirae;
-    const r=(v0,v1,c,op)=>{ const a=yy(v0), b=yy(v1); const h=Math.abs(b-a); return h<0.5?"":`<rect x="${cx-w3/2}" y="${Math.min(a,b)}" width="${w3}" height="${Math.max(1.5,h)}" fill="${c}" opacity="${op}"/>`; };
-    const nk=yy(o.net);
-    return r(0,K.gain,KC,.9)+r(K.gain,K.gain+M.gain,MC,.9)+r(0,K.loss,KC,.45)+r(K.loss,K.loss+M.loss,MC,.45)+`<line x1="${cx-w3/2-3}" x2="${cx+w3/2+3}" y1="${nk}" y2="${nk}" stroke="var(--tx)" stroke-width="2"/>`; },"증권사별 수익(위) · 손실(아래)",true);
+  const p3=panel(ph?200:240,22,30,A.filter(o=>o.days).flatMap(o=>[o.bk.kiwoom.gain,-o.bk.kiwoom.loss,o.bk.mirae.gain,-o.bk.mirae.loss]),(o,cx,yy,y0)=>{ const K=o.bk.kiwoom, M=o.bk.mirae;
+    const w4=Math.max(3,Math.min(12,(slot-14)/4.6)), gp=Math.max(3,w4*0.7), x0=cx-(w4*4+gp)/2;
+    const bar=(x,v,c,op)=>{ const yv=yy(v); return v?`<rect x="${x}" y="${yv}" width="${w4}" height="${Math.max(1.5,y0-yv)}" rx="2" fill="${c}" opacity="${op}"/>`:""; };
+    return bar(x0,K.gain,"var(--up)",1)+bar(x0+w4,-K.loss,"var(--dn)",1)+bar(x0+w4*2+gp,M.gain,"var(--up)",.5)+bar(x0+w4*3+gp,-M.loss,"var(--dn)",.5)
+      +(K.gain||K.loss?`<rect x="${x0}" y="${y0+3}" width="${w4*2}" height="3" rx="1.5" fill="${KC}"/>`:"")+(M.gain||M.loss?`<rect x="${x0+w4*2+gp}" y="${y0+3}" width="${w4*2}" height="3" rx="1.5" fill="${MC}"/>`:""); },"증권사별 수익 · 손실",true);
   const best=act.slice().sort((p,q)=>q.net-p.net)[0], worst=act.slice().sort((p,q)=>p.net-q.net)[0];
   const pos=act.filter(o=>o.net>0).length, neg=act.filter(o=>o.net<0).length, total=act.reduce((a,o)=>a+o.net,0);
   const G=act.reduce((a,o)=>a+o.gain,0), Ls=act.reduce((a,o)=>a+o.loss,0);
@@ -776,8 +777,8 @@ function yearFlowHtml(){
   return `<section class="card"><div class="row sb"><h2>월간 손익 흐름</h2><div class="lg"><span><i style="background:var(--up)"></i>수익 합계</span><span><i style="background:var(--dn)"></i>손실 합계</span></div></div>
   <div class="mu sm" style="margin:4px 0 8px">위는 월 순손익, 아래는 수익 난 매매의 합(빨강)과 손실 난 매매의 합(파랑)을 나란히 놓아 크기를 비교합니다(손실도 위쪽으로 표시). 각자 눈금을 따로 써서 작은 달도 높낮이가 보입니다. 막대를 누르면 그 달로 이동합니다.</div>
   <div class="chart">${p1}${p2}</div>
-  <div class="row sb" style="margin-top:14px;flex-wrap:wrap;gap:6px"><b>증권사별 수익·손실</b><div class="lg"><span><i style="background:#F00878"></i>키움</span><span><i style="background:#F58220"></i>미래에셋</span><span><i style="background:var(--tx);height:2px"></i>순손익</span></div></div>
-  <div class="mu sm" style="margin:4px 0 6px">0선 위는 수익 난 매매의 합, 아래는 손실 난 매매의 합(옅은 색)을 증권사별로 쌓았고, 가로선은 그 달 순손익입니다.</div>
+  <div class="row sb" style="margin-top:14px;flex-wrap:wrap;gap:6px"><b>증권사별 수익·손실</b><div class="lg"><span><i style="background:var(--up)"></i>키움 수익</span><span><i style="background:var(--dn)"></i>키움 손실</span><span><i style="background:var(--up);opacity:.5"></i>미래 수익</span><span><i style="background:var(--dn);opacity:.5"></i>미래 손실</span></div></div>
+  <div class="mu sm" style="margin:4px 0 6px">달마다 왼쪽 두 막대는 키움(밑줄 마젠타), 오른쪽 두 막대는 미래에셋(밑줄 오렌지)의 수익 난 매매 합 · 손실 난 매매 합입니다. 모두 같은 눈금에 위쪽으로 그려 크기를 바로 비교합니다.</div>
   <div class="chart">${p3}</div>
   <div class="ystat">${["kiwoom","mirae"].map(b=>{ const n=act.reduce((a,o)=>a+o.bk[b].net,0), g=act.reduce((a,o)=>a+o.bk[b].gain,0), l=act.reduce((a,o)=>a+o.bk[b].loss,0); return stat(`${BRK[b]} 연간 순손익`,fmt(n)+"원",cls(n))+stat(`${BRK[b]} 수익 : 손실`,l?`${fmtK(g).replace("+","")} : ${fmtK(Math.abs(l)).replace("+","")}`:"-"); }).join("")}</div>
   <div class="ystat">${stat("수익 월 / 손실 월",`${pos}개월 / ${neg}개월`)}${stat("월평균 순손익",fmt(Math.round(total/act.length))+"원",cls(total))}${stat(`최고의 달 (${Number(best.m.slice(5))}월)`,fmt(best.net)+"원",cls(best.net))}${stat(`최악의 달 (${Number(worst.m.slice(5))}월)`,fmt(worst.net)+"원",cls(worst.net))}${stat("수익 합계 : 손실 합계",Ls?`${(G/Math.abs(Ls)).toFixed(2)} : 1`:"-")}</div></section>`;
