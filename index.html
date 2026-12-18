@@ -440,7 +440,7 @@ html,body{overscroll-behavior-y:contain}
 <div class="modal" id="pdfm"><div class="sheet" style="max-width:640px">
   <div class="row sb"><h2>PDF 거래내역 반영</h2><button class="btn ghost sm" data-act="closePdf">닫기</button></div>
   <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><input type="file" id="pFile" accept="application/pdf,.pdf"></div>
-  <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:center"><label class="mu sm">PDF 비밀번호 <input type="password" id="pPw" autocomplete="off" style="width:160px"></label><label class="mu sm"><input type="checkbox" id="pSavePw"> 비밀번호 저장</label><button class="btn pri sm" data-act="readPdf">읽기</button></div>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:center"><label class="mu sm">PDF 비밀번호 <input type="password" id="pPw" autocomplete="off" style="width:160px"></label><label class="mu sm"><input type="checkbox" id="pSavePw"> 비밀번호 저장</label><label class="mu sm" title="키움·미래에셋 거래내역서의 거래일자는 결제일(매매일+2거래일)입니다. 앱은 매매일로 바꿔 넣습니다."><input type="checkbox" id="pNoShift"> 날짜를 결제일 그대로 쓰기</label><button class="btn pri sm" data-act="readPdf">읽기</button></div>
   <div id="pOut" style="margin-top:12px"></div>
 </div></div>
 <div class="modal" id="holdm"><div class="sheet" style="max-width:900px">
@@ -1224,6 +1224,9 @@ function basePositions(broker,start){ const pos={}; let from="";
     const bq=Number(t.buyQty||0), sq=Number(t.sellQty||0); if(bq>0){ P.q+=bq; P.c+=Number(t.buy||0); }
     if(sq>0){ const avg=Number(t.avg)||(P.q?P.c/P.q:0); P.c-=avg*sq; P.q-=sq; if(P.q<=0.5){ P.q=0; P.c=0; } } }));
   return Object.entries(pos).filter(([k,p])=>p.q>0.5).map(([k,p])=>({name:p.name||k,key:k,code:p.code,qty:p.q,avg:p.c/p.q})); }
+/* v5.23 거래내역서 날짜 = 결제일(T+2) → 매매일로 2거래일 앞당김. 거래일 달력은 market-index.json(코스피 거래일) */
+function prevTD(date,n){ const D=(S.idx&&S.idx.d)||[]; const i=D.indexOf(date); if(i>=n) return D[i-n];
+  const x=new Date(date+"T00:00:00Z"); let k=n; while(k>0){ x.setUTCDate(x.getUTCDate()-1); if(![0,6].includes(x.getUTCDay())) k--; } return x.toISOString().slice(0,10); }
 async function readPdf(){ const out=document.getElementById("pOut"); const f=document.getElementById("pFile").files[0]; if(!f) return toast("PDF 파일을 고르세요");
   const pw=document.getElementById("pPw").value; out.innerHTML=`<div class="mu sm">PDF 여는 중…</div>`;
   try{ const lib=await pdfjsLib(); const data=new Uint8Array(await f.arrayBuffer());
@@ -1233,9 +1236,12 @@ async function readPdf(){ const out=document.getElementById("pOut"); const f=doc
       if(broker==="kiwoom"){ parseKiwoomPage(items,trades); if(pg<=6) parseKiwoomHold(items,hold); } else if(broker==="mirae") parseMiraePage(items,trades);
       if(pg%10===0) out.innerHTML=`<div class="mu sm">읽는 중… ${pg}/${docp.numPages}쪽</div>`; }
     if(!broker) throw new Error("키움·미래에셋 거래내역 PDF로 인식하지 못했습니다");
+    const shift=!document.getElementById("pNoShift")?.checked; // 결제일 → 매매일
+    if(shift) trades.forEach(t=>{ if(t.side==="buy"||t.side==="sell"){ t.settle=t.date; t.date=prevTD(t.date,2); } });
     const tr=trades.filter(t=>t.side==="buy"||t.side==="sell"); const ds=tr.map(t=>t.date).sort();
     const pm=head.match(/(\d{4})\/(\d{2})\/(\d{2})\s*~\s*(\d{4})\/(\d{2})\/(\d{2})/);
-    const start=pm?`${pm[1]}-${pm[2]}-${pm[3]}`:(ds[0]||""), end=pm?`${pm[4]}-${pm[5]}-${pm[6]}`:(ds[ds.length-1]||"");
+    const sStart=pm?`${pm[1]}-${pm[2]}-${pm[3]}`:(ds[0]||""), sEnd=pm?`${pm[4]}-${pm[5]}-${pm[6]}`:(ds[ds.length-1]||"");
+    const start=shift?prevTD(sStart,2):sStart, end=shift?prevTD(sEnd,2):sEnd;
     const base=basePositions(broker,start);
     const fb=(date,name,q)=>{ const z=S.days[date+"_"+broker]; const t=z&&(z.trades||[]).find(y=>nmzP(y.name)===nmzP(name)); return t&&t.avg?t.avg*q:null; };
     // v5.15: 미래에셋은 거래마다 '유가잔고'가 있어, 종목의 첫 거래 직전 보유수량(기간 전부터 보유)을 알 수 있음
@@ -1250,10 +1256,10 @@ async function readPdf(){ const out=document.getElementById("pOut"); const f=doc
         const extra=R.endPos.filter(e=>!e.est&&!ref.some(h=>nmzP(h.name)===nmzP(e.name))).map(e=>e.name+" 앱 "+e.qty+"주 · PDF 0주");
         chk={n:ref.length,ok:ref.length-bad.length-add.length,bad:bad.concat(extra),add}; } }
     const ex=Object.values(S.days).filter(z=>z.broker===broker&&z.date>=start&&z.date<=end);
-    const stale=ex.filter(z=>!z.noTrade&&!R.days[z.date]);
+    const stale=ex.filter(z=>!z.noTrade&&!R.days[z.date]).concat(Object.values(S.days).filter(z=>z.broker===broker&&z.date>end&&z.date<=sEnd&&/^pdf/.test(z.source||"")&&!R.days[z.date]));
     const exTot=ex.reduce((a,z)=>a+Number(z.totalPnl||0),0), newTot=Object.values(R.days).flat().reduce((a,t)=>a+Number(t.pnl||0),0);
-    PDFR={broker,start,end,R,stale,pw}; const nb=Object.values(R.days).flat().filter(t=>t.noBasis).length;
-    out.innerHTML=`<div class="pdfsum"><div><span class="mu sm">증권사 · 기간</span><b>${BRK[broker]} · ${start} ~ ${end}</b></div><div><span class="mu sm">거래 · 매매일</span><b>${tr.length}건 · ${Object.keys(R.days).length}일</b></div>
+    PDFR={broker,start,end,R,stale,pw,shift,sStart,sEnd}; const nb=Object.values(R.days).flat().filter(t=>t.noBasis).length;
+    out.innerHTML=`<div class="pdfsum"><div><span class="mu sm">증권사 · 매매일 기간</span><b>${BRK[broker]} · ${start} ~ ${end}</b>${shift?`<span class="mu sm">PDF 날짜(결제일 ${sStart}~${sEnd})를 2거래일 앞당김</span>`:""}</div><div><span class="mu sm">거래 · 매매일</span><b>${tr.length}건 · ${Object.keys(R.days).length}일</b></div>
       <div><span class="mu sm">실현손익 (PDF 기준)</span><b class="${cls(newTot)}">${fmt(newTot)}원</b></div><div><span class="mu sm">지금 앱 기록 (같은 기간)</span><b class="${cls(exTot)}">${fmt(exTot)}원</b> <span class="mu sm">차이 ${fmt(newTot-exTot)}</span></div></div>
       ${stale.length?`<label class="mu sm" style="display:block;margin-top:8px"><input type="checkbox" id="pDelStale" checked> PDF에 없는 날의 기존 ${BRK[broker]} 기록 ${stale.length}건 삭제 (${stale.map(z=>z.date.slice(5)).join(", ")})</label>`:""}
       ${chk?`<div class="${chk.bad.length?"warn":"mu"} sm" style="margin-top:8px">보유 대조 (PDF 잔고 기준): ${chk.n}종목 중 ${chk.ok}종목 일치${chk.bad.length?" · 다름 "+chk.bad.length+"건: "+esc(chk.bad.slice(0,8).join(", ")):""}</div>`:""}
@@ -1274,7 +1280,11 @@ async function applyPdf(){ if(!PDFR) return; const {broker,start,end,R,stale,pw}
   const mp={}, cp={}; Object.values(R.days).flat().forEach(t=>{ const n=nmzP(t.name); if(t.market&&!S.mkt[n]&&!S.mkt[t.name]) mp[t.name]=t.market; if(t.code&&!S.codes[n]) cp[n]=t.code; });
   if(Object.keys(mp).length||Object.keys(cp).length) await setDoc(doc(db,"journal","main","meta","market"),{map:mp,codes:cp},{merge:true}).catch(()=>{});
   // 보유 스냅샷 갱신(기간 끝이 기존보다 같거나 늦을 때)
-  if(!S.pos||!S.pos.asOf||end>=S.pos.asOf){ const other=((S.pos&&S.pos.list)||[]).filter(x=>x.broker!==broker); await setDoc(doc(db,"journal","main","meta","positions"),{asOf:end,source:"거래내역 PDF 이동평균",list:[...other,...R.endPos.map(x=>({broker,...x}))],updatedAt:serverTimestamp()}); }
+  { // v5.23 증권사별 기준점(snaps)에 저장. 예전 공용 기준점(positions)은 다른 증권사 몫만 snaps로 옮기고 비움
+    const upd={}; upd[broker+"_pdf"]={broker,asOf:end,src:"pdf",list:R.endPos.map(x=>({name:x.name,code:x.code||"",qty:x.qty,avg:x.avg}))};
+    if(S.pos&&S.pos.list&&S.pos.asOf){ const ob=broker==="kiwoom"?"mirae":"kiwoom"; const ol=S.pos.list.filter(x=>x.broker===ob); if(ol.length&&!(S.snaps||{})[ob+"_pdf"]) upd[ob+"_pdf"]={broker:ob,asOf:S.pos.asOf,src:"pdf",list:ol.map(x=>({name:x.name,code:x.code||"",qty:x.qty,avg:x.avg}))}; }
+    await setDoc(doc(db,"journal","main","meta","snaps"),{s:upd,updatedAt:serverTimestamp()},{merge:true});
+    if(S.pos&&S.pos.list&&S.pos.list.length) await setDoc(doc(db,"journal","main","meta","positions"),{asOf:"",list:[],source:"snaps로 이전",updatedAt:serverTimestamp()}); }
   if(document.getElementById("pSavePw").checked&&pw) await setDoc(doc(db,"journal","main","meta","settings"),{pdfPassword:pw},{merge:true});
   document.getElementById("pdfm").classList.remove("open"); toast(`${BRK[broker]} ${start}~${end} PDF 반영: ${Object.keys(R.days).length}일${delStale&&stale.length?` · ${stale.length}건 삭제`:""}`); }
 
