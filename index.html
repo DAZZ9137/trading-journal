@@ -311,6 +311,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 .simbar{position:sticky;bottom:8px;z-index:20;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0 auto 10px;padding:8px 14px;border-radius:12px;background:var(--card);border:1px solid var(--ac);box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:13px;width:max-content;max-width:100%}
 .stk.hold .ck{width:28px;text-align:center!important;padding-left:4px;padding-right:2px}.stk.hold .ck input{width:16px;height:16px;cursor:pointer;accent-color:var(--ac)}.stk.hold tr.on td{background:rgba(127,127,255,.07)}
 @media(max-width:1000px){.simg{grid-template-columns:repeat(3,1fr)}}@media(max-width:640px){.simg{grid-template-columns:repeat(2,1fr)}.simg b{font-size:14px}.simb .btn{padding:0 8px;font-size:12px}.simbar{gap:8px;font-size:12px;bottom:6px}.stk.hold .ck{width:20px;padding:0 1px}.stk.hold td.nm2{max-width:80px}.simt .nm2{max-width:110px;white-space:normal}.hqi{width:58px}.simt td,.simt th{padding:6px 4px;font-size:12px}}
+.bkm{display:flex;flex-direction:column;align-items:flex-end;gap:1px;margin-left:auto;font-size:11px;line-height:1.25}.bki{display:inline-flex;gap:4px;align-items:center}.bki i{font-style:normal;font-size:9.5px;padding:0 4px;border-radius:4px;line-height:15px}.bki em{font-style:normal;font-weight:600}@media(max-width:1000px){.bkm{display:none}}
 .stk .s2.up{color:var(--up)}.stk .s2.dn{color:var(--dn)}@media(hover:none){.pc-only{display:none}}.srt{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3px;color:inherit;font:inherit}.srt .ar{font-size:10px;opacity:.45}.srt.on{color:var(--tx);font-weight:700}.srt.on .ar{opacity:1;color:var(--ac)}
 @media(max-width:640px){.stk.hold .br{display:none}.stk.hold .hb{display:inline-block;margin-right:4px;font-size:10px;padding:1px 4px}.stk.hold .ph{display:block;font-size:11px;color:var(--mu);font-weight:400}.stk.hold .cd{display:block;margin:1px 0 0;font-size:10px;color:var(--mu);opacity:.75;font-weight:400}.stk.hold .bic{display:inline-flex}.stk.hold .ph2{display:inline}.stk.hold .ml{display:none}.stk.hold .ms{display:inline}.stk.hold .tg .mk{min-width:16px;text-align:center;padding:0 3px;font-weight:700}.stk.hold td,.stk.hold th{padding:8px 4px;font-size:13px}.stk.hold .nm2 b{font-size:13px}.stk.hold .hd2{display:none}.stk.hold .tg{display:flex;gap:3px;margin-bottom:2px}.stk.hold .tg .mk{margin:0}.stk.hold .hn{display:block;white-space:normal;word-break:keep-all;line-height:1.25}.stk.hold td.nm2{max-width:104px}.stk.hold .s2{font-size:10.5px}.hseg{width:100%}.hseg button{flex:1;padding:0 9px}}
 @media(max-width:420px){.stk.hold .mk{font-size:9.5px;padding:0 3px}.stk.hold td,.stk.hold th{padding:7px 2px;font-size:12px}.stk.hold td.nm2{max-width:74px!important}.stk.hold .nm2 .hn{font-size:12px}}.stk.hold td,.stk.hold th{text-align:right}.stk.hold .br,.stk.hold .nm2{text-align:left}
@@ -326,7 +327,7 @@ td .s2{display:block;font-size:11px;color:var(--mu);font-weight:400}
 .mzk .kpi .lr{gap:10px}
 .mzk .kpi .lr>div{min-width:0}
 .mzk .kpi .lr .v{font-size:clamp(18px,2vw,24px)}
-@media(min-width:1001px){.cal.m .cell,.cal.m .wkl{height:64px}}
+@media(min-width:1001px){.cal.m .cell,.cal.m .wkl{height:92px}}
 
 /* v5.9.6 phone compact */
 @media(max-width:640px){
@@ -724,7 +725,8 @@ function monthCalHtml(){
     const cells=[0,1,2,3,4].map(i=>{ const d=addDays(mon,i); if(d.slice(0,7)!==m) return `<div class="cell empty"></div>`;
       const x=tot[d]; if(x){ ws+=x.pnl; has=true; } const nt=Object.values(S.days).some(z=>z.date===d&&z.noTrade);
       const c=["cell",x?"has":"",x&&x.prov?"prov":"",x&&x.chk?"chk":"",d===t?"sel":""].join(" ");
-      return `<button class="${c}" data-act="pickDay" data-v="${d}"><span class="mu sm">${Number(d.slice(8))}${d===t?" 오늘":""}${hasNote(d)?'<span class="dot" title="일기"></span>':""}</span><b class="${x?cls(x.pnl):"mu"}">${x?`<span class="fl">${fmt(x.pnl)}</span><span class="sh">${fmtK(x.pnl)}</span>`:(nt?"거래 없음":"")}</b></button>`; }).join("");
+      const bk=x?["kiwoom","mirae"].map(b=>{ const z=S.days[d+"_"+b]; if(!z||z.noTrade) return ""; const v=(z.trades||[]).reduce((a,t)=>a+Number(t.pnl||0),0); return `<span class="bki"><i class="tag ${b}">${b==="kiwoom"?"키":"미"}</i><em class="${cls(v)}">${fmt(v)}</em></span>`; }).join(""):"";
+      return `<button class="${c}" data-act="pickDay" data-v="${d}"><span class="mu sm">${Number(d.slice(8))}${d===t?" 오늘":""}${hasNote(d)?'<span class="dot" title="일기"></span>':""}</span>${bk?`<span class="bkm">${bk}</span>`:""}<b class="${x?cls(x.pnl):"mu"}">${x?`<span class="fl">${fmt(x.pnl)}</span><span class="sh">${fmtK(x.pnl)}</span>`:(nt?"거래 없음":"")}</b></button>`; }).join("");
     rows.push(`<button class="wkl" data-act="pickWeek" data-v="${mon}" title="${weekLabel(mon)} 보기"><b>${w.m===m?w.n+"주":Number(w.m.slice(5))+"/"+w.n+"주"}</b><span class="${has?cls(ws):""}">${has?fmtK(ws):""}</span></button>`+cells);
     mon=addDays(mon,7); }
   return `<section class="card"><div class="row sb" style="margin-bottom:10px"><h2>${Number(m.slice(5))}월 달력</h2><div class="mu sm">주차를 누르면 주 단위, 날짜를 누르면 일 단위로 이동</div></div>
