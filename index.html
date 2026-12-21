@@ -1296,7 +1296,7 @@ async function readPdf(){ const out=document.getElementById("pOut"); const f=doc
       if(broker==="mirae"){ const last=new Map(); trades.filter(t=>t.side==="buy"||t.side==="sell").forEach(t=>last.set(nmzP(t.name),{name:t.name,qty:t.bal})); ref=[...last.values()].filter(x=>x.qty>0); }
       else ref=hold.map(h=>({...h,name:nmzP(h.name)}));
       if(ref.length){ const bad=[], add=[]; ref.forEach(h=>{ const e=ep.get(nmzP(h.name)); if(!e){ if(broker==="kiwoom"){ add.push(h); R.endPos.push({name:nmzP(h.name),code:S.codes[nmz(h.name)]||"",qty:h.qty,avg:Math.round(h.val/h.qty),est:true}); } else bad.push(h.name+" PDF "+h.qty+"주 · 앱 0주"); } else if(Math.abs(e.qty-h.qty)>0.5) bad.push(h.name+" PDF "+h.qty+"주 · 앱 "+e.qty+"주"); });
-        const extra=R.endPos.filter(e=>!e.est&&!ref.some(h=>nmzP(h.name)===nmzP(e.name))).map(e=>e.name+" 앱 "+e.qty+"주 · PDF 0주");
+        const traded=new Set(trades.filter(t=>t.side==="buy"||t.side==="sell").map(t=>nmzP(t.name))); const extra=R.endPos.filter(e=>!e.est&&(broker==="kiwoom"||traded.has(nmzP(e.name)))&&!ref.some(h=>nmzP(h.name)===nmzP(e.name))).map(e=>e.name+" 앱 "+e.qty+"주 · PDF 0주");
         chk={n:ref.length,ok:ref.length-bad.length-add.length,bad:bad.concat(extra),add}; } }
     const ex=Object.values(S.days).filter(z=>z.broker===broker&&z.date>=start&&z.date<=end);
     const stAll=ex.filter(z=>!z.noTrade&&!R.days[z.date]).concat(Object.values(S.days).filter(z=>z.broker===broker&&z.date>end&&z.date<=sEnd&&/^pdf/.test(z.source||"")&&!R.days[z.date]));
