@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:   # 수집기나 이 파일을 고쳐 올리면 바로 한 번 실행(첫 실행·수정 확인용)
     branches: [main]
-    paths: ['tools/collect_prices.mjs', '.github/workflows/prices.yml']
+    paths: ['tools/collect_prices.mjs', 'tools/collect_history.mjs', '.github/workflows/prices.yml']
 permissions: { contents: write }
 concurrency: { group: prices, cancel-in-progress: false }
 jobs:
@@ -20,3 +20,9 @@ jobs:
           git config user.name "prices-bot"; git config user.email "prices-bot@users.noreply.github.com"
           git add prices.json
           git diff --cached --quiet || { git commit -qm "chore: 전일 종가 갱신"; git pull --rebase -q; git push; }
+      # 최근 25거래일 종가(차트 모아보기용). 실패해도 위의 종가 갱신에는 영향 없음
+      - run: node tools/collect_history.mjs history.json
+        continue-on-error: true
+      - run: |
+          git add history.json 2>/dev/null || exit 0
+          git diff --cached --quiet || { git commit -qm "chore: 최근 일별 종가 갱신"; git pull --rebase -q; git push; }
