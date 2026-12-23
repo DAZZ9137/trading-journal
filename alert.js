@@ -99,7 +99,7 @@ function createAlert(env, cfg) {
     const m = {}; if (!codes.length) return m;
     try { env.fetchAll(codes.map((c) => ({ url: 'https://m.stock.naver.com/api/stock/' + c + '/basic', headers: UA }))).forEach((r, i) => {
       const j = r.code === 200 ? json(r) : null, v = j && Number(j.fluctuationsRatio); if (!j || !j.closePrice || j.fluctuationsRatio == null || isNaN(v)) return;
-      m[codes[i]] = ' ' + esc(j.closePrice) + '원 ' + (v > 0 ? '🔴 +' : v < 0 ? '🔵 -' : '⚪ ') + Math.abs(v).toFixed(2) + '%' + (j.marketStatus === 'CLOSE' ? ' (종가)' : '');
+      m[codes[i]] = ' ' + esc(j.closePrice) + '원 ' + (v > 0 ? '🔺+' : v < 0 ? '🔽-' : '') + Math.abs(v).toFixed(2) + '%' + (j.marketStatus === 'CLOSE' ? ' (종가)' : '');
     }); } catch (e) { /* 시세가 없어도 알림은 보낸다 */ }
     return m;
   }
