@@ -1138,7 +1138,7 @@ function openModal(id){
   document.getElementById("fDate").value=editing?editing.date:S.date;
   document.getElementById("fBroker").value=editing?editing.broker:"kiwoom"; MD={cur:dkey(document.getElementById("fDate").value,document.getElementById("fBroker").value),drafts:{},imgs:[]};
   document.getElementById("fScreenTotal").value=""; document.getElementById("fAiState").textContent=(S.settings&&S.settings.anthropicKey)?"":"설정에서 Claude API 키를 넣으면 자동으로 읽습니다";
-  document.getElementById("fPreview").innerHTML=""; document.getElementById("fImg").value=""; MD.pasted=[]; MD.periods=[];
+  document.getElementById("fPreview").innerHTML=""; document.getElementById("fImg").value=""; MD.pasted=[]; MD.periods=[]; MD.warns=[];
   const tb=document.querySelector("#fTable tbody"); tb.innerHTML=(editing&&editing.trades&&editing.trades.length?editing.trades:[{}]).map(rowHtml).join("");
   MD.drafts[MD.cur]={rows:readRows(),total:"",touched:!!editing}; check(); brokerBadge();
 }
@@ -1368,11 +1368,14 @@ async function imgToB64(file){ const url=URL.createObjectURL(file); const img=ne
 const AI_PROMPT=`이 이미지는 한국 증권사 앱/HTS의 당일 실현손익 또는 매매일지 화면 캡처다. 화면이 좌우(또는 상하)로 분할되어 두 증권사 화면이 함께 있을 수 있다.
 - PC HTS 화면도 있다: 키움 영웅문 [0353] 당일매매일지·실시간계좌관리 '당일매매' 탭(종목명 | 금일매수 평균가·수량·매입금액 | 금일매도 평균가·수량·매도금액 | 수수료+제세금 | 손익금액 | 수익률, 기준일=매매일)은 kiwoom. 미래에셋 카이로스 [0612] 당일매매일지(종목명 | 잔고수량 | 잔고평균단가 | 금일매수 수량·평균단가·매수금액 | 금일매도 수량·평균단가·매도금액 | 매매비용 | 손익금액 | 수익률, 기준일=매매일)는 mirae. 창 제목의 화면번호([0353]=키움, [0612]=미래에셋)로 증권사를 판단한다. 이런 화면은 한 종목에 매수와 매도가 함께 있으면 buyQty·buy·sellQty·sell을 모두 적고, 손익금액은 pnl, 수수료+제세금(매매비용)은 fee, screenTotal은 상단 합계의 손익금액(총 손익금액). 잔고수량·잔고평균단가는 적지 마라.
 - 키움 영웅문 [1691] 자동일지 '매매수익현황'(조회기간 ~ , 일별: 거래일 | 종목명 | 매수 평균가·수량·매입금액 | 매도 평균가·수량·매도금액 | 수수료+제세금 | 손익금액 | 수익률)은 kiwoom. 여러 날짜가 한 표에 있으므로 거래일별로 section을 나누고(같은 날 여러 종목은 한 section), 거래일 '26/11/02'는 2026-11-02. 화면에 조회기간이 있으면 최상위에 "period":{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}를 적어라.
+- 키움 영웅문 [0329] 실현손익(일별·월별 실현손익: 매매일 | 매수금액 | 매도금액 | 실현손익 | 수익률 | 수수료 | 세금)은 종목명이 없는 합계 화면이다. section으로 만들지 말고 완전히 무시하라. 그 화면의 조회기간·합계·날짜도 쓰지 마라. 다른 창(예: [0353])과 함께 있으면 그 창만 읽어라.
+- 창 제목에 화면번호가 보이면 section의 "screen"에 4자리로 적어라(예: "0353"). 같은 증권사 창이 위아래나 좌우로 여러 개 있을 수 있다. 화면번호로 증권사가 정해지면 위치로 바꾸지 마라. period는 [1691] 화면일 때만 적고 나머지는 null.
+- 금액 칸이 좁아 앞자리가 잘려 보일 수 있다(예: ',344,200'). 보이는 평균가를 buyAvg·sellAvg에 함께 적고, 금액은 평균가×수량과 맞게 앞자리를 채워 적어라.
 - 종목명이 칸이 좁아 잘려 보이면(예: 'KBI동양') 보이는 글자 그대로 적어라. 추측해서 늘리지 마라.
 - 각 화면 영역마다 별도 section으로 읽어라. 화면 안의 로고·메뉴명·화면 제목(예: 키움 '실현손익', 영웅문 / 미래에셋 '국내주식 매매일지', M-STOCK)으로 증권사를 판단한다.
 - 증권사를 판단할 단서가 없으면 위치로 정한다: 왼쪽(또는 위)=kiwoom, 오른쪽(또는 아래)=mirae. 한 화면만 있으면 단서로 판단하고 없으면 unknown.
 - 화면에 보이는 값만 읽고, 아래 JSON 하나만 출력하라. 설명·코드블록 표시 금지.
-{"period":{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"} 또는 null,"sections":[{"position":"left|right|top|bottom|full","broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"sellQty":숫자|null,"sell":매도금액|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null,"market":"KOSPI|KOSDAQ|ETF|null"}]}]}
+{"period":{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"} 또는 null,"sections":[{"position":"left|right|top|bottom|full","screen":"4자리 화면번호 또는 null","broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"buyAvg":매수 평균가|null,"sellQty":숫자|null,"sell":매도금액|null,"sellAvg":매도 평균가|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null,"market":"KOSPI|KOSDAQ|ETF|null"}]}]}
 규칙: 같은 영역·같은 날짜에 같은 종목이 여러 줄(분할 매수·매도, 주문·체결 내역)로 나오면 한 종목으로 합쳐 수량과 금액(체결수량×체결가 또는 주문가)은 합계로, 손익·비용도 합계로 적어라. 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계. 한 영역(또는 한 장)에 여러 날짜의 매매가 섞여 있으면 날짜별로 section을 나누고 각 section의 date를 그 매매일로 적어라(증권사가 같아도 날짜가 다르면 별도 section). market은 화면에 없더라도 그 종목의 상장시장(코스피=KOSPI, 코스닥=KOSDAQ, ETF/ETN=ETF)을 확실히 알면 적고 모르면 null.`;
 /* v5.20: 잘린 종목명(예: KBI동양) → 아는 종목명 중 그 글자로 시작하는 것이 하나면 그 이름으로 */
 function fullName(n){ n=String(n||"").trim(); if(!n) return n; const k=nmz(n);
@@ -1381,24 +1384,33 @@ function fullName(n){ n=String(n||"").trim(); if(!n) return n; const k=nmz(n);
   const hit=[...mine].filter(x=>x&&x.length>k.length&&x.startsWith(k)); if(hit.length===1) return hit[0];
   if(S.ref&&k.length>=2){ const h2=Object.keys(S.ref.n2c).filter(x=>x.length>k.length&&x.startsWith(k)); const u=[...new Set(h2.map(x=>S.ref.n2c[x]))]; if(u.length===1) return h2.sort((a,b)=>a.length-b.length)[0]; }
   return n; }
+/* v5.33 칸이 좁아 앞자리가 잘린 금액(예: ,344,200) → 평균가×수량에 맞게 앞자리 복원 */
+function fixCut(amt,avg,qty){ const a=Number(amt||0), e=Number(avg||0)*Number(qty||0); if(!(e>0)) return amt; if(!(a>0)) return amt; const near=v=>Math.abs(v-e)<=Math.max(e*0.005,Number(qty)); if(near(a)||a>e) return amt;
+  for(let u=1000;u<=1e9;u*=10){ if(u<=a) continue; const v=a+Math.round((e-a)/u)*u; if(near(v)) return v; } return amt; }
+/* v5.33 종목이 없는 합계 화면(영웅문 0329 등)은 '거래 없음'이 아니므로 제외 */
+const scrOf=x=>(String(x.screen||"").match(/\d{4}/)||[""])[0];
+const isSumScr=x=>scrOf(x)==="0329"||(!(x.trades||[]).length&&Number(x.screenTotal||0)!==0);
 async function aiOne(f,key){
   const data=await imgToB64(f); let small=null; try{ small=await capImg(f); }catch(e){}
   const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:(S.settings.model||"claude-sonnet-5-5"),max_tokens:4000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:AI_PROMPT}]}]})});
   const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
   const txt=(j.content||[]).map(c=>c.text||"").join(""); const m=txt.match(/\{[\s\S]*\}/); if(!m) throw new Error("결과를 해석하지 못했습니다");
   const o=JSON.parse(m[0]); let secs=o.sections||[{broker:o.broker,date:o.date,screenTotal:o.screenTotal,trades:o.trades}];
-  secs.forEach(x=>(x.trades||[]).forEach(t=>{ t.name=fullName(t.name); }));
+  secs=secs.filter(x=>!isSumScr(x)); if(!secs.length) throw new Error("종목별 내역이 없는 합계 화면입니다. 키움은 [0353] 당일매매일지가 보이게 캡처해 주세요");
+  secs.forEach(x=>(x.trades||[]).forEach(t=>{ t.name=fullName(t.name); t.buy=fixCut(t.buy,t.buyAvg,t.buyQty); t.sell=fixCut(t.sell,t.sellAvg,t.sellQty); delete t.buyAvg; delete t.sellAvg; }));
   const fallback=document.getElementById("fDate").value;
-  const used=new Set(); secs=secs.map((x,i)=>{ let b=x.broker; if(b!=="kiwoom"&&b!=="mirae"){ b=(x.position==="right"||x.position==="bottom")?"mirae":(x.position==="left"||x.position==="top")?"kiwoom":(secs.length===1?kb(MD.cur):(i===0?"kiwoom":"mirae")); }
-    const date=(x.date&&/^\d{4}-\d{2}-\d{2}$/.test(x.date))?x.date:fallback; let k=dkey(date,b); if(used.has(k)){ const ob=b==="kiwoom"?"mirae":"kiwoom"; if(!used.has(dkey(date,ob))&&secs.filter(y=>y.date===x.date).length>1){ b=ob; k=dkey(date,b); } } used.add(k); return {...x,broker:b,date}; });
+  const used=new Set(); secs=secs.map((x,i)=>{ let b=x.broker; const sc=scrOf(x), fixed=sc==="0353"||sc==="1691"||sc==="0612"; if(fixed) b=sc==="0612"?"mirae":"kiwoom"; const sure=fixed||((b==="kiwoom"||b==="mirae")&&x.position!=="left"&&x.position!=="right"); if(b!=="kiwoom"&&b!=="mirae"){ b=(x.position==="right"||x.position==="bottom")?"mirae":(x.position==="left"||x.position==="top")?"kiwoom":(secs.length===1?kb(MD.cur):(i===0?"kiwoom":"mirae")); }
+    const date=(x.date&&/^\d{4}-\d{2}-\d{2}$/.test(x.date))?x.date:fallback; let k=dkey(date,b); if(used.has(k)&&!sure){ /* 화면번호 등으로 증권사가 확실하면 다른 증권사로 넘기지 않고 합침(v5.33) */ const ob=b==="kiwoom"?"mirae":"kiwoom"; if(!used.has(dkey(date,ob))&&secs.filter(y=>y.date===x.date).length>1){ b=ob; k=dkey(date,b); } } used.add(k); return {...x,broker:b,date}; });
   { const mp={}, cp={}; secs.forEach(x=>(x.trades||[]).forEach(t=>{ const n=t.name&&nmz(t.name); if(!n) return; if(/^(KOSPI|KOSDAQ|ETF)$/.test(t.market||"")&&!S.mkt[n]&&!S.mkt[t.name]){ mp[t.name]=t.market; S.mkt[t.name]=t.market; } if(/^\d{6}$/.test(t.code||"")&&!S.codes[n]){ cp[n]=t.code; S.codes[n]=t.code; } }));
     if(Object.keys(mp).length||Object.keys(cp).length) setDoc(doc(db,"journal","main","meta","market"),{map:mp,codes:cp},{merge:true}).catch(()=>{}); }
   for(const x of secs){ const k=dkey(x.date,x.broker), prev=S.days[x.date+"_"+x.broker];
     let rows=(x.trades||[]).map(t=>{ const p=prev&&prev.trades&&prev.trades.find(y=>nmz(y.name)===nmz(t.name)); return estimate({...t,code:t.code||S.codes[nmz(t.name||"")]||"",memo:p&&p.memo?p.memo:"",_raw:p?p.name:t.name},x.broker); }); rows=mergeRows(rows);
-    const old=MD.drafts[k]; if(old&&old.touched&&old.rows.length&&rows.length){ // 같은 날·증권사가 여러 캡처에 나오면 종목 단위로 합침(같은 종목은 새 값으로)
-      const map=new Map(old.rows.map(r=>[nmz(r.name),r])); rows.forEach(r=>map.set(nmz(r.name),r)); MD.drafts[k]={rows:[...map.values()],total:"",empty:false,touched:true}; }
+    const old=MD.drafts[k];
+    if(!rows.length&&((old&&old.touched&&old.rows.length)||(prev&&(prev.trades||[]).length))){ warnAdd(`${x.date.slice(5)} ${BRK[x.broker]}: 캡처에 종목이 없어 기존 내역을 그대로 둡니다`); continue; } // v5.33 빈 화면이 기존 내역을 지우지 않게
+    if(old&&old.touched&&old.rows.length&&rows.length){ // 같은 날·증권사가 여러 캡처에 나오면 종목 단위로 합침(같은 종목은 새 값으로)
+      const map=new Map(old.rows.map(r=>[nmz(r.name),r])); rows.forEach(r=>map.set(nmz(r.name),r)); const all=rows.length===map.size; MD.drafts[k]={rows:[...map.values()],total:all&&x.screenTotal!=null?String(x.screenTotal):"",empty:false,touched:true}; }
     else MD.drafts[k]={rows,total:x.screenTotal!=null?String(x.screenTotal):"",empty:!rows.length,touched:true}; }
-  if(o.period&&/^\d{4}-\d{2}-\d{2}$/.test(o.period.from||"")&&/^\d{4}-\d{2}-\d{2}$/.test(o.period.to||"")){ const bs=[...new Set(secs.map(x=>x.broker))]; if(bs.length===1){ MD.periods=MD.periods||[]; MD.periods.push({broker:bs[0],from:o.period.from,to:o.period.to}); } }
+  if(o.period&&secs.some(x=>scrOf(x)==="1691")&&/^\d{4}-\d{2}-\d{2}$/.test(o.period.from||"")&&/^\d{4}-\d{2}-\d{2}$/.test(o.period.to||"")){ const bs=[...new Set(secs.map(x=>x.broker))]; if(bs.length===1){ MD.periods=MD.periods||[]; MD.periods.push({broker:bs[0],from:o.period.from,to:o.period.to}); } }
   if(small) MD.imgs.push({img:small,dates:new Set(secs.map(x=>x.date))});
   return secs;
 }
@@ -1408,11 +1420,11 @@ async function aiRead(list){
   const key=S.settings&&S.settings.anthropicKey; if(!key){ st.textContent="설정(톱니바퀴)에서 Claude API 키를 먼저 넣어 주세요"; return; }
   tableToDraft(); const all=[]; const fails=[];
   for(let i=0;i<files.length;i++){ st.textContent=`Claude가 읽는 중… (${i+1}/${files.length})`;
-    try{ all.push(...await aiOne(files[i],key)); }catch(e){ fails.push(`${files[i].name}: ${e.message||e}`); } }
+    try{ all.push(...await aiOne(files[i],key)); }catch(e){ fails.push(`${files[i].name}: ${e.message||e}`); if(PQbusy) warnAdd(`읽기 실패: ${e.message||e}`); } }
   if(all.length){ const first=all.find(x=>(x.trades||[]).length)||all[0]; loadDraft(dkey(first.date,first.broker)); }
   const byDate={}; all.forEach(x=>{ (byDate[x.date]=byDate[x.date]||[]).push(BRK[x.broker]+" "+((x.trades||[]).length?(x.trades.length+"종목"):"거래 없음")); });
   const days=Object.keys(byDate).sort();
-  st.innerHTML=periodHtml()+(days.length?`<span class="okc">${days.map(d=>`${Number(d.slice(5,7))}/${Number(d.slice(8))}: ${byDate[d].join(", ")}`).join(" · ")} 읽음</span> · 위 버튼으로 날짜·증권사를 바꿔가며 확인 후 저장하면 모두 저장됩니다`:"")+(fails.length?`<div class="warn">읽기 실패: ${esc(fails.join(" / "))}</div>`:"");
+  st.innerHTML=periodHtml()+(days.length?`<span class="okc">${days.map(d=>`${Number(d.slice(5,7))}/${Number(d.slice(8))}: ${byDate[d].join(", ")}`).join(" · ")} 읽음</span> · 위 버튼으로 날짜·증권사를 바꿔가며 확인 후 저장하면 모두 저장됩니다`:"")+(fails.length?`<div class="warn">읽기 실패: ${esc(fails.join(" / "))}</div>`:"")+warnHtml();
 }
 
 /* ---------- v5.21 잔고 캡처로 보유 맞추기 ---------- */
@@ -1470,8 +1482,11 @@ const PQ=[]; let PQbusy=false, PQdone=[];
 async function runPQ(){ if(PQbusy) return; PQbusy=true; try{ while(PQ.length){ const f=PQ.shift(); await aiRead([f]); collectRead(); } } finally{ PQbusy=false; } }
 function periodStale(){ const ks=new Set(Object.keys(MD.drafts).filter(k=>MD.drafts[k].touched)); const out=[]; (MD.periods||[]).forEach(p=>{ Object.values(S.days).forEach(z=>{ if(z.broker===p.broker&&z.date>=p.from&&z.date<=p.to&&!ks.has(dkey(z.date,z.broker))&&!out.includes(z)) out.push(z); }); }); return out; }
 function periodHtml(){ const ps=MD.periods||[]; if(!ps.length) return ""; const st=periodStale(); return `<div class="sm" style="margin-top:6px">${ps.map(p=>`${BRK[p.broker]} ${p.from.slice(5)}~${p.to.slice(5)} 기간 일지`).join(", ")}${st.length?` · <label><input type="checkbox" id="fDelPeriod" checked> 이 기간에 있는데 캡처에 없는 기존 기록 ${st.length}건 삭제 (${st.map(z=>z.date.slice(5)).join(", ")})</label>`:" · 이 기간 기록이 캡처와 같은 날짜로 맞춰집니다"}</div>`; }
+function warnAdd(t){ MD.warns=MD.warns||[]; if(!MD.warns.includes(t)) MD.warns.push(t); }
+function warnHtml(){ return (MD.warns||[]).map(t=>`<div class="warn sm" style="margin-top:4px">${esc(t)}</div>`).join(""); }
 function collectRead(){ const ks=Object.keys(MD.drafts).filter(k=>MD.drafts[k].touched).sort(); const st=document.getElementById("fAiState");
-  st.innerHTML=`<span class="okc">읽은 내역 ${ks.length}건: ${ks.map(k=>`${Number(kd(k).slice(5,7))}/${Number(kd(k).slice(8))} ${BRK[kb(k)]} ${MD.drafts[k].rows.length?MD.drafts[k].rows.length+"종목":"거래 없음"}`).join(" · ")}</span> · <b>저장</b>을 누르면 모두 저장됩니다${PQ.length?` (남은 캡처 ${PQ.length}장 읽는 중…)`:""}`+periodHtml(); }
+  if(!ks.length){ st.innerHTML=warnHtml()+periodHtml(); return; }
+  st.innerHTML=`<span class="okc">읽은 내역 ${ks.length}건: ${ks.map(k=>`${Number(kd(k).slice(5,7))}/${Number(kd(k).slice(8))} ${BRK[kb(k)]} ${MD.drafts[k].rows.length?MD.drafts[k].rows.length+"종목":"거래 없음"}`).join(" · ")}</span> · <b>저장</b>을 누르면 모두 저장됩니다${PQ.length?` (남은 캡처 ${PQ.length}장 읽는 중…)`:""}`+warnHtml()+periodHtml(); }
 document.addEventListener("paste",e=>{ const t=e.target; if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")&&!(e.clipboardData&&[...e.clipboardData.items].some(i=>i.type.startsWith("image/")))) return;
   const imgs=[...(e.clipboardData?e.clipboardData.items:[])].filter(i=>i.kind==="file"&&i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);
   if(imgs.length){ e.preventDefault(); if(document.getElementById("holdm").classList.contains("open")) addHoldPasted(imgs); else addPasted(imgs); } });
