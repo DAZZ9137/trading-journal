@@ -94,6 +94,16 @@ function createAlert(env, cfg) {
     return { fresh, commit: () => { if (add.length || !seen) set(seenKey, ((seen || '') + add.join('')).slice(-7 * 1200)); } };   // 속성 한 칸 9KB 제한
   }
   const byStock = (L) => { const m = {}; L.forEach((x) => (m[x.h.c] = m[x.h.c] || []).push(x)); return Object.values(m); };
+  // 종목명 옆 현재가·등락률. 알림을 보낼 종목만 조회하고, 못 받으면 이름만 보낸다
+  function prices(codes) {
+    const m = {}; if (!codes.length) return m;
+    try { env.fetchAll(codes.map((c) => ({ url: 'https://m.stock.naver.com/api/stock/' + c + '/basic', headers: UA }))).forEach((r, i) => {
+      const j = r.code === 200 ? json(r) : null, v = j && Number(j.fluctuationsRatio); if (!j || !j.closePrice || j.fluctuationsRatio == null || isNaN(v)) return;
+      m[codes[i]] = ' ' + esc(j.closePrice) + '원 ' + (v > 0 ? '🔴 +' : v < 0 ? '🔵 -' : '⚪ ') + Math.abs(v).toFixed(2) + '%' + (j.marketStatus === 'CLOSE' ? ' (종가)' : '');
+    }); } catch (e) { /* 시세가 없어도 알림은 보낸다 */ }
+    return m;
+  }
+  const name = (h, P) => '<b>' + esc(h.n) + '</b>' + (P[h.c] || '');
   const hm = (at) => at.slice(4, 6) + '/' + at.slice(6, 8) + (at.slice(8, 12) === '0000' ? '' : ' ' + at.slice(8, 10) + ':' + at.slice(10, 12));
 
   function check() {
@@ -115,12 +125,13 @@ function createAlert(env, cfg) {
     // 공시에 시각 없이 날짜만 오면 그날 0시로 읽히므로 날짜 단위로 비교
     const n = collect('noti', hold, since.slice(0, 8) + '0000');
     if (get('seen_noti', null) === null) n.commit();   // 첫 실행은 지금까지 나온 것을 '본 것'으로만 표시
-    else if (n.fresh.length) { sendLong(c, '📢 <b>새 공시 ' + n.fresh.length + '건</b>', byStock(n.fresh).map((L) => '<b>' + esc(L[0].h.n) + '</b>\n' + L.map((x) => '· <a href="' + esc(x.url) + '">' + esc(x.title) + '</a> ' + hm(x.at)).join('\n'))); n.commit(); }
+    else if (n.fresh.length) { const G = byStock(n.fresh), P = prices(G.map((L) => L[0].h.c)); sendLong(c, '📢 <b>새 공시 ' + n.fresh.length + '건</b>', G.map((L) => name(L[0].h, P) + '\n' + L.map((x) => '· <a href="' + esc(x.url) + '">' + esc(x.title) + '</a> ' + hm(x.at)).join('\n'))); n.commit(); }
     else n.commit();
     if (now - get('newsAt', 0) >= (NEWS_EVERY - 2) * 60e3) {
       const first = get('seen_news', null) === null, w = collect('news', hold, since);
       const by = {}; w.fresh.forEach((x) => { const L = by[x.h.c] = by[x.h.c] || []; if (!L.some((y) => similar(y.title, x.title))) L.push(x); });
-      const blocks = Object.values(by).map((L) => { const more = L.length - NEWS_PER_STOCK; return '<b>' + esc(L[0].h.n) + '</b>\n' + L.slice(-NEWS_PER_STOCK).map((x) => '· <a href="' + esc(x.url) + '">' + esc(x.title) + '</a>' + (x.by ? ' <i>' + esc(x.by) + '</i>' : '')).join('\n') + (more > 0 ? '\n<a href="https://m.stock.naver.com/domestic/stock/' + L[0].h.c + '/news">그 밖에 ' + more + '건</a>' : ''); });
+      const P = first ? {} : prices(Object.keys(by));
+      const blocks = Object.values(by).map((L) => { const more = L.length - NEWS_PER_STOCK; return name(L[0].h, P) + '\n' + L.slice(-NEWS_PER_STOCK).map((x) => '· <a href="' + esc(x.url) + '">' + esc(x.title) + '</a>' + (x.by ? ' <i>' + esc(x.by) + '</i>' : '')).join('\n') + (more > 0 ? '\n<a href="https://m.stock.naver.com/domestic/stock/' + L[0].h.c + '/news">그 밖에 ' + more + '건</a>' : ''); });
       if (!first && blocks.length) sendLong(c, '📰 <b>보유 종목 뉴스</b>', blocks, true);
       w.commit(); set('newsAt', now);
     }
