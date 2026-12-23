@@ -420,6 +420,7 @@ html,body{overscroll-behavior-y:contain}
  .ql{margin-left:12px}.brand .logo{display:none}
  .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:26px;height:26px}
 }
+#sAlert a.btn{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -567,7 +568,7 @@ onAuthStateChanged(auth, async u=>{
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","snaps"), d=>{ S.snaps=d.exists()?(d.data().s||{}):{}; S._dv=(S._dv||0)+1; render(); }));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","positions"), d=>{ S.pos=d.exists()?d.data():null; S.posOk=true; S._dv=(S._dv||0)+1; render(); }));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","settings"), d=>{ S.settings=d.exists()?d.data():{}; }));
-  S.unsub.push(onSnapshot(doc(db,"journal","main","meta","alert"), d=>{ S.alert=d.exists()?d.data():{}; alertUi(); alertSync(); }));
+  S.unsub.push(onSnapshot(doc(db,"journal","main","meta","alert"), d=>{ S.alert=d.exists()?d.data():{}; alertUi(); alertSync(); if(location.hash==="#alert"){ history.replaceState(null,"",location.pathname); openSet(); document.getElementById("sAlert").scrollIntoView(); } }));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","market"), d=>{ S.mkt=d.exists()?(d.data().map||{}):{}; S.codes=d.exists()?(d.data().codes||{}):{}; render(); }));
 });
 function renderLogin(msg){
