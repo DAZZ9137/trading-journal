@@ -6,7 +6,7 @@ function createAlert(env, cfg) {
   const APP = 'https://dazz9137.github.io/trading-journal/';
   const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; trading-journal/1.0)' };
   const NEWS_EVERY = 30, NEWS_PER_STOCK = 2;          // 뉴스는 30분마다 묶어서, 종목당 최대 2건
-  const DAY_FROM = 6, DAY_TO = 23;                     // 06~23시만 확인. 밤사이 나온 것은 아침에 한 번에 보냄
+  const DAY_FROM = 6, DAY_TO = 24;                     // 00~06시에는 보내지 않음(사용자 요청). 밤사이 나온 것은 06시에 한 번에 보냄
   const kst = (ms) => new Date(ms + 9 * 3600e3).toISOString();
   const json = (r) => { try { return JSON.parse(r.text); } catch (e) { return null; } };
   const get = (k, d) => { const v = env.getProp(k); return v == null || v === '' ? d : JSON.parse(v); };
@@ -105,7 +105,7 @@ function createAlert(env, cfg) {
     if (!c.tgChat) {
       c.tgChat = findChat(c); if (!c.tgChat) return 'no-chat';
       writeConf(tok, { tgChat: c.tgChat });
-      send(c, '✅ 연결됐습니다.\n\n보유 종목의 <b>공시는 약 5분</b>, <b>뉴스는 약 30분</b> 간격으로 확인해 이 대화로만 보냅니다(06~23시).\n지금부터 새로 나오는 것만 알려 드립니다.');
+      send(c, '✅ 연결됐습니다.\n\n보유 종목의 <b>공시는 약 5분</b>, <b>뉴스는 약 30분</b> 간격으로 확인해 이 대화로만 보냅니다(00~06시 제외).\n지금부터 새로 나오는 것만 알려 드립니다.');
     }
     if (!get('begin', null)) set('begin', stamp(k.slice(0, 16)));
     const hold = (c.hold || []).filter((h) => h && /^[0-9][0-9A-Z]{5}$/.test(h.c || ''));
