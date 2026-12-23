@@ -60,15 +60,15 @@ tbody tr.on{background:#1E2230}
 .minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
 .mini{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;color:var(--tx)}
 /* v5.35 보유 종목 차트 모아보기 */
-#gridm .sheet{width:min(860px,100%)}
-.gbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#gridm{padding:12px}#gridm .sheet{width:100%;padding:12px 14px;gap:8px}
+.ghd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ghd .btn{margin-left:auto}
 #gridm .seg{align-self:auto!important}#gridm .seg button{flex:none;height:30px;min-width:52px;padding:0 10px;font-size:13px}
 .gcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px}
 .gc{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;text-align:left;color:var(--tx);min-width:0;display:block}
 .gc .gn{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc .gr{display:block;font-size:12px;font-weight:700}
-.gc svg,.gc .gx{display:block;width:100%;height:38px;margin-top:4px}.gc .gx{font-size:11px;line-height:38px;color:var(--mu)}
-@media(max-width:640px){#gridm{padding:12px 6px}#gridm .sheet{padding:12px 10px}.gcs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}
+.gc svg,.gc .gx{display:block;width:100%;height:var(--gh,38px);margin-top:4px}.gc .gx{font-size:11px;line-height:38px;color:var(--mu)}
+@media(max-width:640px){#gridm{padding:12px 6px}#gridm .sheet{padding:12px 10px}.ghd h2{order:-2;flex:1 0 calc(100% - 70px)}.ghd .btn{order:-1}#gridm .seg button{min-width:0;padding:0 9px}.gcs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}
 /* 보유 표 장평 줄이기: 표를 통째로 줄인 뒤(zoom) 칸만 세로로 되돌려 글자 폭만 좁아지게 한다. 칸 간격·매수일도 축소 */
 .stk.hold{zoom:.92}.stk.hold td,.stk.hold th{transform:scaleY(1.087)}
 @media(max-width:640px){.stk.hold td{padding-top:11px!important;padding-bottom:11px!important}}
@@ -744,30 +744,40 @@ function holdHtml(){
   return kp+simCard+simBar+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2><div class="row" style="gap:8px;flex-wrap:wrap">${seg}<select class="hsort" id="hSort" aria-label="정렬 순서">${HSORT.map(([k,l])=>`<option value="${k}" ${k===hs.k+","+hs.d?"selected":""}>${l}</option>`).join("")}</select><button class="btn sm" data-act="openGrid">차트 모아보기</button><button class="btn sm" data-act="openHoldm">잔고 캡처로 맞추기</button></div></div>${tbl}
     <div class="mu sm" style="margin-top:8px">보유 기준점(${[S.pos&&S.pos.asOf,...Object.values(S.snaps||{}).map(x=>x.asOf)].filter(Boolean).sort().pop()||"-"} PDF·잔고 캡처)에 이후 매매 기록을 더해 이동평균으로 계산 · 평균단가는 수수료 포함 원가 · 매수일은 마지막으로 0주가 된 뒤 처음 산 날 · 평가금액·수익률·수익액은 ${pxDate()?pxDate()+" 종가":"종가 미수집"} 기준, 세금·수수료 제외 · 정렬은 위 목록이나 표 제목(종목·매입금액·수익률·평가금액·수익액)을 눌러 바꾸며, 고른 순서는 이 기기에 저장</div></section>`;
 }
-/* ---------- v5.35 보유 정렬 · 차트 모아보기 ---------- */
+/* ---------- v5.35~5.36 보유 정렬 · 차트 모아보기 ---------- */
 const HSORT=[["cost,-1","매입금액 큰 순"],["cost,1","매입금액 작은 순"],["ev,-1","평가금액 큰 순"],["ev,1","평가금액 작은 순"],["rt,-1","수익률 높은 순"],["rt,1","수익률 낮은 순"],["pl,-1","수익액 큰 순"],["pl,1","수익액 작은 순"],["name,1","종목명 순"],["name,-1","종목명 역순"]];
 function hsLoad(){ let v=""; try{ v=localStorage.getItem("holdSort")||""; }catch(e){} if(!HSORT.some(x=>x[0]===v)) v="cost,-1"; const [k,d]=v.split(","); return {k,d:Number(d)}; }
 function hsSet(h){ S.hs=h; try{ localStorage.setItem("holdSort",h.k+","+h.d); }catch(e){} render(); }
 // 전 종목 일별 종가(history.json, tools/collect_history.mjs)는 커서 창을 열 때만 받는다
-function openGrid(){ document.getElementById("gridm").classList.add("open"); gridDraw(); if(S.hist||openGrid.busy) return; openGrid.busy=true; openGrid.err=false;
-  fetch("history.json",{cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{ S.hist=j; }).catch(()=>{ openGrid.err=true; }).finally(()=>{ openGrid.busy=false; gridDraw(); }); }
-// 기간 시작 = 마지막 거래일의 7일 전(또는 한 달 전) 당일이나 그 직전 거래일 종가
-function gridFrom(p){ const D=S.hist.d, last=D[D.length-1]; let c; if(p==="w") c=addDays(last,-7); else { const [y,m,d]=last.split("-").map(Number); c=dstr(new Date(Date.UTC(y,m-2,Math.min(d,new Date(Date.UTC(y,m-1,0)).getUTCDate())))); } let i=D.length-1; while(i>0&&D[i]>c) i--; return i; }
-function gridItems(p){ const i0=gridFrom(p), D=S.hist.d, seen=new Set();
-  return (window.__holdG||[]).filter(x=>{ const k=x.code||x.label; if(seen.has(k)) return false; seen.add(k); return true; }).map(x=>{ const a=S.hist.h[x.code]||[]; const pts=[]; for(let i=i0;i<D.length;i++) if(a[i]!=null) pts.push([i-i0,a[i],D[i]]); const n=pts.length; return {...x,pts,span:D.length-1-i0,r:n>1?(pts[n-1][1]/pts[0][1]-1)*100:null}; }); }
+const GPER=[["w","1주",0],["m","1개월",1],["m3","3개월",3],["m6","6개월",6],["y","1년",12]];
+const gridLong=()=>["m3","m6","y"].includes(S.gp);
+function gridLoad(key,url){ const L=gridLoad.st||(gridLoad.st={}); if(S[key]||L[key]==="busy") return; L[key]="busy";
+  fetch(url,{cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{ S[key]=j; L[key]=""; }).catch(()=>{ L[key]="err"; }).finally(gridDraw); }
+function gridShow(){ gridLoad("hist","history.json"); if(gridLong()) gridLoad("histL","history-long.json"); gridDraw(); }
+function openGrid(){ document.getElementById("gridm").classList.add("open"); gridShow(); }
+// 3개월 이상은 앞선 기간(주 2개)에 최근 25거래일(매일)을 이어 붙인다
+function gridDays(){ const D=S.hist.d; return gridLong()?[...S.histL.d.filter(d=>d<D[0]),...D]:D; }
+// 기간 시작 = 마지막 거래일의 7일 전(또는 n달 전) 당일이나 그 직전 종가
+function gridFrom(D){ const last=D[D.length-1], n=GPER.find(x=>x[0]===(S.gp||"m"))[2]; let c; if(!n) c=addDays(last,-7); else { const [y,m,d]=last.split("-").map(Number); c=dstr(new Date(Date.UTC(y,m-1-n,Math.min(d,new Date(Date.UTC(y,m-n,0)).getUTCDate())))); } let i=D.length-1; while(i>0&&D[i]>c) i--; return i; }
+function gridItems(D,i0){ const seen=new Set(), nl=D.length-S.hist.d.length, t0=parseD(D[i0]).getTime();
+  return (window.__holdG||[]).filter(x=>{ const k=x.code||x.label; if(seen.has(k)) return false; seen.add(k); return true; }).map(x=>{ const a=S.hist.h[x.code]||[], b=nl?(S.histL.h[x.code]||[]):[]; const pts=[]; for(let i=i0;i<D.length;i++){ const v=i<nl?b[i]:a[i-nl]; if(v!=null) pts.push([(parseD(D[i]).getTime()-t0)/864e5,v,D[i]]); } const n=pts.length; return {...x,pts,span:(parseD(D[D.length-1]).getTime()-t0)/864e5,r:n>1?(pts[n-1][1]/pts[0][1]-1)*100:null}; }); }
+// 넓은 화면(641px 이상): 창 크기에 맞춰 모든 종목이 스크롤 없이 들어가는 열 수를 고른다. 너무 작아지면 스크롤
+function gridFit(n){ const g=document.querySelector("#gridBody .gcs"); if(!g||innerWidth<641||!n) return; const sh=document.getElementById("gridBody"), G=8, W=g.clientWidth, H=innerHeight-24-(sh.offsetHeight-g.offsetHeight);
+  let best=null; for(let c=3;c<=Math.floor((W+G)/108);c++){ const rows=Math.ceil(n/c), w=(W-G*(c-1))/c, h=Math.min(190,(H-G*(rows-1))/rows); if(h<72) continue; const sc=Math.min(w/1.7,h); if(!best||sc>best.sc+.5) best={sc,c,h}; }
+  if(!best) best={c:Math.floor((W+G)/108),h:86}; g.style.gridTemplateColumns=`repeat(${best.c},minmax(0,1fr))`; g.style.setProperty("--gh",Math.floor(best.h-54)+"px"); }
 function gridSvg(x){ const v=x.pts.map(q=>q[1]); let lo=Math.min(...v), hi=Math.max(...v); { const m=v[0]*.04-(hi-lo); if(m>0){ lo-=m/2; hi+=m/2; } } // 세로 범위는 최소 4%: 거의 안 움직인 종목이 크게 출렁여 보이지 않게
   const X=i=>(2+i/x.span*96).toFixed(1), Y=q=>(4+(hi-q)/(hi-lo)*30).toFixed(1), c=x.r>0?"var(--up)":x.r<0?"var(--dn)":"var(--mu)", b=Y(v[0]);
   const ln=x.pts.map(q=>X(q[0])+","+Y(q[1])).join(" ");
   return `<svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true"><polygon points="${X(x.pts[0][0])},${b} ${ln} ${X(x.pts[x.pts.length-1][0])},${b}" fill="${c}" opacity=".14"/><line x1="2" x2="98" y1="${b}" y2="${b}" stroke="var(--line2)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><polyline points="${ln}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; }
-function gridDraw(){ const p=S.gp||"m", o=S.go||"list", md=d=>d.slice(5).replace("-","."); let sub="", body;
-  if(!S.hist) body=`<div class="empty-box">${openGrid.err?"그래프 자료를 받지 못했습니다. 닫았다가 다시 열어 주세요.":"그래프를 불러오는 중…"}</div>`;
-  else { const L=gridItems(p), D=S.hist.d; if(o==="rate") L.sort((a,b)=>a.r==null?(b.r==null?0:1):b.r==null?-1:b.r-a.r);
+function gridDraw(){ if(!document.getElementById("gridm").classList.contains("open")) return; const p=S.gp||"m", o=S.go||"list", lg=p==="m6"||p==="y", md=d=>d.slice(lg?2:5).replace(/-/g,"."), st=gridLoad.st||{}, ready=S.hist&&(!gridLong()||S.histL); let N=0; let sub="", body;
+  if(!ready) body=`<div class="empty-box">${st.hist==="err"||st.histL==="err"?"그래프 자료를 받지 못했습니다. 닫았다가 다시 열어 주세요.":"그래프를 불러오는 중…"}</div>`;
+  else { const D=gridDays(), i0=gridFrom(D), L=gridItems(D,i0); N=L.length; if(o==="rate") L.sort((a,b)=>a.r==null?(b.r==null?0:1):b.r==null?-1:b.r-a.r);
     const u=L.filter(x=>x.r>0).length, dn=L.filter(x=>x.r<0).length, no=L.filter(x=>x.r==null).length, z=L.length-u-dn-no;
-    sub=`<div class="sm"><b class="up">상승 ${u}</b> · <b class="dn">하락 ${dn}</b>${z?` · 보합 ${z}`:""}${no?` · 자료 없음 ${no}`:""} <span class="mu">· ${md(D[gridFrom(p)])} ~ ${md(D[D.length-1])} 종가</span></div>`;
+    sub=`<div class="sm"><b class="up">상승 ${u}</b> · <b class="dn">하락 ${dn}</b>${z?` · 보합 ${z}`:""}${no?` · 자료 없음 ${no}`:""} <span class="mu">· ${md(D[i0])} ~ ${md(D[D.length-1])} 종가</span></div>`;
     body=L.length?`<div class="gcs">${L.map(x=>{ const v=x.pts.map(q=>q[1]), n=v.length; const tip=x.r==null?"":`${x.label}|${md(x.pts[0][2])} ${won(v[0])}원 → ${md(x.pts[n-1][2])} ${won(v[n-1])}원|최고 ${won(Math.max(...v))}원 · 최저 ${won(Math.min(...v))}원`;
       return `<button class="gc" data-act="hist" data-n="${esc(x.name)}"${tip?` data-tip="${esc(tip)}"`:""}><span class="gn">${esc(x.label)}</span><span class="gr ${cls(x.r||0)}">${x.r==null?"-":pctf(x.r)}</span>${x.r==null?`<span class="gx">자료 없음</span>`:gridSvg(x)}</button>`; }).join("")}</div>`:`<div class="empty-box">보유 종목이 없습니다.</div>`; }
   const seg=(act,cur,a)=>`<div class="seg">${a.map(([k,l])=>`<button class="${cur===k?"on":""}" data-act="${act}" data-v="${k}">${l}</button>`).join("")}</div>`;
-  document.getElementById("gridBody").innerHTML=`<div class="row sb"><h2>보유 종목 차트</h2><button class="btn ghost sm" data-act="closeGrid">닫기</button></div><div class="gbar">${seg("gridP",p,[["w","1주"],["m","1개월"]])}${seg("gridO",o,[["list","목록 순"],["rate","등락률 순"]])}</div>${sub}${body}`; }
+  document.getElementById("gridBody").innerHTML=`<div class="ghd"><h2>보유 종목 차트</h2>${seg("gridP",p,GPER)}${seg("gridO",o,[["list","목록 순"],["rate","등락률 순"]])}<button class="btn ghost sm" data-act="closeGrid">닫기</button></div>${sub}${body}`; gridFit(N); }
 function kpisHtml(list,trades){
   const realized=trades.filter(isRealized), wins=realized.filter(t=>t.pnl>0).length;
   const total=list.reduce((s,x)=>s+Number(x.totalPnl||0),0); const days=new Set(list.map(x=>x.date)).size;
@@ -1610,6 +1620,7 @@ document.addEventListener("keydown",e=>{ const t=e.target; if(t&&(/^(INPUT|TEXTA
   e.preventDefault(); S.date=nd; S.sel=null; S.cm=null; render(); if(capOpen) openCaps(nd); });
 /* ---------- events ---------- */
 let lastW=innerWidth; addEventListener("resize",()=>{ if(Math.abs(innerWidth-lastW)<40) return; lastW=innerWidth; clearTimeout(window.__rz); window.__rz=setTimeout(()=>{ if(S.user) render(); },150); });
+addEventListener("resize",()=>{ clearTimeout(window.__rg); window.__rg=setTimeout(gridDraw,160); });
 const TIP=document.getElementById("tip"); let tipEl=null; const TOUCH=matchMedia("(hover:none)").matches;
 function hideTip(){ TIP.style.display="none"; tipEl=null; }
 document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]")) hideTip();
@@ -1622,7 +1633,7 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "openHoldm": openHoldm(); break;
     case "openGrid": openGrid(); break;
     case "closeGrid": hideTip(); document.getElementById("gridm").classList.remove("open"); break;
-    case "gridP": S.gp=v; gridDraw(); break;
+    case "gridP": S.gp=v; gridShow(); break;
     case "gridO": S.go=v; gridDraw(); break;
     case "closeHoldm": document.getElementById("holdm").classList.remove("open"); break;
     case "holdRead": holdRead(); break;
