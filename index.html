@@ -65,6 +65,9 @@ tbody tr.on{background:#1E2230}
 #gridm .seg{align-self:auto!important}#gridm .seg button{flex:none;height:30px;min-width:52px;padding:0 10px;font-size:13px}
 .gcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px}
 .gc{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;text-align:left;color:var(--tx);min-width:0;display:block}
+.gp{position:relative;display:block}
+.gp i,.gtri{width:0;height:0;border:4px solid transparent;border-top:0;border-bottom:7px solid var(--ac)}
+.gp i{position:absolute;transform:translate(-50%,2px);filter:drop-shadow(0 0 1px var(--card2)) drop-shadow(0 0 1px var(--card2))}.gtri{display:inline-block}
 .gc .gn{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc .gr{display:block;font-size:12px;font-weight:700}
 .gc svg,.gc .gx{display:block;width:100%;height:var(--gh,38px);margin-top:4px}.gc .gx{font-size:11px;line-height:38px;color:var(--mu)}
@@ -739,7 +742,7 @@ function holdHtml(){
     <td class="hp bd">${x.since?x.since.slice(2).replace(/-/g,""):"<span class=mu>기록 없음</span>"}</td></tr>`).join("");
   const tbl=L.length?`<div class="scroll" style="margin-top:8px"><table class="stk hold"><thead><tr><th class="ck"><input type="checkbox" data-act="selVis" ${L.length&&L.every(x=>SEL.has(idOf(x)))?"checked":""} aria-label="보이는 종목 모두 선택"></th><th class="br">증권사</th>${sh("name","종목","nm2")}<th class="hp">수량</th><th class="hp">평균단가</th><th class="hp">종가${pxd?" "+pxd:""}</th>${sh("cost","매입금액")}${sh("rt","수익률")}${sh("ev","평가금액")}${sh("pl",`<span class="hd2">예상 </span>수익액`)}<th class="hp bd">매수일</th></tr></thead>
     <tbody>${body}</tbody><tfoot><tr><td class="ck"></td><th class="br">합계</th><td class="nm2"></td><td class="hp"></td><td class="hp"></td><td class="hp"></td><td><b>${won(tot)}</b></td><td class="${cls(pl)}"><b>${priced.length&&evC?pctf(pl/evC*100):""}</b></td><td>${priced.length?`<b>${won(evT)}</b>`:""}</td><td class="${cls(pl)}">${priced.length?`<b>${fmt(pl)}</b>`:""}</td><td class="hp"></td></tr></tfoot></table></div>`:`<div class="empty-box" style="margin-top:12px">보유 종목이 없습니다.</div>`;
-  window.__holdG=L.map(x=>({name:x.name,label:nmzP(x.name),code:codeOf(x)||x.code||""}));
+  window.__holdG=L.map(x=>({name:x.name,label:nmzP(x.name),code:codeOf(x)||x.code||"",id:idOf(x),since:x.since}));
   window.__holdL=L.map(idOf); window.__holdAll=all.map(x=>({id:idOf(x),rt:x.rt}));
   return kp+simCard+simBar+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2><div class="row" style="gap:8px;flex-wrap:wrap">${seg}<select class="hsort" id="hSort" aria-label="정렬 순서">${HSORT.map(([k,l])=>`<option value="${k}" ${k===hs.k+","+hs.d?"selected":""}>${l}</option>`).join("")}</select><button class="btn sm" data-act="openGrid">차트 모아보기</button><button class="btn sm" data-act="openHoldm">잔고 캡처로 맞추기</button></div></div>${tbl}
     <div class="mu sm" style="margin-top:8px">보유 기준점(${[S.pos&&S.pos.asOf,...Object.values(S.snaps||{}).map(x=>x.asOf)].filter(Boolean).sort().pop()||"-"} PDF·잔고 캡처)에 이후 매매 기록을 더해 이동평균으로 계산 · 평균단가는 수수료 포함 원가 · 매수일은 마지막으로 0주가 된 뒤 처음 산 날 · 평가금액·수익률·수익액은 ${pxDate()?pxDate()+" 종가":"종가 미수집"} 기준, 세금·수수료 제외 · 정렬은 위 목록이나 표 제목(종목·매입금액·수익률·평가금액·수익액)을 눌러 바꾸며, 고른 순서는 이 기기에 저장</div></section>`;
@@ -759,8 +762,14 @@ function openGrid(){ document.getElementById("gridm").classList.add("open"); gri
 function gridDays(){ const D=S.hist.d; return gridLong()?[...S.histL.d.filter(d=>d<D[0]),...D]:D; }
 // 기간 시작 = 마지막 거래일의 7일 전(또는 n달 전) 당일이나 그 직전 종가
 function gridFrom(D){ const last=D[D.length-1], n=GPER.find(x=>x[0]===(S.gp||"m"))[2]; let c; if(!n) c=addDays(last,-7); else { const [y,m,d]=last.split("-").map(Number); c=dstr(new Date(Date.UTC(y,m-1-n,Math.min(d,new Date(Date.UTC(y,m-n,0)).getUTCDate())))); } let i=D.length-1; while(i>0&&D[i]>c) i--; return i; }
-function gridItems(D,i0){ const seen=new Set(), nl=D.length-S.hist.d.length, t0=parseD(D[i0]).getTime();
-  return (window.__holdG||[]).filter(x=>{ const k=x.code||x.label; if(seen.has(k)) return false; seen.add(k); return true; }).map(x=>{ const a=S.hist.h[x.code]||[], b=nl?(S.histL.h[x.code]||[]):[]; const pts=[]; for(let i=i0;i<D.length;i++){ const v=i<nl?b[i]:a[i-nl]; if(v!=null) pts.push([(parseD(D[i]).getTime()-t0)/864e5,v,D[i]]); } const n=pts.length; return {...x,pts,span:(parseD(D[D.length-1]).getTime()-t0)/864e5,r:n>1?(pts[n-1][1]/pts[0][1]-1)*100:null}; }); }
+// v5.37 매수 시점: 지금 들고 있는 물량을 사기 시작한 날(매수일)부터, 산 수량이 판 수량보다 많은 날. 매수일을 모르면 기록된 날 전부
+function gridBuys(){ const net={}, out={}; Object.values(S.days).filter(z=>!z.noTrade).forEach(z=>(z.trades||[]).forEach(t=>{ const R=isRealized(t), q=Number((t.buyQty??(R?0:t.qty))||0)-Number((R?(t.sellQty??t.qty):0)||0), k=z.broker+"|"+keyOf(t); (net[k]=net[k]||{})[z.date]=(net[k][z.date]||0)+q; }));
+  (window.__holdG||[]).forEach(x=>{ const k=x.code||x.label, o=out[k]=out[k]||new Set(); Object.entries(net[x.id]||{}).forEach(([d,q])=>{ if(q>0&&(!x.since||d>=x.since)) o.add(d); }); }); return out; }
+function gridItems(D,i0){ const B=gridBuys(), day=d=>(parseD(d).getTime()-t0)/864e5, seen=new Set(), nl=D.length-S.hist.d.length, t0=parseD(D[i0]).getTime();
+  return (window.__holdG||[]).filter(x=>{ const k=x.code||x.label; if(seen.has(k)) return false; seen.add(k); return true; }).map(x=>{ const a=S.hist.h[x.code]||[], b=nl?(S.histL.h[x.code]||[]):[]; const pts=[]; for(let i=i0;i<D.length;i++){ const v=i<nl?b[i]:a[i-nl]; if(v!=null) pts.push([(parseD(D[i]).getTime()-t0)/864e5,v,D[i]]); } const n=pts.length;
+    // 그래프에 없는 날(주 2개만 있는 구간)은 앞뒤 종가 사이 위치로 찍는다
+    const buys=n<2?[]:[...(B[x.code||x.label]||[])].filter(d=>d>=pts[0][2]&&d<=pts[n-1][2]).sort().map(d=>{ const i=day(d), j=pts.findIndex(q=>q[0]>=i), q=pts[j], o=pts[j-1]; return {d,i,v:q[0]===i||!o?q[1]:o[1]+(q[1]-o[1])*(i-o[0])/(q[0]-o[0])}; });
+    return {...x,pts,buys,span:(parseD(D[D.length-1]).getTime()-t0)/864e5,r:n>1?(pts[n-1][1]/pts[0][1]-1)*100:null}; }); }
 // 넓은 화면(641px 이상): 창 크기에 맞춰 모든 종목이 스크롤 없이 들어가는 열 수를 고른다. 너무 작아지면 스크롤
 function gridFit(n){ const g=document.querySelector("#gridBody .gcs"); if(!g||innerWidth<641||!n) return; const sh=document.getElementById("gridBody"), G=8, W=g.clientWidth, H=innerHeight-24-(sh.offsetHeight-g.offsetHeight);
   let best=null; for(let c=3;c<=Math.floor((W+G)/108);c++){ const rows=Math.ceil(n/c), w=(W-G*(c-1))/c, h=Math.min(190,(H-G*(rows-1))/rows); if(h<72) continue; const sc=Math.min(w/1.7,h); if(!best||sc>best.sc+.5) best={sc,c,h}; }
@@ -768,13 +777,14 @@ function gridFit(n){ const g=document.querySelector("#gridBody .gcs"); if(!g||in
 function gridSvg(x){ const v=x.pts.map(q=>q[1]); let lo=Math.min(...v), hi=Math.max(...v); { const m=v[0]*.04-(hi-lo); if(m>0){ lo-=m/2; hi+=m/2; } } // 세로 범위는 최소 4%: 거의 안 움직인 종목이 크게 출렁여 보이지 않게
   const X=i=>(2+i/x.span*96).toFixed(1), Y=q=>(4+(hi-q)/(hi-lo)*30).toFixed(1), c=x.r>0?"var(--up)":x.r<0?"var(--dn)":"var(--mu)", b=Y(v[0]);
   const ln=x.pts.map(q=>X(q[0])+","+Y(q[1])).join(" ");
-  return `<svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true"><polygon points="${X(x.pts[0][0])},${b} ${ln} ${X(x.pts[x.pts.length-1][0])},${b}" fill="${c}" opacity=".14"/><line x1="2" x2="98" y1="${b}" y2="${b}" stroke="var(--line2)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><polyline points="${ln}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; }
+  const tri=x.buys.map(q=>`<i style="left:${X(q.i)}%;top:${(Y(q.v)/38*100).toFixed(1)}%"></i>`).join("");
+  return `<span class="gp"><svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true"><polygon points="${X(x.pts[0][0])},${b} ${ln} ${X(x.pts[x.pts.length-1][0])},${b}" fill="${c}" opacity=".14"/><line x1="2" x2="98" y1="${b}" y2="${b}" stroke="var(--line2)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><polyline points="${ln}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${tri}</span>`; }
 function gridDraw(){ if(!document.getElementById("gridm").classList.contains("open")) return; const p=S.gp||"m", o=S.go||"list", lg=p==="m6"||p==="y", md=d=>d.slice(lg?2:5).replace(/-/g,"."), st=gridLoad.st||{}, ready=S.hist&&(!gridLong()||S.histL); let N=0; let sub="", body;
   if(!ready) body=`<div class="empty-box">${st.hist==="err"||st.histL==="err"?"그래프 자료를 받지 못했습니다. 닫았다가 다시 열어 주세요.":"그래프를 불러오는 중…"}</div>`;
   else { const D=gridDays(), i0=gridFrom(D), L=gridItems(D,i0); N=L.length; if(o==="rate") L.sort((a,b)=>a.r==null?(b.r==null?0:1):b.r==null?-1:b.r-a.r);
     const u=L.filter(x=>x.r>0).length, dn=L.filter(x=>x.r<0).length, no=L.filter(x=>x.r==null).length, z=L.length-u-dn-no;
-    sub=`<div class="sm"><b class="up">상승 ${u}</b> · <b class="dn">하락 ${dn}</b>${z?` · 보합 ${z}`:""}${no?` · 자료 없음 ${no}`:""} <span class="mu">· ${md(D[i0])} ~ ${md(D[D.length-1])} 종가</span></div>`;
-    body=L.length?`<div class="gcs">${L.map(x=>{ const v=x.pts.map(q=>q[1]), n=v.length; const tip=x.r==null?"":`${x.label}|${md(x.pts[0][2])} ${won(v[0])}원 → ${md(x.pts[n-1][2])} ${won(v[n-1])}원|최고 ${won(Math.max(...v))}원 · 최저 ${won(Math.min(...v))}원`;
+    sub=`<div class="sm"><b class="up">상승 ${u}</b> · <b class="dn">하락 ${dn}</b>${z?` · 보합 ${z}`:""}${no?` · 자료 없음 ${no}`:""} <span class="mu">· ${md(D[i0])} ~ ${md(D[D.length-1])} 종가${L.some(x=>x.buys.length)?` · <i class="gtri"></i> 매수`:""}</span></div>`;
+    body=L.length?`<div class="gcs">${L.map(x=>{ const v=x.pts.map(q=>q[1]), n=v.length; const tip=x.r==null?"":`${x.label}|${md(x.pts[0][2])} ${won(v[0])}원 → ${md(x.pts[n-1][2])} ${won(v[n-1])}원|최고 ${won(Math.max(...v))}원 · 최저 ${won(Math.min(...v))}원${x.buys.length?`|▲ 매수 ${x.buys.slice(-4).map(q=>md(q.d)).join(", ")}${x.buys.length>4?` 외 ${x.buys.length-4}일`:""}`:""}`;
       return `<button class="gc" data-act="hist" data-n="${esc(x.name)}"${tip?` data-tip="${esc(tip)}"`:""}><span class="gn">${esc(x.label)}</span><span class="gr ${cls(x.r||0)}">${x.r==null?"-":pctf(x.r)}</span>${x.r==null?`<span class="gx">자료 없음</span>`:gridSvg(x)}</button>`; }).join("")}</div>`:`<div class="empty-box">보유 종목이 없습니다.</div>`; }
   const seg=(act,cur,a)=>`<div class="seg">${a.map(([k,l])=>`<button class="${cur===k?"on":""}" data-act="${act}" data-v="${k}">${l}</button>`).join("")}</div>`;
   document.getElementById("gridBody").innerHTML=`<div class="ghd"><h2>보유 종목 차트</h2>${seg("gridP",p,GPER)}${seg("gridO",o,[["list","목록 순"],["rate","등락률 순"]])}<button class="btn ghost sm" data-act="closeGrid">닫기</button></div>${sub}${body}`; gridFit(N); }
