@@ -484,6 +484,16 @@ html,body{overscroll-behavior-y:contain}
     <div class="mu sm" style="margin:4px 0 8px">버튼이 앱을 못 열고 스토어로 가면, Play 스토어에서 그 앱 → 공유 → 링크 복사 후 아래에 붙여 넣으세요. 이 기기에만 저장됩니다.</div>
         <div class="row" style="flex-wrap:wrap;gap:6px"><label class="mu sm">네이버 <input id="qp_naver" style="width:200px"></label><label class="mu sm">SAVE <input id="qp_save" style="width:200px"></label><label class="mu sm">키움 <input id="qp_kiwoom" style="width:200px"></label><label class="mu sm">미래에셋 <input id="qp_mirae" style="width:200px"></label><button class="btn sm" data-act="saveQp">연결 저장</button></div>
   </div>
+  <div style="border-top:1px solid var(--line);padding-top:12px;padding-bottom:12px" id="sAlert"><b>보유 종목 공시·뉴스 텔레그램 알림</b> <span class="mu sm" id="aState"></span>
+    <div class="mu sm" style="margin:10px 0 4px"><b>1.</b> 텔레그램 BotFather가 준 토큰 붙여넣기</div>
+    <div class="row"><input type="password" id="aTok" placeholder="123456789:AA..." style="flex:1;min-width:200px" autocomplete="off"><button class="btn pri sm" data-act="alertSave">저장</button></div>
+    <div class="mu sm" style="margin:10px 0 4px"><b>2.</b> 내 봇을 열고 '시작' 누르기</div>
+    <div class="row"><a class="btn sm" id="aBot" target="_blank" rel="noopener" style="display:none">내 봇 열기</a><span class="mu sm" id="aBotNo">토큰을 저장하면 버튼이 나옵니다.</span></div>
+    <div class="mu sm" style="margin:10px 0 4px"><b>3.</b> 설치 코드를 복사해 구글 스크립트에 붙여넣고 실행</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="alertCode">설치 코드 복사</button><a class="btn sm" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">구글 스크립트 열기</a></div>
+    <div class="mu sm" style="margin-top:6px">설치 코드에는 내 매매일지 접속 권한이 들어 있습니다. 구글 스크립트 외에는 붙여넣지 마세요.</div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="alertTog" id="aTog" style="display:none"></button></div>
+  </div>
   <div style="border-top:1px solid var(--line);padding-top:12px"><b>캡처 자동 인식 (Claude API)</b>
     <div class="mu sm" style="margin:4px 0 8px">platform.claude.com에서 만든 API 키를 붙여 넣으세요. 키는 본인 계정만 읽을 수 있는 곳에 저장됩니다. Max 플랜의 월 API 크레딧으로 사용됩니다.</div>
     <div class="row"><input type="password" id="sKey" placeholder="sk-ant-..." style="flex:1;min-width:220px" autocomplete="off"><select id="sModel"><option value="claude-sonnet-5-5">Sonnet 5.5 (정확)</option><option value="claude-haiku-5-5">Haiku 5.5 (빠름)</option></select></div>
@@ -555,8 +565,9 @@ onAuthStateChanged(auth, async u=>{
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","sync"), d=>{ S.meta=d.exists()?d.data():null; render(); }));
   S.unsub.push(onSnapshot(collection(db,"journal","main","notes"), snap=>{ S.notes={}; snap.forEach(d=>S.notes[d.id]=d.data()); render(); }));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","snaps"), d=>{ S.snaps=d.exists()?(d.data().s||{}):{}; S._dv=(S._dv||0)+1; render(); }));
-  S.unsub.push(onSnapshot(doc(db,"journal","main","meta","positions"), d=>{ S.pos=d.exists()?d.data():null; S._dv=(S._dv||0)+1; render(); }));
+  S.unsub.push(onSnapshot(doc(db,"journal","main","meta","positions"), d=>{ S.pos=d.exists()?d.data():null; S.posOk=true; S._dv=(S._dv||0)+1; render(); }));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","settings"), d=>{ S.settings=d.exists()?d.data():{}; }));
+  S.unsub.push(onSnapshot(doc(db,"journal","main","meta","alert"), d=>{ S.alert=d.exists()?d.data():{}; alertUi(); alertSync(); }));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","market"), d=>{ S.mkt=d.exists()?(d.data().map||{}):{}; S.codes=d.exists()?(d.data().codes||{}):{}; render(); }));
 });
 function renderLogin(msg){
@@ -623,7 +634,7 @@ function dnavHtml(){
   return `<span class="ng"><span class="lb${cur?"":" on"}">${L[0]}</span><button class="nb" data-act="shift" data-v="-1" aria-label="이전">${tri("l")}</button></span><span class="dt t-${S.tab}">${dt}</span><span class="ng"><button class="nb" data-act="shift" data-v="1" aria-label="다음"${canNext?"":" disabled"}>${tri("r")}</button><button class="go" data-act="goNow"${cur?' style="visibility:hidden" tabindex="-1" aria-hidden="true"':""}>${L[1]}</button></span>`;
 }
 function render(){
-  if(!S.user) return;
+  if(!S.user) return; alertSync();
   const [a,b]=range(); const list=docsIn(a,b).filter(x=>!x.noTrade); const trades=tradesOf(list);
   const allD=Object.keys(dayTotals()).sort(); const meta=allD.length?`기록 ${allD.length}일 · 최근 ${allD[allD.length-1].slice(2).replace(/-/g,".")}`:"기록 없음";
   let body;
@@ -1081,7 +1092,51 @@ function updInstall(){ const m=document.getElementById("sInstMsg"), b=document.g
   else m.innerHTML="Chrome·삼성 인터넷: 주소창 오른쪽 또는 메뉴(⋮ / ≡)에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요. 설치 버튼이 바로 보이지 않으면 페이지를 새로고침한 뒤 잠시 후 다시 열어 보세요."; }
 async function installApp(){ if(!deferredPrompt) return updInstall(); deferredPrompt.prompt(); const r=await deferredPrompt.userChoice; deferredPrompt=null; if(r.outcome!=="accepted") toast("설치를 취소했습니다"); updInstall(); }
 if("serviceWorker" in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(()=>{});
-function openSet(){ updInstall(); { const c=document.getElementById("iosSc"); if(c) c.checked=iosSc(); } { let o={}; try{ o=JSON.parse(localStorage.getItem("qpkg")||"{}"); }catch(e){} ["naver","save","kiwoom","mirae"].forEach(k=>{ const el=document.getElementById("qp_"+k); if(el){ el.value=o[k]||""; el.placeholder=QPKG_DEF[k]||"패키지 이름 또는 Play 링크"; } }); } const st=S.settings||{}; document.getElementById("sKey").value=""; document.getElementById("sKey").placeholder=st.anthropicKey?"저장된 키 있음 (바꾸려면 새로 입력)":"sk-ant-..."; document.getElementById("sModel").value=st.model||"claude-sonnet-5-5"; document.getElementById("sState").textContent=st.anthropicKey?"키 저장됨":"키 없음"; document.getElementById("sFeeK").value=st.fee_kiwoom||0.015; document.getElementById("sFeeM").value=st.fee_mirae||0.015; document.getElementById("setm").classList.add("open"); }
+function openSet(){ updInstall(); alertUi(); { const c=document.getElementById("iosSc"); if(c) c.checked=iosSc(); } { let o={}; try{ o=JSON.parse(localStorage.getItem("qpkg")||"{}"); }catch(e){} ["naver","save","kiwoom","mirae"].forEach(k=>{ const el=document.getElementById("qp_"+k); if(el){ el.value=o[k]||""; el.placeholder=QPKG_DEF[k]||"패키지 이름 또는 Play 링크"; } }); } const st=S.settings||{}; document.getElementById("sKey").value=""; document.getElementById("sKey").placeholder=st.anthropicKey?"저장된 키 있음 (바꾸려면 새로 입력)":"sk-ant-..."; document.getElementById("sModel").value=st.model||"claude-sonnet-5-5"; document.getElementById("sState").textContent=st.anthropicKey?"키 저장됨":"키 없음"; document.getElementById("sFeeK").value=st.fee_kiwoom||0.015; document.getElementById("sFeeM").value=st.fee_mirae||0.015; document.getElementById("setm").classList.add("open"); }
+/* ---------- v5.34 보유 종목 공시·뉴스 텔레그램 알림 (보내는 쪽: alert.js, 본인 구글 앱스 스크립트에서 실행) ---------- */
+function alertHold(){ const m={}; holdList().forEach(x=>{ const c=codeOf(x)||x.code; if(!/^[0-9][0-9A-Z]{5}$/.test(c||"")||mktOf({...x,code:c})==="ETF") return; m[c]={c,n:nmzP((S.px&&S.px.n&&S.px.n[c])||x.name)}; }); return Object.values(m).sort((a,b)=>a.c<b.c?-1:1); }
+// 알림을 켠 뒤에는 앱을 열 때마다 보유 종목(코드·이름만)을 맞춰 둔다. 데이터가 다 온 뒤에만 쓴다.
+function alertSync(){ clearTimeout(alertSync.t); alertSync.t=setTimeout(()=>{ if(!S.user||!S.alert||!S.alert.tgToken||!S.px||!S.snaps||!S.posOk||!Object.keys(S.days).length) return;
+  const h=alertHold(), k=JSON.stringify(h); if(k===JSON.stringify((S.alert.hold||[]).map(x=>({c:x.c,n:x.n})))||k===alertSync.k) return; alertSync.k=k;
+  setDoc(doc(db,"journal","main","meta","alert"),{hold:h,holdAt:serverTimestamp()},{merge:true}).catch(()=>{ alertSync.k=""; }); },3000); }
+function alertUi(){ const a=S.alert||{}, el=document.getElementById("aState"); if(!el) return;
+  el.textContent=!a.tgToken?"":a.enabled===false?"꺼짐":a.tgChat?`켜짐 · ${(a.hold||[]).length}종목`:"연결 대기 중"; document.getElementById("aTok").placeholder=a.tgToken?"저장된 토큰 있음 (바꾸려면 새로 입력)":"123456789:AA...";
+  const b=document.getElementById("aBot"); b.style.display=a.tgBot?"":"none"; if(a.tgBot) b.href=`https://t.me/${encodeURIComponent(a.tgBot)}?start=${a.tgCode}`; document.getElementById("aBotNo").style.display=a.tgBot?"none":"";
+  const t=document.getElementById("aTog"); t.style.display=a.tgChat?"":"none"; t.textContent=a.enabled===false?"알림 다시 켜기":"알림 끄기"; }
+async function alertSave(){ const i=document.getElementById("aTok"), k=(i.value.match(/\d{6,}:[A-Za-z0-9_-]{30,}/)||[])[0]; if(!k) return toast("토큰 형식이 아닙니다. BotFather가 준 글자를 그대로 붙여넣어 주세요");
+  const r=await fetch(`https://api.telegram.org/bot${k}/getMe`).then(x=>x.json()).catch(()=>null); if(!r) return toast("텔레그램에 연결하지 못했습니다. 잠시 후 다시 눌러 주세요"); if(!r.ok) return toast("맞지 않는 토큰입니다. 다시 복사해 주세요");
+  const code=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,"0")).join("");
+  await setDoc(doc(db,"journal","main","meta","alert"),{tgToken:k,tgBot:r.result.username,tgCode:code,tgChat:"",enabled:true},{merge:true}); i.value=""; toast("저장했습니다. 이제 '내 봇 열기'를 눌러 주세요"); }
+function alertCode(){ if(!S.user) return; const L=JSON.stringify;
+  const t=`// 매매일지 알림 (다른 사람에게 보여주지 마세요)
+var CFG = { key: ${L(firebaseConfig.apiKey)}, link: ${L(S.user.refreshToken)} };
+function start() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('check').timeBased().everyMinutes(5).create();
+  check();
+}
+function check() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return;
+  var props = PropertiesService.getScriptProperties();
+  var env = {
+    now: function () { return Date.now(); },
+    getProp: function (k) { return props.getProperty(k); },
+    setProp: function (k, v) { props.setProperty(k, v); },
+    fetchAll: function (list) {
+      return UrlFetchApp.fetchAll(list.map(function (r) {
+        var o = { url: r.url, method: r.method || 'get', headers: r.headers || {}, muteHttpExceptions: true };
+        if (r.form) o.payload = r.form;
+        if (r.body) { o.payload = JSON.stringify(r.body); o.contentType = 'application/json'; }
+        return o;
+      })).map(function (x) { return { code: x.getResponseCode(), text: x.getContentText() }; });
+    }
+  };
+  var src = UrlFetchApp.fetch('https://dazz9137.github.io/trading-journal/alert.js').getContentText();
+  console.log(new Function('env', 'cfg', src + ';return createAlert(env, cfg).run();')(env, CFG));
+}
+`;
+  navigator.clipboard.writeText(t).then(()=>toast("설치 코드를 복사했습니다"),()=>toast("복사하지 못했습니다. 다시 눌러 주세요")); }
+async function alertTog(){ await setDoc(doc(db,"journal","main","meta","alert"),{enabled:(S.alert||{}).enabled===false},{merge:true}); }
 async function saveSet(){ const k=document.getElementById("sKey").value.trim(), m=document.getElementById("sModel").value; const o={model:m,fee_kiwoom:Number(document.getElementById("sFeeK").value)||0.015,fee_mirae:Number(document.getElementById("sFeeM").value)||0.015}; if(k) o.anthropicKey=k;
   await setDoc(doc(db,"journal","main","meta","settings"),o,{merge:true}); document.getElementById("sKey").value=""; document.getElementById("sState").textContent="저장됨"; toast("설정 저장됨"); }
 async function clearKey(){ await setDoc(doc(db,"journal","main","meta","settings"),{anthropicKey:""},{merge:true}); document.getElementById("sState").textContent="키 삭제됨"; }
@@ -1566,6 +1621,9 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "installApp": installApp(); break;
     case "saveQp": { const o={}; ["naver","save","kiwoom","mirae"].forEach(k=>{ let v=(document.getElementById("qp_"+k).value||"").trim(); const m=v.match(/[?&]id=([\w.]+)/); if(m) v=m[1]; if(/^[\w]+(\.[\w]+)+$/.test(v)) o[k]=v; }); try{ localStorage.setItem("qpkg",JSON.stringify(o)); }catch(e){} render(); toast("바로가기 연결을 저장했습니다"); } break;
     case "closeSet": document.getElementById("setm").classList.remove("open"); break;
+    case "alertSave": alertSave().catch(err=>toast("저장 실패: "+err.code)); break;
+    case "alertCode": alertCode(); break;
+    case "alertTog": alertTog().catch(err=>toast("저장 실패: "+err.code)); break;
     case "saveSet": saveSet().catch(err=>toast("저장 실패: "+err.code)); break;
     case "clearKey": clearKey().catch(err=>toast("삭제 실패: "+err.code)); break;
     case "exportTrades": exportTrades(); break;
