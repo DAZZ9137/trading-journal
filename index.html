@@ -448,6 +448,7 @@ html,body{overscroll-behavior-y:contain}
  .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:26px;height:26px}
 }
 .chkt td{vertical-align:top;white-space:normal}.chkt td.nm2,.chkt th.nm2{text-align:left;max-width:none}.chkt .ck{width:26px}.sheet .chkt input[type=checkbox]{width:16px;min-width:0;height:16px;padding:0;vertical-align:-3px;accent-color:var(--ac)}.chkt .cfix{display:block;margin-top:6px}.chkt td .sm{margin-top:4px;word-break:keep-all}#cHint{width:100%}#cOut:empty,#cState:empty{display:none}
+.gap{border:1px solid color-mix(in srgb,#E0A35B 55%,transparent);background:color-mix(in srgb,#E0A35B 10%,transparent);border-radius:10px;padding:10px 12px;font-size:13px}.gap ul{margin:6px 0 0;padding-left:18px}.gap li{margin:4px 0;word-break:keep-all}#fHold:empty{display:none}
 /* v5.40 잔고 캡처: 원본과 읽은 값 나란히 */
 .hshot{border-top:1px solid var(--line);padding:12px 0}.hvg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start;margin-top:8px}
 .hvi{position:sticky;top:0;max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card2);z-index:1}.hvi img{display:block;width:100%;cursor:zoom-in}.hvi.z img{width:200%;max-width:none;cursor:zoom-out}
@@ -482,6 +483,7 @@ html,body{overscroll-behavior-y:contain}
     <div class="row" style="gap:6px"><button class="btn sm" data-act="addRow">+ 종목 추가</button><button class="btn sm ghost" data-act="mergeRows">같은 종목 합치기</button><button class="btn sm" data-act="chkDraft" id="fChk">AI로 종목 확인</button></div>
     <div id="fCheck" class="sm"></div>
   </div>
+  <div id="fHold" role="status"></div>
   <div class="row" style="justify-content:flex-end;gap:8px">
     <button class="btn ghost" data-act="deleteDay">이 날짜·증권사 삭제</button>
     <button class="btn pri" data-act="saveDay">저장</button>
@@ -761,7 +763,7 @@ function holdHtml(){
     <tbody>${body}</tbody><tfoot><tr><td class="ck"></td><th class="br">합계</th><td class="nm2"></td><td class="hp"></td><td class="hp"></td><td class="hp"></td><td><b>${won(tot)}</b></td><td class="${cls(pl)}"><b>${priced.length&&evC?pctf(pl/evC*100):""}</b></td><td>${priced.length?`<b>${won(evT)}</b>`:""}</td><td class="${cls(pl)}">${priced.length?`<b>${fmt(pl)}</b>`:""}</td><td class="hp"></td></tr></tfoot></table></div>`:`<div class="empty-box" style="margin-top:12px">보유 종목이 없습니다.</div>`;
   window.__holdG=L.map(x=>({name:x.name,label:nmzP(x.name),code:codeOf(x)||x.code||"",id:idOf(x),since:x.since,ev:x.ev,cost:x.cost}));
   window.__holdL=L.map(idOf); window.__holdAll=all.map(x=>({id:idOf(x),rt:x.rt}));
-  return kp+simCard+simBar+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2><div class="row" style="gap:8px;flex-wrap:wrap">${seg}<select class="hsort" id="hSort" aria-label="정렬 순서">${HSORT.map(([k,l])=>`<option value="${k}" ${k===hs.k+","+hs.d?"selected":""}>${l}</option>`).join("")}</select><button class="btn sm" data-act="chkHold">${chkLbl(chkAllItems())}</button><button class="btn sm" data-act="openGrid">차트 모아보기</button><button class="btn sm" data-act="openHoldm">잔고 캡처로 맞추기</button></div></div>${tbl}
+  return kp+simCard+simBar+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2><div class="row" style="gap:8px;flex-wrap:wrap">${seg}<select class="hsort" id="hSort" aria-label="정렬 순서">${HSORT.map(([k,l])=>`<option value="${k}" ${k===hs.k+","+hs.d?"selected":""}>${l}</option>`).join("")}</select><button class="btn sm" data-act="chkHold">${chkLbl(chkAllItems())}</button><button class="btn sm" data-act="openGrid">차트 모아보기</button><button class="btn sm" data-act="openHoldm">잔고 캡처로 맞추기</button></div></div>${gapHtml()}${tbl}
     <div class="mu sm" style="margin-top:8px">보유 기준점(${[S.pos&&S.pos.asOf,...Object.values(S.snaps||{}).map(x=>x.asOf)].filter(Boolean).sort().pop()||"-"} PDF·잔고 캡처)에 이후 매매 기록을 더해 이동평균으로 계산 · 평균단가는 수수료 포함 원가 · 매수일은 마지막으로 0주가 된 뒤 처음 산 날 · 평가금액·수익률·수익액은 ${pxDate()?pxDate()+" 종가":"종가 미수집"} 기준, 세금·수수료 제외 · 정렬은 위 목록이나 표 제목(종목·매입금액·수익률·평가금액·수익액)을 눌러 바꾸며, 고른 순서는 이 기기에 저장</div></section>`;
 }
 /* ---------- v5.35~5.36 보유 정렬 · 차트 모아보기 ---------- */
@@ -1289,7 +1291,7 @@ function openModal(id){
   MD.drafts[MD.cur]={rows:readRows(),total:"",touched:!!editing}; check(); brokerBadge();
 }
 function readRows(){ return [...document.querySelectorAll("#fTable tbody tr")].map(tr=>{ const o={_raw:tr.dataset.raw||"",_est:!!tr.dataset.est}; tr.querySelectorAll("input").forEach(i=>{ const k=i.dataset.k; o[k]=i.type==="number"?(i.value===""?null:Number(i.value)):i.value.trim(); }); return o; }).filter(o=>o.name); }
-function check(){ const rows=readRows(); { const b=document.getElementById("fChk"); if(b) b.textContent=chkLbl(rows.map(r=>({name:r.name,code:codeOf(r)}))); } const sum=rows.reduce((s,r)=>s+Number(r.pnl||0),0); const st=document.getElementById("fScreenTotal").value; const el=document.getElementById("fCheck");
+function check(){ const rows=readRows(); clearTimeout(window.__gapT); window.__gapT=setTimeout(gapDraw,200); { const b=document.getElementById("fChk"); if(b) b.textContent=chkLbl(rows.map(r=>({name:r.name,code:codeOf(r)}))); } const sum=rows.reduce((s,r)=>s+Number(r.pnl||0),0); const st=document.getElementById("fScreenTotal").value; const el=document.getElementById("fCheck");
   if(st===""){ el.innerHTML=`입력 합계 <b class="${cls(sum)}">${fmt(sum)}</b>`; return true; }
   const ok=Math.abs(sum-Number(st))<=TOLERANCE; el.innerHTML=`입력 합계 <b class="${cls(sum)}">${fmt(sum)}</b> · 화면 합계 ${fmt(Number(st))} · ${ok?'<span class="okc">일치</span>':'<span class="warn">차이 있음</span>'}`; return ok; }
 const TAX_RATE=0.002; // 2026 증권거래세(코스피 0.05%+농특세 0.15%, 코스닥 0.20%) · ETF 면제
@@ -1336,8 +1338,42 @@ function normTrade(r,prev,broker){
   Object.keys(t).forEach(k=>t[k]===undefined&&delete t[k]);
   return t;
 }
+/* ---------- v5.41 매매 기록 ↔ 보유 정보 대조 ----------
+   당일 사고판 종목은 보유에 없는 것이 정상이라 그 이유만으로는 알리지 않는다. 기준점이 없는 옛 날짜는 보유를 알 수 없어 대조하지 않는다. */
+const snapsOf=b=>[...Object.values(S.snaps||{}).filter(x=>x.broker===b&&x.asOf),...(S.pos&&S.pos.asOf&&(S.pos.list||[]).some(x=>x.broker===b)?[{broker:b,asOf:S.pos.asOf,list:S.pos.list.filter(x=>x.broker===b)}]:[])].sort((a,b)=>a.asOf<b.asOf?-1:1);
+const qtyIn=(L,k)=>{ const x=L.find(y=>y.key===k); return x?x.qty:0; };
+/* 한 날짜·증권사의 기록을 대조. days=저장될 모습의 전체 기록, saved=이미 저장된 기록 점검이면 true */
+function gapDay(broker,date,rows,days,saved){ const out=[], add=(r,t,c)=>out.push({broker,date,name:nmzP(r.name),t,c:c||"warn"}); const sn=snapsOf(broker), last=sn.length?sn[sn.length-1]:null, base=sn.some(x=>x.asOf<date);
+  const n=v=>Number(v||0), H=base?basePositions(broker,date,{days}):[]; let O=null;
+  const inSnap=!saved&&last&&date<=last.asOf, prev=inSnap?sn.filter(x=>x.asOf<last.asOf).pop():null, cmp=prev&&prev.asOf<date?basePositions(broker,addDays(last.asOf,1),{days,snapTo:last.asOf}):null;
+  rows.forEach(r=>{ if(!r.name) return; const k=keyOf(r), b=n(r.buyQty), q=n(r.sellQty), h=qtyIn(H,k);
+    if(!q&&(n(r.sell)>0||n(r.pnl)!==0)){ add(r,"매도 수량이 비어 있어 보유 수량이 줄지 않습니다"); return; }
+    if(!b&&!q&&n(r.buy)>0){ add(r,"매수 수량이 비어 있어 보유 수량이 늘지 않습니다"); return; }
+    if(base&&q>h+b+0.5){
+      if(h||b){ add(r,`판 수량 ${won(q)}주가 가진 수량보다 많습니다 (전날까지 보유 ${won(h)}주 + 당일 매수 ${won(b)}주)`); return; }
+      const ob=broker==="kiwoom"?"mirae":"kiwoom"; O=O||basePositions(ob,date,{days}); const oq=qtyIn(O,k), nk=cNorm(r.name);
+      const like=H.find(x=>cNorm(x.name)===nk)||(chkFlag(r.name,codeOf(r))?H.find(x=>{ const a=cNorm(x.name); return a.length>1&&nk.length>1&&(a.startsWith(nk)||nk.startsWith(a)); })||H.find(x=>cSim(x.name,r.name)>=0.7):null);
+      if(like){ add(r,`보유 목록의 '${nmzP(like.name)}'(${like.code||"번호 없음"}, ${won(like.qty)}주)와 같은 종목인지 확인해 주세요. 이름이나 번호가 달라 보유 수량이 줄지 않습니다`); return; }
+      if(oq>0){ add(r,`${BRK[broker]} 보유에는 없고 ${BRK[ob]}에 ${won(oq)}주 있습니다. 당일 매매가 아니면 증권사를 확인해 주세요`); return; }
+      add(r,"보유 목록에 없어 당일 사고판 것으로 저장합니다","mu"); return; }
+    if(cmp){ const z=S.days[date+"_"+broker], p=z&&(z.trades||[]).find(y=>keyOf(y)===k); if(p&&n(p.buyQty)===b&&n(p.sellQty)===q) return; // 수량이 그대로면 이미 확인한 기록
+      const e=qtyIn(cmp,k), L=(last.list||[]).find(y=>keyOf(y)===k), a=L?n(L.qty):0; if(Math.abs(e-a)>0.5) add(r,`${last.asOf.slice(5).replace("-","/")} 기준 잔고는 ${won(a)}주인데 매매 기록대로면 ${won(e)}주입니다. 기준일까지의 기록은 보유 수량을 바꾸지 않습니다`); } });
+  return out; }
+const cSim=(a,b)=>{ const x=cGrams(cNorm(a)), y=cGrams(cNorm(b)); let h=0; x.forEach(g=>{ if(y.has(g)) h++; }); return 2*h/((x.size+y.size)||1); };
+function gapDraft(){ const D={}; Object.entries(MD.drafts||{}).forEach(([k,d])=>{ if(d.touched) D[k]=d.rows; }); if(MD.cur){ const r=readRows(); if(r.length) D[MD.cur]=r; else delete D[MD.cur]; }
+  const days={...S.days}, L=Object.entries(D).filter(([k,r])=>r&&r.length).map(([k,r])=>({date:kd(k),broker:kb(k),trades:mergeRows(r)})); L.forEach(z=>days[z.date+"_"+z.broker]=z);
+  return L.sort((a,b)=>a.date<b.date?-1:1).flatMap(z=>gapDay(z.broker,z.date,z.trades,days,false)); }
+const gapLi=x=>`<li><b>${esc(x.name)}</b> <span class="mu">${Number(x.date.slice(5,7))}/${Number(x.date.slice(8))} ${BRK[x.broker]}</span> · ${esc(x.t)}</li>`;
+function gapDraw(){ const el=document.getElementById("fHold"); if(!el||!document.getElementById("modal").classList.contains("open")) return; const G=gapDraft(), W=G.filter(x=>x.c==="warn"), M=G.filter(x=>x.c==="mu");
+  el.innerHTML=(W.length?`<div class="gap"><b class="warn">보유 정보와 맞지 않는 내역 ${W.length}건</b><ul>${W.map(gapLi).join("")}</ul></div>`:"")+(M.length?`<div class="mu sm" style="margin-top:6px">당일 매매로 저장: ${esc([...new Set(M.map(x=>x.name))].join(", "))} (보유 목록에 없는 종목의 매도)</div>`:""); }
+/* 저장된 기록 중 마지막 보유 기준일 뒤의 것만 점검(그 전은 기준점에 이미 반영됨) */
+function gapSaved(){ if(gapSaved.r&&gapSaved.v===S._dv&&gapSaved.px===S.px) return gapSaved.r; const r=[]; ["kiwoom","mirae"].forEach(b=>{ const sn=snapsOf(b), a=sn.length?sn[sn.length-1].asOf:""; if(!a) return;
+    Object.values(S.days).filter(z=>z.broker===b&&!z.noTrade&&z.date>a).sort((x,y)=>x.date<y.date?1:-1).forEach(z=>r.push(...gapDay(b,z.date,z.trades||[],S.days,true).filter(x=>x.c==="warn").map(x=>({...x,id:z.id})))); });
+  gapSaved.v=S._dv; gapSaved.px=S.px; return gapSaved.r=r; }
+function gapHtml(){ const G=gapSaved(); return G.length?`<div class="gap" style="margin-top:10px"><b class="warn">보유 정보와 맞지 않는 매매 기록 ${G.length}건</b><ul>${G.map(x=>gapLi(x).replace("</li>",` <button class="btn sm ghost" data-act="gapFix" data-v="${esc(x.id)}">기록 고치기</button></li>`)).join("")}</ul><div class="mu sm">기록을 고치거나, 장 마감 후 '잔고 캡처로 맞추기'를 하면 사라집니다.</div></div>`:""; }
 async function saveDay(){
   if(!document.getElementById("fDate").value) return toast("날짜를 입력하세요");
+  { const W=gapDraft().filter(x=>x.c==="warn"); if(W.length){ gapDraw(); if(!confirm(`보유 정보와 맞지 않는 내역이 ${W.length}건 있습니다.\n\n${W.slice(0,5).map(x=>`· ${x.name}: ${x.t}`).join("\n")}${W.length>5?`\n· 외 ${W.length-5}건`:""}\n\n그대로 저장할까요?`)){ document.getElementById("fHold").scrollIntoView({block:"center"}); return; } } }
   tableToDraft(); const done=[]; let anyCheck=false; const dates=new Set();
   const keys=Object.keys(MD.drafts).filter(k=>MD.drafts[k].touched).sort();
   for(const k of keys){ const d=MD.drafts[k], date=kd(k), broker=kb(k);
@@ -1422,11 +1458,11 @@ function openPdf(){ const m=document.getElementById("pdfm"); m.classList.add("op
   document.getElementById("pOut").innerHTML=`<div class="mu sm">키움 '잔고 및 거래 명세서', 미래에셋 '거래내역(증명서)' PDF를 올리면 그 기간의 매매 기록을 PDF 값으로 다시 계산해 덮어씁니다. 메모·태그는 그대로 둡니다.</div>`; }
 /* v5.21 종목 식별: 종목코드가 있으면 코드로(에스케이하이닉스=SK하이닉스), 없으면 이름으로 */
 function keyOf(t){ const c=(t&&(t.code||codeOf(t)))||""; return /^\d{6}$/.test(c)?c:nmzP(t&&t.name||""); }
-function basePositions(broker,start){ const pos={}; let from="";
-  let snap=S.pos&&S.pos.list&&S.pos.asOf&&S.pos.asOf<start?{asOf:S.pos.asOf,list:S.pos.list.filter(x=>x.broker===broker)}:null;
-  Object.values(S.snaps||{}).forEach(x=>{ if(x.broker===broker&&x.asOf<start&&(!snap||x.asOf>snap.asOf)) snap={asOf:x.asOf,list:x.list}; }); // v5.21 잔고 캡처 기준점(증권사별)
+function basePositions(broker,start,o={}){ const pos={}, sb=o.snapTo||start; let from=""; // o.days=저장본 대신 볼 기록, o.snapTo=이 날짜 전 기준점만 사용
+  let snap=S.pos&&S.pos.list&&S.pos.asOf&&S.pos.asOf<sb?{asOf:S.pos.asOf,list:S.pos.list.filter(x=>x.broker===broker)}:null;
+  Object.values(S.snaps||{}).forEach(x=>{ if(x.broker===broker&&x.asOf<sb&&(!snap||x.asOf>snap.asOf)) snap={asOf:x.asOf,list:x.list}; }); // v5.21 잔고 캡처 기준점(증권사별)
   if(snap){ from=snap.asOf; snap.list.forEach(x=>{ pos[keyOf(x)]={q:x.qty,c:x.qty*x.avg,code:x.code||codeOf(x)||"",name:nmzP(x.name)}; }); }
-  Object.values(S.days).filter(z=>z.broker===broker&&!z.noTrade&&z.date>from&&z.date<start).sort((a,b)=>a.date<b.date?-1:1).forEach(z=>(z.trades||[]).forEach(t=>{ const k=keyOf(t); const P=pos[k]||(pos[k]={q:0,c:0,code:t.code||codeOf(t)||"",name:nmzP(t.name)}); if(!P.name) P.name=nmzP(t.name);
+  Object.values(o.days||S.days).filter(z=>z.broker===broker&&!z.noTrade&&z.date>from&&z.date<start).sort((a,b)=>a.date<b.date?-1:1).forEach(z=>(z.trades||[]).forEach(t=>{ const k=keyOf(t); const P=pos[k]||(pos[k]={q:0,c:0,code:t.code||codeOf(t)||"",name:nmzP(t.name)}); if(!P.name) P.name=nmzP(t.name);
     const bq=Number(t.buyQty||0), sq=Number(t.sellQty||0); if(bq>0){ P.q+=bq; P.c+=Number(t.buy||0); }
     if(sq>0){ const avg=Number(t.avg)||(P.q?P.c/P.q:0); P.c-=avg*sq; P.q-=sq; if(P.q<=0.5){ P.q=0; P.c=0; } } }));
   return Object.entries(pos).filter(([k,p])=>p.q>0.5).map(([k,p])=>({name:p.name||k,key:k,code:p.code,qty:p.q,avg:p.c/p.q})); }
@@ -1802,6 +1838,7 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "gridO": S.go=v; gridDraw(); break;
     case "closeHoldm": document.getElementById("holdm").classList.remove("open"); break;
     case "holdRead": holdRead(); break;
+    case "gapFix": openModal(v); break;
     case "holdAgain": { const s=shotOf(b.dataset.v); if(s&&s.st==="err"){ s.st="wait"; holdRun([s]); } break; }
     case "holdDrop": holdDrop(b.dataset.v); break;
     case "holdRow": holdRow(b.dataset.v); break;
