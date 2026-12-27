@@ -447,6 +447,7 @@ html,body{overscroll-behavior-y:contain}
  .ql{margin-left:12px}.brand .logo{display:none}
  .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:26px;height:26px}
 }
+.chkt td{vertical-align:top;white-space:normal}.chkt td.nm2,.chkt th.nm2{text-align:left;max-width:none}.chkt .ck{width:26px}.sheet .chkt input[type=checkbox]{width:16px;min-width:0;height:16px;padding:0;vertical-align:-3px;accent-color:var(--ac)}.chkt .cfix{display:block;margin-top:6px}.chkt td .sm{margin-top:4px;word-break:keep-all}#cHint{width:100%}#cOut:empty,#cState:empty{display:none}
 #sAlert a.btn{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 </head>
@@ -471,7 +472,7 @@ html,body{overscroll-behavior-y:contain}
   <div class="mu sm">종목별 확인·수정 — 손익·수익률은 증권사 화면 값이 기준입니다. 매수·매도금액과 비용이 비어 있으면 손익·수익률과 수수료율·거래세(0.20%)로 추정해 채웁니다. 실제 값을 알면 고쳐 넣으세요.</div>
   <div class="scroll"><table id="fTable"><thead><tr><th>종목명</th><th>코드</th><th>매수수량</th><th>매수금액</th><th>매도수량</th><th>매도금액</th><th>손익</th><th>수익률%</th><th>비용</th><th>메모</th><th></th></tr></thead><tbody></tbody></table></div>
   <div class="row sb">
-    <div class="row" style="gap:6px"><button class="btn sm" data-act="addRow">+ 종목 추가</button><button class="btn sm ghost" data-act="mergeRows">같은 종목 합치기</button></div>
+    <div class="row" style="gap:6px"><button class="btn sm" data-act="addRow">+ 종목 추가</button><button class="btn sm ghost" data-act="mergeRows">같은 종목 합치기</button><button class="btn sm" data-act="chkDraft" id="fChk">AI로 종목 확인</button></div>
     <div id="fCheck" class="sm"></div>
   </div>
   <div class="row" style="justify-content:flex-end;gap:8px">
@@ -495,6 +496,14 @@ html,body{overscroll-behavior-y:contain}
   <div id="hOut" style="margin-top:12px"></div>
 </div></div>
 <div class="modal" id="capm"><div class="sheet" id="capBody" style="max-width:1000px"></div></div>
+<div class="modal" id="chkm"><div class="sheet" style="max-width:760px">
+  <div class="row sb"><h2>종목명·종목번호 확인</h2><button class="btn ghost sm" data-act="chkClose">닫기</button></div>
+  <div class="mu sm">체크한 종목을 AI에게 물어보고, 제안을 확인한 뒤 수정합니다. 고칠 종목을 직접 입력해도 됩니다.</div>
+  <div id="cOut"></div>
+  <input id="cHint" placeholder="AI에게 알려 줄 내용 (선택) 예: 철강 회사이고 동양철관일 거야" aria-label="AI에게 알려 줄 내용">
+  <div class="sm" id="cState"></div>
+  <div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-act="chkUndo" id="cUndo" style="display:none">되돌리기</button><button class="btn" data-act="chkAsk" id="cAsk">AI에게 확인 요청</button><button class="btn pri" data-act="chkApply" id="cApply">수정</button></div>
+</div></div>
 <div class="modal" id="setm"><div class="sheet" style="max-width:560px">
   <div class="row sb"><h2>설정</h2><button class="btn ghost sm" data-act="closeSet">닫기</button></div>
   <div id="sInstall" style="padding-bottom:12px"><b>홈 화면에 앱으로 설치</b>
@@ -543,7 +552,7 @@ html,body{overscroll-behavior-y:contain}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, query, where, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, query, where, writeBatch, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyA5IE4j6wvMUd0s0TyLeEOay22ypo83g4Q",
@@ -587,7 +596,7 @@ onAuthStateChanged(auth, async u=>{
   // v5.19: 셀프자산관리 앱이 모아 둔 국내 전 종목 목록(코드·시장·월말/최근 종가) — 같은 github.io 주소라 바로 읽힘
   if(!S.ref) fetch("../Money_management/data/prices_monthly.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.kr) return; const n2c={}, px={}; Object.entries(j.krName||{}).forEach(([c,n])=>{ n2c[nmz(n)]=c; n2c[nmzP(n)]=c; });
     const mi=(j.months||[]).length-1; Object.entries(j.kr).forEach(([c,a])=>{ for(let i=a.length-1;i>=0;i--) if(a[i]!=null){ px[c]=a[i]; break; } });
-    S.ref={mkt:j.krMkt||{},n2c,px,asOf:String(j.updated||"").slice(0,10)}; render(); }).catch(()=>{});
+    S.ref={mkt:j.krMkt||{},nm:j.krName||{},n2c,px,asOf:String(j.updated||"").slice(0,10)}; render(); }).catch(()=>{});
   if(!S.px) fetch("prices.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ if(j.n){ j.n2c={}; Object.entries(j.n).forEach(([c,n])=>{ j.n2c[nmz(n)]=c; j.n2c[nmzP(n)]=c; j.n2c[String(n).replace(/\s+/g,"")]=c; }); } S.px=j; render(); } }).catch(()=>{});
   if(!S.idx) fetch("market-index.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ S.idx=j; render(); } }).catch(()=>{});
   S.unsub.push(onSnapshot(daysCol, snap=>{ S.days={}; snap.forEach(d=>S.days[d.id]={id:d.id,...d.data()}); S._dv=(S._dv||0)+1; render(); }, e=>toast("데이터 읽기 실패: "+e.code)));
@@ -597,7 +606,7 @@ onAuthStateChanged(auth, async u=>{
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","positions"), d=>{ S.pos=d.exists()?d.data():null; S.posOk=true; S._dv=(S._dv||0)+1; render(); }));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","settings"), d=>{ S.settings=d.exists()?d.data():{}; }));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","alert"), d=>{ S.alert=d.exists()?d.data():{}; alertUi(); alertSync(); if(location.hash==="#alert"){ history.replaceState(null,"",location.pathname); openSet(); document.getElementById("sAlert").scrollIntoView(); } }));
-  S.unsub.push(onSnapshot(doc(db,"journal","main","meta","market"), d=>{ S.mkt=d.exists()?(d.data().map||{}):{}; S.codes=d.exists()?(d.data().codes||{}):{}; render(); }));
+  S.unsub.push(onSnapshot(doc(db,"journal","main","meta","market"), d=>{ S.mkt=d.exists()?(d.data().map||{}):{}; S.codes=d.exists()?(d.data().codes||{}):{}; S.nok=d.exists()?(d.data().ok||{}):{}; render(); }));
 });
 function renderLogin(msg){
   document.getElementById("app").innerHTML=`<div class="login">${brandHtml()}<div class="mu">본인 구글 계정으로만 사용할 수 있습니다.</div>${msg?`<div class="warn">${esc(msg)}</div>`:""}<button class="btn pri" data-act="login">구글로 로그인</button>${thmBtn()}</div>`;
@@ -744,7 +753,7 @@ function holdHtml(){
     <tbody>${body}</tbody><tfoot><tr><td class="ck"></td><th class="br">합계</th><td class="nm2"></td><td class="hp"></td><td class="hp"></td><td class="hp"></td><td><b>${won(tot)}</b></td><td class="${cls(pl)}"><b>${priced.length&&evC?pctf(pl/evC*100):""}</b></td><td>${priced.length?`<b>${won(evT)}</b>`:""}</td><td class="${cls(pl)}">${priced.length?`<b>${fmt(pl)}</b>`:""}</td><td class="hp"></td></tr></tfoot></table></div>`:`<div class="empty-box" style="margin-top:12px">보유 종목이 없습니다.</div>`;
   window.__holdG=L.map(x=>({name:x.name,label:nmzP(x.name),code:codeOf(x)||x.code||"",id:idOf(x),since:x.since,ev:x.ev,cost:x.cost}));
   window.__holdL=L.map(idOf); window.__holdAll=all.map(x=>({id:idOf(x),rt:x.rt}));
-  return kp+simCard+simBar+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2><div class="row" style="gap:8px;flex-wrap:wrap">${seg}<select class="hsort" id="hSort" aria-label="정렬 순서">${HSORT.map(([k,l])=>`<option value="${k}" ${k===hs.k+","+hs.d?"selected":""}>${l}</option>`).join("")}</select><button class="btn sm" data-act="openGrid">차트 모아보기</button><button class="btn sm" data-act="openHoldm">잔고 캡처로 맞추기</button></div></div>${tbl}
+  return kp+simCard+simBar+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2><div class="row" style="gap:8px;flex-wrap:wrap">${seg}<select class="hsort" id="hSort" aria-label="정렬 순서">${HSORT.map(([k,l])=>`<option value="${k}" ${k===hs.k+","+hs.d?"selected":""}>${l}</option>`).join("")}</select><button class="btn sm" data-act="chkHold">${chkLbl(chkHoldItems())}</button><button class="btn sm" data-act="openGrid">차트 모아보기</button><button class="btn sm" data-act="openHoldm">잔고 캡처로 맞추기</button></div></div>${tbl}
     <div class="mu sm" style="margin-top:8px">보유 기준점(${[S.pos&&S.pos.asOf,...Object.values(S.snaps||{}).map(x=>x.asOf)].filter(Boolean).sort().pop()||"-"} PDF·잔고 캡처)에 이후 매매 기록을 더해 이동평균으로 계산 · 평균단가는 수수료 포함 원가 · 매수일은 마지막으로 0주가 된 뒤 처음 산 날 · 평가금액·수익률·수익액은 ${pxDate()?pxDate()+" 종가":"종가 미수집"} 기준, 세금·수수료 제외 · 정렬은 위 목록이나 표 제목(종목·매입금액·수익률·평가금액·수익액)을 눌러 바꾸며, 고른 순서는 이 기기에 저장</div></section>`;
 }
 /* ---------- v5.35~5.36 보유 정렬 · 차트 모아보기 ---------- */
@@ -1110,7 +1119,7 @@ function histHtml(name,hl){
 }
 function openHist(name,hl){
   const ts=stockTrades(name); const t=ts[0]||{name};
-  document.getElementById("histBody").innerHTML=`<div class="row sb"><h2>${nameHtml(t)} 매매 복기</h2><button class="btn ghost sm" data-act="closeHist">닫기</button></div>${histHtml(name,hl)}`;
+  document.getElementById("histBody").innerHTML=`<div class="row sb"><h2>${nameHtml(t)} 매매 복기</h2><div class="row" style="gap:6px;flex-wrap:nowrap">${ts.length?`<button class="btn sm" data-act="chkHist" data-n="${esc(name)}">종목 확인</button>`:""}<button class="btn ghost sm" data-act="closeHist">닫기</button></div></div>${histHtml(name,hl)}`;
   document.getElementById("hist").classList.add("open");
 }
 function selPanelHtml(t){
@@ -1258,7 +1267,7 @@ function brokerBadge(){ const el=document.getElementById("fDrafts"); if(!el) ret
   const ks=[...keys].sort(); const multi=new Set(ks.map(kd)).size>1;
   el.innerHTML=ks.map(k=>{ const d=MD.drafts[k]; const n=d?(k===MD.cur?readRows().length:d.rows.length):null; const dl=multi?`${Number(kd(k).slice(5,7))}/${Number(kd(k).slice(8))} `:"";
     return `<button class="tagc ${k===MD.cur?"on":""}" data-act="mDraft" data-v="${k}">${dl}${BRK[kb(k)]}${d&&d.touched?(n?` ${n}종목`:(d.empty?" 거래 없음":"")):""}</button>`; }).join(""); }
-function rowHtml(t={}){ const R=isRealized(t); const nz=x=>x===0?"":x; const v={name:t.name,code:t.code||S.codes[nmz(t.name||"")]||"",buyQty:nz(t.buyQty??(R?"":t.qty)),buy:nz(t.buy),sellQty:nz(t.sellQty??(R?t.qty:"")),sell:nz(t.sell),pnl:R||t.pnl?t.pnl:"",rate:R||t.rate?t.rate:"",fee:t.fee,memo:t.memo};
+function rowHtml(t={}){ const R=isRealized(t); const nz=x=>x===0?"":x; const v={name:t.name,code:t.code||codeOf({name:t.name||""})||"",buyQty:nz(t.buyQty??(R?"":t.qty)),buy:nz(t.buy),sellQty:nz(t.sellQty??(R?t.qty:"")),sell:nz(t.sell),pnl:R||t.pnl?t.pnl:"",rate:R||t.rate?t.rate:"",fee:t.fee,memo:t.memo};
   const f=(k,ty="number")=>`<td><input data-k="${k}" type="${ty}" value="${esc(v[k]??"")}"></td>`;
   return `<tr data-raw="${esc(t._raw||t.name||"")}" data-est="${t.est?1:""}">${f("name","text")}${f("code","text")}${f("buyQty")}${f("buy")}${f("sellQty")}${f("sell")}${f("pnl")}${f("rate")}${f("fee")}${f("memo","text")}<td><button class="btn ghost sm" data-act="delRow">삭제</button></td></tr>`; }
 function openModal(id){
@@ -1272,7 +1281,7 @@ function openModal(id){
   MD.drafts[MD.cur]={rows:readRows(),total:"",touched:!!editing}; check(); brokerBadge();
 }
 function readRows(){ return [...document.querySelectorAll("#fTable tbody tr")].map(tr=>{ const o={_raw:tr.dataset.raw||"",_est:!!tr.dataset.est}; tr.querySelectorAll("input").forEach(i=>{ const k=i.dataset.k; o[k]=i.type==="number"?(i.value===""?null:Number(i.value)):i.value.trim(); }); return o; }).filter(o=>o.name); }
-function check(){ const rows=readRows(); const sum=rows.reduce((s,r)=>s+Number(r.pnl||0),0); const st=document.getElementById("fScreenTotal").value; const el=document.getElementById("fCheck");
+function check(){ const rows=readRows(); { const b=document.getElementById("fChk"); if(b) b.textContent=chkLbl(rows.map(r=>({name:r.name,code:codeOf(r)}))); } const sum=rows.reduce((s,r)=>s+Number(r.pnl||0),0); const st=document.getElementById("fScreenTotal").value; const el=document.getElementById("fCheck");
   if(st===""){ el.innerHTML=`입력 합계 <b class="${cls(sum)}">${fmt(sum)}</b>`; return true; }
   const ok=Math.abs(sum-Number(st))<=TOLERANCE; el.innerHTML=`입력 합계 <b class="${cls(sum)}">${fmt(sum)}</b> · 화면 합계 ${fmt(Number(st))} · ${ok?'<span class="okc">일치</span>':'<span class="warn">차이 있음</span>'}`; return ok; }
 const TAX_RATE=0.002; // 2026 증권거래세(코스피 0.05%+농특세 0.15%, 코스닥 0.20%) · ETF 면제
@@ -1314,6 +1323,7 @@ function normTrade(r,prev,broker){
     const cost=(t.buy&&!(t.buyQty>0))?Number(t.buy):(t.rate&&t.pnl!=null)?t.pnl/(t.rate/100):(t.sell?t.sell-Number(t.fee||0)-(t.pnl||0):0);
     t.qty=sq; t.avg=cost&&sq?Math.round(cost/sq):undefined;
   } else { t.qty=bq||t.qty; t.pnl=t.pnl||0; t.rate=t.rate||0; t.avg=bq&&t.buy?Math.round(t.buy/bq):t.avg; t.sell=t.sell||0; }
+  if(prev&&t.code&&t.code!==prev.code&&offMkt(t.code)) t.market=offMkt(t.code); // v5.39 번호를 고치면 시장도 맞춤
   if(!t.code&&S.codes[nmz(t.name)]) t.code=S.codes[nmz(t.name)];
   Object.keys(t).forEach(k=>t[k]===undefined&&delete t[k]);
   return t;
@@ -1508,7 +1518,7 @@ const AI_PROMPT=`이 이미지는 한국 증권사 앱/HTS의 당일 실현손�
 규칙: 같은 영역·같은 날짜에 같은 종목이 여러 줄(분할 매수·매도, 주문·체결 내역)로 나오면 한 종목으로 합쳐 수량과 금액(체결수량×체결가 또는 주문가)은 합계로, 손익·비용도 합계로 적어라. 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계. 한 영역(또는 한 장)에 여러 날짜의 매매가 섞여 있으면 날짜별로 section을 나누고 각 section의 date를 그 매매일로 적어라(증권사가 같아도 날짜가 다르면 별도 section). market은 화면에 없더라도 그 종목의 상장시장(코스피=KOSPI, 코스닥=KOSDAQ, ETF/ETN=ETF)을 확실히 알면 적고 모르면 null.`;
 /* v5.20: 잘린 종목명(예: KBI동양) → 아는 종목명 중 그 글자로 시작하는 것이 하나면 그 이름으로 */
 function fullName(n){ n=String(n||"").trim(); if(!n) return n; const k=nmz(n);
-  if(S.codes[k]||S.codes[n]||S.mkt[n]||(S.ref&&S.ref.n2c[k])) return n;
+  if(S.codes[k]||S.codes[n]||S.mkt[n]||(S.ref&&S.ref.n2c[k])||(S.px&&S.px.n2c&&S.px.n2c[k])) return n;
   const mine=new Set(); Object.values(S.days).forEach(z=>(z.trades||[]).forEach(t=>mine.add(nmzP(t.name)))); Object.keys(S.codes).forEach(x=>mine.add(nmzP(x)));
   const hit=[...mine].filter(x=>x&&x.length>k.length&&x.startsWith(k)); if(hit.length===1) return hit[0];
   if(S.ref&&k.length>=2){ const h2=Object.keys(S.ref.n2c).filter(x=>x.length>k.length&&x.startsWith(k)); const u=[...new Set(h2.map(x=>S.ref.n2c[x]))]; if(u.length===1) return h2.sort((a,b)=>a.length-b.length)[0]; }
@@ -1556,6 +1566,101 @@ async function aiRead(list){
   st.innerHTML=periodHtml()+(days.length?`<span class="okc">${days.map(d=>`${Number(d.slice(5,7))}/${Number(d.slice(8))}: ${byDate[d].join(", ")}`).join(" · ")} 읽음</span> · 위 버튼으로 날짜·증권사를 바꿔가며 확인 후 저장하면 모두 저장됩니다`:"")+(fails.length?`<div class="warn">읽기 실패: ${esc(fails.join(" / "))}</div>`:"")+warnHtml();
 }
 
+/* ---------- v5.39 종목 확인: 종목명·종목번호를 전 종목 목록과 대조하고, 틀린 것은 Claude에게 물어 고침 ----------
+   AI 답은 그대로 쓰지 않고 전 종목 목록(prices.json·셀프자산관리)에 있는 종목일 때만 제안으로 보여 준다. */
+const CODE_RE=/^[0-9][0-9A-Z]{5}$/;
+const CHK={mode:"",items:[],busy:false,undo:null};
+const cNorm=n=>nmzP(String(n||"").normalize("NFC").replace(/\(주\)|㈜|주식회사/g,"")).replace(/\s+/g,"").toUpperCase();
+function offName(c){ return (S.px&&S.px.n&&S.px.n[c])||(S.ref&&S.ref.nm&&S.ref.nm[c])||""; }
+function offMkt(c){ return (S.px&&S.px.m&&S.px.m[c])||(S.ref&&S.ref.mkt[c])||""; }
+function offPx(c){ return (S.px&&S.px.p&&S.px.p[c])||(S.ref&&S.ref.px[c])||null; }
+let CIX=null; const cGrams=s=>{ const j=s.normalize("NFD"), g=new Set(); for(let i=0;i<j.length-1;i++) g.add(j.slice(i,i+2)); return g; };
+function cIndex(){ if(CIX&&CIX.px===S.px&&CIX.ref===S.ref) return CIX; const nm={...((S.ref&&S.ref.nm)||{}),...((S.px&&S.px.n)||{})}, by=new Map(); const list=Object.entries(nm).map(([c,n])=>{ const k=cNorm(n); if(!by.has(k)) by.set(k,c); return {c,n,k,g:cGrams(k)}; }); return CIX={px:S.px,ref:S.ref,list,by}; }
+function findCode(n){ return cIndex().by.get(cNorm(n))||""; }
+/* 이름이 비슷한 종목 후보(자모 단위 비교라 한 글자 오독도 잡힘) */
+function cCands(name,n){ const k=cNorm(name), g=cGrams(k); if(!k) return []; return cIndex().list.map(x=>{ let h=0; g.forEach(a=>{ if(x.g.has(a)) h++; }); let s=2*h/((g.size+x.g.size)||1); if(x.k.startsWith(k)||k.startsWith(x.k)) s+=0.5; else if(x.k.includes(k)) s+=0.3; return {c:x.c,n:x.n,s}; }).filter(x=>x.s>0.25).sort((a,b)=>b.s-a.s).slice(0,n||8); }
+function chkFlag(name,code){ if(!name||!((S.px&&S.px.n)||(S.ref&&S.ref.nm))) return ""; if(!code) return "종목번호 없음"; if((S.nok||{})[cNorm(name)]===code) return ""; const o=offName(code); if(!o) return "목록에 없는 번호"; return cNorm(o)===cNorm(name)?"":"이름과 번호가 다름"; }
+const cId=x=>(x.broker||"")+"|"+nmzP(x.name)+"|"+(x.code||"");
+function chkPush(m,x){ if(!x.name) return; const id=cId(x), o=m.get(id); if(o){ if(!o.avg&&x.avg) o.avg=x.avg; if(!o.price&&x.price) o.price=x.price; if((x.date||"")>(o.date||"")) o.date=x.date; } else m.set(id,{id,...x}); }
+const trPx=t=>{ const p=buyPx(t)||sellPx(t); return p?Math.round(p):null; };
+/* 저장된 기록에서 (증권사·이름·번호) 묶음을 모음 */
+function chkSaved(keep){ const m=new Map(); const snaps=Object.values(S.snaps||{}).slice(); if(S.pos&&S.pos.list) S.pos.list.forEach(x=>snaps.push({broker:x.broker,asOf:S.pos.asOf,list:[x]}));
+  snaps.forEach(sn=>(sn.list||[]).forEach(x=>{ if(keep(sn.broker,x)) chkPush(m,{broker:sn.broker,name:x.name,code:x.code||codeOf(x)||"",avg:Math.round(x.avg||0)||null,price:x.price||null,date:sn.asOf||""}); }));
+  Object.values(S.days).forEach(z=>(z.trades||[]).forEach(t=>{ if(keep(z.broker,t)) chkPush(m,{broker:z.broker,name:t.name,code:codeOf(t)||"",avg:trPx(t),date:z.date}); })); return [...m.values()]; }
+function chkHoldItems(){ const ks=new Set(holdList().map(x=>x.broker+"|"+x.key)); return chkSaved((b,t)=>ks.has(b+"|"+keyOf(t))); }
+function chkDraftItems(){ const m=new Map(); Object.entries(MD.drafts).forEach(([k,d])=>(d.rows||[]).forEach(r=>chkPush(m,{broker:kb(k),name:r.name,code:codeOf(r)||"",avg:trPx(r),date:kd(k)}))); return [...m.values()]; }
+function chkCapItems(){ const {by}=holdMerged(), m=new Map(); ["kiwoom","mirae"].forEach(b=>by[b].forEach(x=>chkPush(m,{broker:b,name:x.name,code:x.code||"",avg:x.avg||null,price:x.price||null}))); return [...m.values()]; }
+const chkN=L=>L.filter(x=>chkFlag(x.name,x.code)).length;
+const chkLbl=L=>{ const n=chkN(L); return "AI로 종목 확인"+(n?` (${n})`:""); };
+function openChk(mode,name){ let L=[]; if(mode==="draft"){ tableToDraft(); L=chkDraftItems(); } else if(mode==="cap") L=chkCapItems(); else if(mode==="hist") L=chkSaved((b,t)=>nmz(t.name)===nmz(name)); else L=chkHoldItems();
+  if(!L.length) return toast("확인할 종목이 없습니다");
+  L.forEach(x=>{ x.flag=chkFlag(x.name,x.code); x.ask=mode==="hist"||!!x.flag; x.to=null; x.msg=""; x.on=false; x.typed=""; });
+  L.sort((a,b)=>(!!b.flag-!!a.flag)||nmzP(a.name).localeCompare(nmzP(b.name),"ko"));
+  Object.assign(CHK,{mode,items:L,undo:null,all:!L.some(x=>x.ask),done:""}); const h=document.getElementById("cHint"); h.value=""; document.getElementById("cState").textContent=""; chkRender(); document.getElementById("chkm").classList.add("open"); }
+function chkRender(){ const L=CHK.items, vis=L.filter(x=>CHK.all||x.ask||x.to||x.msg), hid=L.length-vis.length, nf=L.filter(x=>x.flag).length;
+  const rows=vis.map(x=>{ const i=L.indexOf(x), t=x.to; const mg=t&&CHK.mode!=="draft"&&L.some(y=>y!==x&&y.broker===x.broker&&(y.to&&y.on?y.to.code:y.code)===t.code);
+    return `<tr><td class="ck"><input type="checkbox" data-chk="ask" data-i="${i}" ${x.ask?"checked":""} aria-label="AI에게 물어볼 종목"></td><td class="nm2"><span class="tag ${x.broker}">${x.broker==="mirae"?"미래":"키움"}</span> <b>${esc(x.name)}</b><span class="cd">${esc(x.code||"번호 없음")}</span>${x.flag?`<div class="warn sm">${x.flag}${x.code&&offName(x.code)?` · ${esc(x.code)}은 ${esc(offName(x.code))}`:""}</div>`:""}</td>
+      <td class="nm2"><input data-chk="to" data-i="${i}" list="cdl${i}" value="${esc(x.typed||(t?t.name:""))}" placeholder="종목명 또는 번호" aria-label="고칠 종목"><datalist id="cdl${i}">${(x.flag||t||x.typed?cCands(x.name,8):[]).map(c=>`<option value="${esc(c.n)}">${esc(c.c)}</option>`).join("")}</datalist>
+      ${t?`<label class="sm cfix"><input type="checkbox" data-chk="on" data-i="${i}" ${x.on?"checked":""}> <b>${esc(t.name)}</b> <span class="cd">${esc(t.code)}</span> 으로 수정</label>`:""}${x.msg?`<div class="sm ${x.st==="ok"?"okc":x.st==="no"?"warn":"mu"}">${esc(x.msg)}</div>`:""}${mg?`<div class="mu sm">이미 있는 같은 종목과 합쳐집니다</div>`:""}</td></tr>`; }).join("");
+  document.getElementById("cOut").innerHTML=(CHK.done?`<div class="okc">${esc(CHK.done)}</div>`:`<div class="sm">${nf?`<span class="warn">확인이 필요한 종목 ${nf}개</span>`:`<span class="okc">전 종목 목록과 어긋나는 종목이 없습니다</span>`}</div>`)+
+    `<div class="scroll"><table class="stk chkt"><thead><tr><th class="ck"></th><th class="nm2">지금 기록</th><th class="nm2">고칠 종목</th></tr></thead><tbody>${rows}</tbody></table></div>${hid?`<button class="btn sm ghost" data-act="chkAll">나머지 ${hid}종목도 보기</button>`:""}`;
+  const na=L.filter(x=>x.ask).length, on=L.filter(x=>x.to&&x.on).length;
+  const a=document.getElementById("cAsk"), p=document.getElementById("cApply"); a.textContent=`AI에게 확인 요청${na?` (${na})`:""}`; a.disabled=CHK.busy||!na; p.textContent=`선택한 ${on}건 수정`; p.disabled=CHK.busy||!on; document.getElementById("cUndo").style.display=CHK.undo?"":"none"; }
+function chkSet(x,code){ const n=offName(code); if(!n) return false; if(code===x.code&&cNorm(n)===cNorm(x.name)){ x.to=null; x.on=false; return true; } x.to={code,name:n,mkt:offMkt(code)}; x.on=true; return true; }
+document.addEventListener("change",e=>{ const t=e.target, k=t&&t.dataset&&t.dataset.chk; if(!k) return; const x=CHK.items[t.dataset.i]; if(!x) return;
+  if(k==="ask") x.ask=t.checked; else if(k==="on") x.on=t.checked;
+  else { const v=t.value.trim(), c=v.toUpperCase().replace(/^A(?=\d)/,""); x.typed=v; x.to=null; x.on=false; x.msg=""; x.st=""; if(v){ const code=CODE_RE.test(c)&&offName(c)?c:findCode(v); if(code&&chkSet(x,code)){ x.typed=""; if(!x.to){ x.st="ok"; x.msg="지금 기록과 같습니다"; } } else { x.st="no"; x.msg="목록에서 찾지 못했습니다. 정식 종목명이나 6자리 번호를 넣어 주세요"; } } }
+  chkRender(); });
+const CHK_PROMPT=`너는 한국 주식 매매일지의 종목명·종목번호를 바로잡는 검수자다. 증권사 캡처를 읽는 과정에서 종목명이 잘리거나 글자가 잘못 읽히고, 종목번호가 비거나 틀릴 수 있다.
+입력 items의 각 항목: i=번호, name=기록된 종목명, code=기록된 종목번호(비어 있을 수 있음), codeName=그 번호의 실제 종목명, codeClose=그 번호의 최근 종가, tradePrice=내 매매 단가, price=캡처의 현재가, date=매매일, cands=이름이 비슷한 상장 종목 [번호, 종목명, 최근 종가].
+판단 기준:
+- 이름의 잘림·오독·옛 사명·법인명 표기(에스케이하이닉스=SK하이닉스)를 고려하고, 단가와 종가의 수준이 맞는지로 후보를 가려라. 단가는 과거 값이라 어느 정도 차이는 정상이다.
+- 보통주와 우선주, 비슷한 이름의 ETF를 구분하라.
+- 이름과 번호가 서로 다른 종목을 가리키면 단가가 맞는 쪽을 골라라.
+- cands에 없는 종목도 확실하면 답해도 된다. 확실하지 않으면 추측하지 말고 unknown으로 답하라.
+verdict: ok=이름과 번호가 같은 종목이고 고칠 것 없음(법인명 표기 차이 포함), fix=이름이나 번호를 고쳐야 함, unknown=판단 불가.
+hint가 있으면 사용자가 알려 준 내용이므로 우선 참고하라.
+아래 JSON 하나만 출력하라. 설명·코드블록 금지. reason은 한국어 40자 이내.
+{"results":[{"i":번호,"verdict":"ok|fix|unknown","code":"맞는 종목번호 또는 null","name":"맞는 정식 종목명 또는 null","reason":"근거"}]}`;
+async function chkCall(key,items,hint){ const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:(S.settings.model||"claude-sonnet-5-5"),max_tokens:16000,output_config:{effort:"medium"},messages:[{role:"user",content:CHK_PROMPT+"\n\n"+JSON.stringify({hint:hint||null,items})}]})});
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status)); if(j.stop_reason==="max_tokens") throw new Error("답이 너무 길어 끊겼습니다. 종목 수를 줄여 주세요");
+  const m=(j.content||[]).map(c=>c.text||"").join("").match(/\{[\s\S]*\}/); if(!m) throw new Error("결과를 해석하지 못했습니다"); return JSON.parse(m[0]).results||[]; }
+async function chkAsk(){ if(CHK.busy) return; const st=document.getElementById("cState"), key=S.settings&&S.settings.anthropicKey; if(!key){ st.textContent="설정(톱니바퀴)에서 Claude API 키를 먼저 넣어 주세요. 고칠 종목을 직접 입력하는 것은 키 없이도 됩니다"; return; }
+  const L=CHK.items, ask=L.filter(x=>x.ask); if(!ask.length) return; const hint=document.getElementById("cHint").value.trim(); const errs=[]; CHK.busy=true; CHK.done=""; CHK.undo=null; chkRender();
+  try{ for(let p=0;p<ask.length;p+=20){ st.textContent=`Claude가 확인하는 중… (${Math.min(p+20,ask.length)}/${ask.length})`; const part=ask.slice(p,p+20);
+      try{ const res=await chkCall(key,part.map((x,n)=>({i:n,name:x.name,code:x.code||null,codeName:offName(x.code)||null,codeClose:offPx(x.code),tradePrice:x.avg||null,price:x.price||null,date:x.date||null,cands:cCands(x.name,8).map(c=>[c.c,c.n,offPx(c.c)])})),hint);
+        part.forEach((x,n)=>chkTake(x,res.find(r=>Number(r.i)===n))); }catch(e){ errs.push(e.message||String(e)); } } }
+  finally{ CHK.busy=false; }
+  if(CHK.items!==L) return; st.innerHTML=errs.length?`<span class="warn">확인 실패: ${esc([...new Set(errs)].join(" / "))}</span>`:""; chkRender(); chkOk(ask.filter(x=>x.st==="ok")).catch(()=>{}); }
+/* AI 답 검증: 번호와 이름이 전 종목 목록에서 같은 종목일 때만 제안. 어긋나면 이름 쪽을 따르고, 목록에 없으면 제안하지 않음 */
+function chkTake(x,r){ x.to=null; x.on=false; x.typed=""; x.st="no"; x.msg="AI가 이 종목을 판단하지 못했습니다. 직접 입력해 주세요"; if(!r) return; const why=String(r.reason||"").slice(0,80);
+  if(r.verdict==="ok"&&offName(x.code)){ x.st="ok"; x.msg="맞는 종목입니다"+(why?" · "+why:""); return; }
+  if(r.verdict==="fix"){ let c=String(r.code||"").toUpperCase().replace(/^A(?=\d)/,""); if(!offName(c)||(r.name&&cNorm(offName(c))!==cNorm(r.name))) c=r.name?findCode(r.name):""; if(c&&chkSet(x,c)){ x.st=x.to?"fix":"ok"; x.msg=why||(x.to?"":"맞는 종목입니다"); return; } x.msg="AI가 제안한 종목이 상장 목록에 없어 반영하지 않았습니다. 직접 확인해 주세요"; return; }
+  if(why) x.msg="판단 불가 · "+why; }
+async function chkOk(L){ if(!L.length) return; const ok={}; L.forEach(x=>{ const k=cNorm(x.name); if(k&&x.code){ ok[k]=x.code; (S.nok||(S.nok={}))[k]=x.code; } x.flag=""; }); if(!Object.keys(ok).length) return; await setDoc(doc(db,"journal","main","meta","market"),{ok},{merge:true}); }
+/* 이름→번호 기억도 함께 고침. 옛 이름이 다른 상장 종목의 정식 이름이면 그 종목의 번호로 되돌려 놓음 */
+function chkMaps(ch){ const map={}, codes={}, old={map:{},codes:{}}; const put=(n,c)=>{ if(!n||!c) return; const mk=offMkt(c); [n,nmz(n)].forEach(k=>{ if(!k) return; codes[k]=c; if(mk) map[k]=mk; }); };
+  ch.forEach(x=>put(x.name,findCode(x.name)||x.to.code)); ch.forEach(x=>put(x.to.name,x.to.code));
+  Object.keys(map).forEach(k=>old.map[k]=k in S.mkt?S.mkt[k]:deleteField()); Object.keys(codes).forEach(k=>old.codes[k]=k in S.codes?S.codes[k]:deleteField()); return {now:{map,codes},old}; }
+const mkRef=()=>doc(db,"journal","main","meta","market");
+async function chkApply(){ const ch=CHK.items.filter(x=>x.to&&x.on); if(!ch.length||CHK.busy) return; const by=new Map(ch.map(x=>[x.id,x.to])); const M=chkMaps(ch); const mode=CHK.mode;
+  const fix=(b,t)=>by.get(cId({broker:b,name:t.name,code:codeOf(t)||""})); CHK.busy=true; chkRender();
+  try{
+    if(mode==="draft"){ Object.entries(MD.drafts).forEach(([k,d])=>(d.rows||[]).forEach(r=>{ const n=fix(kb(k),r); if(n){ r.name=n.name; r.code=n.code; } })); await setDoc(mkRef(),M.now,{merge:true}); loadDraft(MD.cur); chkClose(); toast(`${ch.length}종목을 고쳤습니다. 저장을 누르면 기록됩니다`); return; }
+    if(mode==="cap"){ HM.res.forEach(o=>{ const b=capBrk(o); (o.rows||[]).forEach(r=>{ const c=capRow(r); const n=by.get(cId({broker:b,...c})); if(n){ r.name=n.name; r.code=n.code; } }); }); await setDoc(mkRef(),M.now,{merge:true}); holdRender(); chkClose(); toast(`${ch.length}종목을 고쳤습니다. '이 잔고로 반영'을 누르면 저장됩니다`); return; }
+    const ops=[], un=[]; let nt=0;
+    Object.values(S.days).forEach(z=>{ let hit=0; const trades=(z.trades||[]).map(t=>{ const n=fix(z.broker,t); if(!n) return t; hit++; const o={...t,name:n.name,code:n.code}; if(n.mkt) o.market=n.mkt; else delete o.market; return o; }); if(hit){ nt+=hit; ops.push([doc(daysCol,z.id),{trades}]); un.push([doc(daysCol,z.id),{trades:z.trades}]); } });
+    const relist=(L,brk)=>{ let hit=false; const out=[], seen=new Map(); L.forEach(x=>{ const b=brk||x.broker, n=fix(b,x); if(n) hit=true; const o=n?{...x,name:nmzP(n.name),code:n.code}:{...x}; const k=b+"|"+keyOf(o), p=seen.get(k); if(p&&(n||p._f)){ const q=p.o.qty+o.qty; p.o.avg=q?(p.o.avg*p.o.qty+o.avg*o.qty)/q:p.o.avg; p.o.qty=q; return; } seen.set(k,{o,_f:!!n}); out.push(o); }); return hit?out:null; };
+    const s={}, so={}; Object.entries(S.snaps||{}).forEach(([k,sn])=>{ const l=relist(sn.list||[],sn.broker); if(l){ s[k]={list:l}; so[k]={list:sn.list}; } }); if(Object.keys(s).length){ const R=doc(db,"journal","main","meta","snaps"); ops.push([R,{s}]); un.push([R,{s:so}]); }
+    if(S.pos&&S.pos.list){ const l=relist(S.pos.list,""); if(l){ const R=doc(db,"journal","main","meta","positions"); ops.push([R,{list:l}]); un.push([R,{list:S.pos.list}]); } }
+    ops.push([mkRef(),M.now]); un.push([mkRef(),M.old]);
+    await chkWrite(ops); ch.forEach(x=>{ x.name=x.to.name; x.code=x.to.code; x.id=cId(x); x.flag=""; x.to=null; x.on=false; x.ask=false; x.st="ok"; x.msg="수정했습니다"; });
+    CHK.undo=un; CHK.done=`${ch.length}종목을 고쳤습니다 (매매 기록 ${nt}건). 잘못 고쳤으면 아래 되돌리기를 누르세요`; document.getElementById("hist").classList.remove("open");
+  } finally{ CHK.busy=false; chkRender(); } }
+async function chkWrite(ops){ for(let i=0;i<ops.length;i+=400){ const b=writeBatch(db); ops.slice(i,i+400).forEach(([r,d])=>b.set(r,d,{merge:true})); await b.commit(); } }
+async function chkUndo(){ const u=CHK.undo; if(!u) return; await chkWrite(u); CHK.undo=null; chkClose(); toast("고치기 전으로 되돌렸습니다"); }
+function chkClose(){ document.getElementById("chkm").classList.remove("open"); }
+
 /* ---------- v5.21 잔고 캡처로 보유 맞추기 ---------- */
 const HOLD_PROMPT=`이 이미지는 한국 증권사 HTS/앱의 '잔고(보유 종목)' 화면 캡처다. 키움 영웅문 [0338] 실시간 잔고·계좌평가 화면은 kiwoom, 미래에셋 카이로스 [0621] 종합잔고조회·M-STOCK 잔고 화면은 mirae. 창 제목의 화면번호·로고로 판단하고 모르면 unknown.
 아래 JSON 하나만 출력하라(설명·코드블록 금지).
@@ -1575,10 +1680,12 @@ async function holdRead(list){ const key=S.settings&&S.settings.anthropicKey; co
   HQ.push(...files); if(HQbusy) return; HQbusy=true;
   try{ while(HQ.length){ const f=HQ.shift(); st.textContent=`읽는 중… (남은 ${HQ.length+1}장)`; try{ HM.res.push(await holdReadOne(f,key)); }catch(e){ toast("읽기 실패: "+(e.message||e)); } holdRender(); } st.textContent=`${HM.res.length}장 읽음`; }
   finally{ HQbusy=false; } }
+const capBrk=o=>o.broker==="kiwoom"||o.broker==="mirae"?o.broker:(o.rows||[]).some(r=>/^\d{6}$/.test(r.code||""))?"mirae":"kiwoom";
+const capRow=r=>{ const k=nmzP(fullName(r.name)); return {name:k,code:(CODE_RE.test(r.code||"")?r.code:"")||codeOf({name:k})}; };
 function holdMerged(){ const by={kiwoom:new Map(),mirae:new Map()}, tot={kiwoom:{},mirae:{}};
-  HM.res.forEach(o=>{ let b=o.broker; if(b!=="kiwoom"&&b!=="mirae") b=(o.rows||[]).some(r=>/^\d{6}$/.test(r.code||""))?"mirae":"kiwoom";
+  HM.res.forEach(o=>{ const b=capBrk(o);
     if(o.totalBuy) tot[b].buy=o.totalBuy; if(o.totalEval) tot[b].ev=o.totalEval;
-    (o.rows||[]).forEach(r=>{ const name=fullName(r.name); const k=nmzP(name); if(!k||!(Number(r.qty)>0)) return; const code=(/^\d{6}$/.test(r.code||"")?r.code:"")||codeOf({name:k}); by[b].set(code||k,{name:k,code,qty:Number(r.qty),avg:Number(r.avg)||0,price:Number(r.price)||0}); }); });
+    (o.rows||[]).forEach(r=>{ const {name:k,code}=capRow(r); if(!k||!(Number(r.qty)>0)) return; by[b].set(code||k,{name:k,code,qty:Number(r.qty),avg:Number(r.avg)||0,price:Number(r.price)||0}); }); });
   return {by,tot}; }
 function holdRender(){ const {by,tot}=holdMerged(); const date=document.getElementById("hDate").value; const out=[];
   ["kiwoom","mirae"].forEach(b=>{ const cap=by[b]; if(!cap.size) return; const app=new Map(basePositions(b,addDays(date,1)).map(x=>[x.key,x]));
@@ -1591,7 +1698,7 @@ function holdRender(){ const {by,tot}=holdMerged(); const date=document.getEleme
     out.push(`<section class="card" style="margin-top:10px"><div class="row sb" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">${BRK[b]} · 잔고 ${cap.size}종목 · 앱 ${app.size}종목 · 일치 ${ok}</h3><span class="sm">${chk}</span></div>
       <div class="scroll"><table class="stk"><thead><tr><th class="nm2">종목</th><th>앱 수량</th><th>잔고 수량</th><th>앱 단가</th><th>잔고 단가</th><th>현재가</th><th>상태</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nm2">${esc(r.k)}</td><td>${r.a?won(r.a.qty):"-"}</td><td><b>${r.c?won(r.c.qty):"-"}</b></td><td>${r.a?won(Math.round(r.a.avg)):"-"}</td><td><b>${r.c?won(r.c.avg):"-"}</b></td><td>${r.c&&r.c.price?won(r.c.price):"-"}</td><td class="${r.cl}">${r.st}</td></tr>`).join("")}</tbody></table></div>
       <div class="mu sm">읽은 합계: 매입 ${won(Math.round(sb))}원 · 평가 ${won(se)}원</div></section>`); });
-  document.getElementById("hOut").innerHTML=out.join("")+(out.length?`<div class="row" style="margin-top:12px;gap:8px;justify-content:flex-end"><span class="mu sm">반영하면 ${date} 장 마감 기준 보유 목록이 잔고 화면 값으로 바뀌고, 현재가는 그날 종가로 씁니다. 매매 기록은 바뀌지 않습니다.</span><button class="btn pri" data-act="holdApply">이 잔고로 반영</button></div>`:""); }
+  document.getElementById("hOut").innerHTML=out.join("")+(out.length?`<div class="row" style="margin-top:12px;gap:8px;justify-content:flex-end"><span class="mu sm">반영하면 ${date} 장 마감 기준 보유 목록이 잔고 화면 값으로 바뀌고, 현재가는 그날 종가로 씁니다. 매매 기록은 바뀌지 않습니다.</span><button class="btn" data-act="chkCap">${chkLbl(chkCapItems())}</button><button class="btn pri" data-act="holdApply">이 잔고로 반영</button></div>`:""); }
 async function holdApply(){ const {by}=holdMerged(); const date=document.getElementById("hDate").value; if(!date) return toast("기준일을 넣어 주세요");
   const upd={}; let n=0; ["kiwoom","mirae"].forEach(b=>{ const cap=[...by[b].values()]; if(!cap.length) return; n++; upd[b+"_"+date]={broker:b,asOf:date,list:cap.map(x=>({name:x.name,code:x.code,qty:x.qty,avg:x.avg,price:x.price}))}; });
   if(!n) return; await setDoc(doc(db,"journal","main","meta","snaps"),{s:upd,updatedAt:serverTimestamp()},{merge:true});
@@ -1626,7 +1733,7 @@ async function pasteFromClipboard(){ try{ if(!navigator.clipboard||!navigator.cl
 /* v5.27 키보드: Esc = 캡처 보기 등 창 닫기, ←/→ = 날짜 이동(캡처 보기가 열려 있으면 그 날짜 캡처로) */
 document.addEventListener("keydown",e=>{ const t=e.target; if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)) return; if(e.ctrlKey||e.metaKey||e.altKey) return;
   const isOpen=id=>{ const m=document.getElementById(id); return m&&m.classList.contains("open"); }; const capOpen=isOpen("capm");
-  if(e.key==="Escape"){ for(const id of ["capm","setm","holdm","pdfm","hist","gridm"]) if(isOpen(id)){ document.getElementById(id).classList.remove("open"); e.preventDefault(); return; } return; }
+  if(e.key==="Escape"){ for(const id of ["chkm","capm","setm","holdm","pdfm","hist","gridm"]) if(isOpen(id)){ document.getElementById(id).classList.remove("open"); e.preventDefault(); return; } return; }
   if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return; if(!S.user||S.tab==="hold") return;
   if(!capOpen&&["modal","setm","holdm","pdfm"].some(isOpen)) return;
   const n=e.key==="ArrowLeft"?-1:1; let nd=capOpen?(n<0?prevWeekday(S.date):nextWeekday(S.date)):shiftDate(n); if(nd>todayStr()) return;
@@ -1651,6 +1758,15 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "closeHoldm": document.getElementById("holdm").classList.remove("open"); break;
     case "holdRead": holdRead(); break;
     case "holdApply": holdApply().catch(err=>toast("반영 실패: "+(err.code||err.message))); break;
+    case "chkDraft": openChk("draft"); break;
+    case "chkCap": openChk("cap"); break;
+    case "chkHold": openChk("hold"); break;
+    case "chkHist": openChk("hist",b.dataset.n); break;
+    case "chkAll": CHK.all=true; chkRender(); break;
+    case "chkClose": chkClose(); break;
+    case "chkAsk": chkAsk(); break;
+    case "chkApply": chkApply().catch(err=>toast("수정 실패: "+(err.code||err.message))); break;
+    case "chkUndo": chkUndo().catch(err=>toast("되돌리기 실패: "+(err.code||err.message))); break;
     case "login": login(); break;
     case "logout": signOut(auth); break;
     case "theme": toggleTheme(); break;
