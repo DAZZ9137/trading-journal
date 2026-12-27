@@ -448,6 +448,13 @@ html,body{overscroll-behavior-y:contain}
  .ql a,.mast .rt .btn.sm,.mast .rt .thm{width:26px;height:26px}
 }
 .chkt td{vertical-align:top;white-space:normal}.chkt td.nm2,.chkt th.nm2{text-align:left;max-width:none}.chkt .ck{width:26px}.sheet .chkt input[type=checkbox]{width:16px;min-width:0;height:16px;padding:0;vertical-align:-3px;accent-color:var(--ac)}.chkt .cfix{display:block;margin-top:6px}.chkt td .sm{margin-top:4px;word-break:keep-all}#cHint{width:100%}#cOut:empty,#cState:empty{display:none}
+/* v5.40 잔고 캡처: 원본과 읽은 값 나란히 */
+.hshot{border-top:1px solid var(--line);padding:12px 0}.hvg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start;margin-top:8px}
+.hvi{position:sticky;top:0;max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card2);z-index:1}.hvi img{display:block;width:100%;cursor:zoom-in}.hvi.z img{width:200%;max-width:none;cursor:zoom-out}
+.hvt td,.hvt th{padding:4px 3px!important;font-size:13px}.hvt td{vertical-align:top}.hvt .no{width:22px;color:var(--mu);text-align:center!important;padding-top:10px!important}.hvt .st{text-align:left!important;white-space:normal;word-break:keep-all;font-size:12px;min-width:84px;padding-top:9px!important}
+#holdm .hvt input{min-width:0;width:100%;padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}#holdm .hvt .nm2 input{text-align:left}#holdm .hvt .nm2{min-width:104px;max-width:none}.hvt .q{width:58px}.hvt .p{width:80px}.hvt .nm2 .cd{display:block;margin:2px 0 0 6px}.hvt tr.bad{background:color-mix(in srgb,#E0A35B 13%,transparent)}
+@media(max-width:900px){.hvg{grid-template-columns:minmax(0,1fr)}.hvi{max-height:38vh}}
+@media(max-width:640px){#holdm .hvt input{font-size:12px;padding:5px 2px}#holdm .hvt .nm2{min-width:78px}.hvt .q{width:38px}.hvt .p{width:66px}.hvt .no{width:16px}.hvt .st{min-width:62px;font-size:11px}}
 #sAlert a.btn{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 </head>
@@ -488,12 +495,13 @@ html,body{overscroll-behavior-y:contain}
   <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:center"><label class="mu sm">PDF 비밀번호 <input type="password" id="pPw" autocomplete="off" style="width:160px"></label><label class="mu sm"><input type="checkbox" id="pSavePw"> 비밀번호 저장</label><button class="btn sm ghost" data-act="backupJson" title="반영 전 전체 백업">반영 전 백업</button><label class="mu sm" title="키움·미래에셋 거래내역서의 거래일자는 결제일(매매일+2거래일)입니다. 앱은 매매일로 바꿔 넣습니다."><input type="checkbox" id="pNoShift"> 날짜를 결제일 그대로 쓰기</label><button class="btn pri sm" data-act="readPdf">읽기</button></div>
   <div id="pOut" style="margin-top:12px"></div>
 </div></div>
-<div class="modal" id="holdm"><div class="sheet" style="max-width:900px">
+<div class="modal" id="holdm"><div class="sheet" style="max-width:1280px">
   <div class="row sb"><h2>잔고 캡처로 보유 종목 맞추기</h2><button class="btn ghost sm" data-act="closeHoldm">닫기</button></div>
-  <div class="mu sm" style="margin-top:4px">증권사 잔고 화면(키움 [0338] 실시간 잔고, 미래에셋 [0621] 종합잔고 등)을 스크롤하며 여러 장 캡처해 넣으면, 종목·수량·평균단가·현재가를 읽어 앱의 보유 목록과 비교합니다. 반영하면 그 날짜 장 마감 기준 보유 목록의 기준점이 됩니다.</div>
+  <div class="mu sm" style="margin-top:4px">증권사 잔고 화면(키움 [0338] 실시간 잔고, 미래에셋 [0621] 종합잔고 등)을 스크롤하며 여러 장 캡처해 넣으면, 종목·수량·평균단가·현재가를 읽어 앱의 보유 목록과 비교합니다. 읽은 값은 원본 캡처 옆에 표시되며 바로 고칠 수 있습니다. 반영하면 그 날짜 장 마감 기준 보유 목록의 기준점이 됩니다.</div>
   <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px;align-items:center"><label class="mu sm">기준일(장 마감 후 잔고) <input type="date" id="hDate"></label><input type="file" id="hImg" accept="image/*" multiple><button class="btn sm" data-act="holdPaste">붙여넣기</button><button class="btn pri sm" data-act="holdRead">Claude로 읽기</button><span class="mu sm" id="hState"></span></div>
   <div class="mu sm pc-only" style="margin-top:4px">PC: 잔고 화면을 캡처해 이 창에서 <b>Ctrl+V</b> 하면 바로 읽습니다. 여러 장 연달아 붙여넣어도 됩니다.</div>
-  <div id="hOut" style="margin-top:12px"></div>
+  <div id="hShots"></div>
+  <div id="hOut"></div>
 </div></div>
 <div class="modal" id="capm"><div class="sheet" id="capBody" style="max-width:1000px"></div></div>
 <div class="modal" id="chkm"><div class="sheet" style="max-width:760px">
@@ -1667,30 +1675,63 @@ function chkClose(){ document.getElementById("chkm").classList.remove("open"); }
 /* ---------- v5.21 잔고 캡처로 보유 맞추기 ---------- */
 const HOLD_PROMPT=`이 이미지는 한국 증권사 HTS/앱의 '잔고(보유 종목)' 화면 캡처다. 키움 영웅문 [0338] 실시간 잔고·계좌평가 화면은 kiwoom, 미래에셋 카이로스 [0621] 종합잔고조회·M-STOCK 잔고 화면은 mirae. 창 제목의 화면번호·로고로 판단하고 모르면 unknown.
 아래 JSON 하나만 출력하라(설명·코드블록 금지).
-{"broker":"kiwoom|mirae|unknown","totalBuy":총매입금액|null,"totalEval":총평가금액|null,"rows":[{"name":"종목명","code":"6자리 종목코드 또는 null","qty":보유수량,"avg":평균단가(매입가),"price":현재가,"buyAmt":매입금액|null,"evalAmt":평가금액|null}]}
-규칙: 숫자는 쉼표 없이. 화면에 보이는 행만, 잘린 종목명은 보이는 그대로. 종목번호가 'A005930'처럼 보이면 code는 '005930'. 총매입·총평가는 상단 합계 칸(키움 '총매입'·'총평가', 미래에셋 '주식평가금액' 등) 값, 없으면 null.`;
-const HM={files:[],res:[]};
+{"broker":"kiwoom|mirae|unknown","totalBuy":총매입금액|null,"totalEval":총평가금액|null,"rows":[{"name":"종목명","code":"6자리 종목코드 또는 null","qty":보유수량,"avg":평균단가(매입가),"price":현재가,"buyAmt":매입금액|null,"evalAmt":평가금액|null,"pnl":평가손익|null}]}
+규칙: 숫자는 쉼표 없이. 손실은 음수. 매입금액·평가금액·평가손익은 화면에 그 칸이 있을 때 보이는 값을 그대로 적고, 계산해서 채우지 마라(검산에 쓴다). rows는 화면의 위에서 아래 순서로. 화면에 보이는 행만, 잘린 종목명은 보이는 그대로. 종목번호가 'A005930'처럼 보이면 code는 '005930'. 총매입·총평가는 상단 합계 칸(키움 '총매입'·'총평가', 미래에셋 '주식평가금액' 등) 값, 없으면 null.`;
+/* v5.40 캡처 한 장 = shot{id,url,f,st:wait|read|ok|err,msg,o:읽은 결과}. 화면에서 고친 값은 o.rows에 바로 들어간다 */
+const HM={shots:[],seq:0,get res(){ return this.shots.filter(s=>s.o).map(s=>s.o); }};
 function holdDefDate(){ const k=new Date(Date.now()+9*3600e3); let d=k.toISOString().slice(0,10); const hm=k.getUTCHours()*60+k.getUTCMinutes(); const wd=k.getUTCDay();
   if(wd===0||wd===6||hm<15*60+40){ const x=new Date(d+"T00:00:00Z"); do{ x.setUTCDate(x.getUTCDate()-1); }while([0,6].includes(x.getUTCDay())); d=x.toISOString().slice(0,10); } return d; }
-function openHoldm(){ HM.files=[]; HM.res=[]; document.getElementById("hDate").value=holdDefDate(); document.getElementById("hImg").value=""; document.getElementById("hOut").innerHTML=""; document.getElementById("hState").textContent=""; document.getElementById("holdm").classList.add("open"); }
+function openHoldm(){ HM.shots.forEach(s=>URL.revokeObjectURL(s.url)); HM.shots=[]; HQ.length=0; document.getElementById("hShots").innerHTML=""; document.getElementById("hDate").value=holdDefDate(); document.getElementById("hImg").value=""; document.getElementById("hOut").innerHTML=""; document.getElementById("hState").textContent=""; document.getElementById("holdm").classList.add("open"); }
 async function holdReadOne(f,key){ const data=await imgToB64(f);
-  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:(S.settings.model||"claude-sonnet-5-5"),max_tokens:6000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:HOLD_PROMPT}]}]})});
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:(S.settings.model||"claude-sonnet-5-5"),max_tokens:16000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:HOLD_PROMPT}]}]})});
   const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  if(j.stop_reason==="max_tokens") throw new Error("답이 너무 길어 끊겼습니다. 캡처를 나눠 넣어 주세요");
   const txt=(j.content||[]).map(c=>c.text||"").join(""); const m=txt.match(/\{[\s\S]*\}/); if(!m) throw new Error("결과를 해석하지 못했습니다"); return JSON.parse(m[0]); }
 const HQ=[]; let HQbusy=false;
-async function holdRead(list){ const key=S.settings&&S.settings.anthropicKey; const st=document.getElementById("hState"); if(!key){ st.textContent="설정에서 Claude API 키를 먼저 넣어 주세요"; return; }
-  const files=list||[...document.getElementById("hImg").files]; if(!files.length) return toast("잔고 캡처를 먼저 넣어 주세요");
-  HQ.push(...files); if(HQbusy) return; HQbusy=true;
-  try{ while(HQ.length){ const f=HQ.shift(); st.textContent=`읽는 중… (남은 ${HQ.length+1}장)`; try{ HM.res.push(await holdReadOne(f,key)); }catch(e){ toast("읽기 실패: "+(e.message||e)); } holdRender(); } st.textContent=`${HM.res.length}장 읽음`; }
-  finally{ HQbusy=false; } }
+async function holdRead(list){ const key=S.settings&&S.settings.anthropicKey; const st=document.getElementById("hState"); if(!key){ st.innerHTML=`<span class="warn">설정에서 Claude API 키를 먼저 넣어 주세요</span>`; return; }
+  const inp=document.getElementById("hImg"), files=list||[...inp.files]; if(!files.length) return toast("잔고 캡처를 먼저 넣어 주세요"); if(!list) inp.value="";
+  const add=files.map(f=>({id:++HM.seq,f,url:URL.createObjectURL(f),st:"wait",msg:"",o:null})); HM.shots.push(...add); await holdRun(add); }
+async function holdRun(add){ HQ.push(...add); holdRender(); if(HQbusy) return; HQbusy=true; const key=S.settings.anthropicKey;
+  try{ while(HQ.length){ const s=HQ.shift(); s.st="read"; s.msg=""; holdState(); shotDraw(s);
+      try{ s.o=await holdReadOne(s.f,key); s.o.rows=Array.isArray(s.o.rows)?s.o.rows:[]; s.st="ok"; }catch(e){ s.st="err"; s.msg=e.message||String(e); }
+      shotDraw(s); holdCompare(); } }
+  finally{ HQbusy=false; holdState(); holdCompare(); } }
+function holdState(){ const L=HM.shots, n=k=>L.filter(s=>s.st===k).length, left=n("wait")+n("read"), er=n("err"); document.getElementById("hState").innerHTML=!L.length?"":(left?`읽는 중… (남은 ${left}장)`:`${n("ok")}장 읽음`)+(er?` · <span class="warn">${er}장 실패</span>`:""); }
+/* 행 검산: 수량×단가·현재가를 화면의 매입금액·평가금액·평가손익과 맞춰 봄. 손익은 수수료·세금이 빠진 값이라 0.6%까지 허용 */
+function rowCheck(r){ const q=Number(r.qty)||0, a=Number(r.avg)||0, p=Number(r.price)||0, bad=[]; let n=0; if(!nmzP(String(r.name||""))) return {c:"warn",t:"종목명 없음 · 반영 제외"}; if(!(q>0)) return {c:"warn",t:"수량 없음 · 반영 제외"};
+  const has=v=>v!=null&&v!==""&&isFinite(Number(v)); const t=(on,x,y,tol,l)=>{ if(!on) return; n++; if(Math.abs(x-Number(y))>tol) bad.push(l+" "+won(Number(y))); };
+  t(has(r.buyAmt)&&a,q*a,r.buyAmt,q+1,"매입"); t(has(r.evalAmt)&&p,q*p,r.evalAmt,q+1,"평가"); t(has(r.pnl)&&a&&p,q*(p-a),r.pnl,q*Math.max(a,p)*0.006+q,"손익");
+  if(bad.length) return {c:"warn",t:"화면의 "+bad.join(", ")+"과 안 맞음"}; if(!a) return {c:"warn",t:"단가 없음"}; return n?{c:"okc",t:"✓ 금액 맞음"}:{c:"mu",t:"검산할 금액 없음"}; }
+function shotDraw(s){ if(!HM.shots.includes(s)) return; const box=document.getElementById("hShots"); let el=document.getElementById("hs"+s.id); if(!el){ el=document.createElement("section"); el.id="hs"+s.id; el.className="hshot"; box.append(el); }
+  const o=s.o, b=o&&capBrk(o), z=el.querySelector(".hvi.z"); const inp=(r,i,k)=>`<input data-hv="${k}" data-s="${s.id}" data-i="${i}" ${k==="name"?"":'inputmode="decimal"'} value="${esc(k==="name"?r.name||"":Number(r[k])?won(r[k]):"")}" aria-label="${i+1}행 ${({name:"종목명",qty:"수량",avg:"평균단가",price:"현재가"})[k]}">`;
+  const body=s.st==="wait"?`<div class="mu">차례를 기다리는 중…</div>`:s.st==="read"?`<div class="mu">Claude가 읽는 중…</div>`:s.st==="err"?`<div class="warn">읽지 못했습니다: ${esc(s.msg)}</div><button class="btn sm" style="margin-top:8px" data-act="holdAgain" data-v="${s.id}">다시 읽기</button>`:
+    (o.rows.length?`<div class="scroll"><table class="stk hvt"><thead><tr><th class="no"></th><th class="nm2">종목</th><th class="q">수량</th><th class="p">평균단가</th><th class="p">현재가</th><th class="st">검산</th></tr></thead><tbody>${o.rows.map((r,i)=>`<tr><td class="no">${i+1}</td><td class="nm2">${inp(r,i,"name")}<span class="cd"></span></td><td class="q">${inp(r,i,"qty")}</td><td class="p">${inp(r,i,"avg")}</td><td class="p">${inp(r,i,"price")}</td><td class="st"></td></tr>`).join("")}</tbody></table></div>`:`<div class="warn">이 캡처에서 보유 종목을 찾지 못했습니다. 종목명과 수량이 있는 잔고 표가 보이게 다시 캡처해 주세요.</div>`)+
+    `<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" data-act="holdRow" data-v="${s.id}">빠진 행 추가</button><span class="mu sm">값을 누르면 고칠 수 있습니다. 수량을 0으로 하면 제외됩니다.</span></div>`;
+  el.innerHTML=`<div class="row sb" style="flex-wrap:wrap;gap:8px"><div class="row" style="gap:8px;flex-wrap:wrap"><b class="hno"></b>${s.st==="ok"?`<select data-hv="broker" data-s="${s.id}" aria-label="증권사">${["kiwoom","mirae"].map(k=>`<option value="${k}" ${k===b?"selected":""}>${BRK[k]}</option>`).join("")}</select>`:""}<span class="sm hsum"></span></div><button class="btn sm ghost" data-act="holdDrop" data-v="${s.id}">이 캡처 빼기</button></div>
+    <div class="hvg"><div class="hvi${z?" z":""}"><img src="${s.url}" alt="올린 잔고 캡처" title="누르면 확대" data-act="holdZoom"></div><div>${body}</div></div>`; holdMarks(); }
+/* 행별 검산·중복 표시만 갱신(입력 칸은 다시 그리지 않아 커서가 유지됨) */
+function holdMarks(){ const seen=new Map(); HM.res.forEach(o=>o.rows.forEach(r=>{ const c=capRow(r); if(!c.name||!(Number(r.qty)>0)) return; const k=capBrk(o)+"|"+(c.code||c.name); (seen.get(k)||seen.set(k,[]).get(k)).push(r); }));
+  HM.shots.forEach((s,n)=>{ const el=document.getElementById("hs"+s.id); if(!el) return; el.querySelector(".hno").textContent=`캡처 ${n+1}`; if(s.st!=="ok") return; let w=0; const trs=el.querySelectorAll(".hvt tbody tr");
+    s.o.rows.forEach((r,i)=>{ const tr=trs[i]; if(!tr) return; const c=capRow(r); let k=rowCheck(r); const same=seen.get(capBrk(s.o)+"|"+(c.code||c.name))||[]; if(k.c!=="warn"&&same.some(x=>Number(x.qty)!==Number(r.qty)||Math.abs((Number(x.avg)||0)-(Number(r.avg)||0))>1)) k={c:"warn",t:"같은 종목이 다른 값으로 또 있음"};
+      const f=k.c!=="warn"&&chkFlag(c.name,c.code); if(k.c==="warn"||f) w++; tr.className=k.c==="warn"||f?"bad":""; const td=tr.querySelector(".st"); td.className="st "+(f?"warn":k.c); td.textContent=f||k.t; tr.querySelector(".cd").textContent=(c.code||"")+(c.name&&c.name!==nmzP(String(r.name||""))?" "+c.name:""); });
+    el.querySelector(".hsum").innerHTML=s.o.rows.length?`${s.o.rows.length}행 읽음 · ${w?`<span class="warn">확인 필요 ${w}행</span>`:`<span class="okc">확인 필요한 행 없음</span>`}`:""; }); }
+const shotOf=id=>HM.shots.find(s=>s.id===Number(id));
+document.addEventListener("change",e=>{ const t=e.target, k=t&&t.dataset&&t.dataset.hv; if(t&&t.id==="hDate"){ holdCompare(); return; } if(!k) return; const s=shotOf(t.dataset.s); if(!s||!s.o) return;
+  if(k==="broker") s.o.broker=t.value; else { const r=s.o.rows[t.dataset.i]; if(!r) return; r._ed=true;
+    if(k==="name"){ const v=t.value.trim(), c=v.toUpperCase().replace(/^A(?=\d)/,""), code=CODE_RE.test(c)&&offName(c)?c:findCode(v); r.name=code?offName(code):v; r.code=code; t.value=r.name; }
+    else { const v=Number(t.value.replace(/[^\d.]/g,"")); r[k]=isFinite(v)?v:0; t.value=r[k]||k==="qty"?won(r[k]):""; } }
+  holdMarks(); holdCompare(); });
+function holdDrop(id){ const s=shotOf(id); if(!s) return; HM.shots=HM.shots.filter(x=>x!==s); const q=HQ.indexOf(s); if(q>=0) HQ.splice(q,1); URL.revokeObjectURL(s.url); const el=document.getElementById("hs"+s.id); if(el) el.remove(); holdMarks(); holdState(); holdCompare(); }
+function holdRow(id){ const s=shotOf(id); if(!s||!s.o) return; s.o.rows.push({name:"",code:"",qty:0,avg:0,price:0,_ed:true}); shotDraw(s); const L=document.querySelectorAll(`#hs${s.id} .hvt .nm2 input`); L[L.length-1].focus(); }
+function holdRender(){ HM.shots.forEach(shotDraw); holdState(); holdCompare(); }
 const capBrk=o=>o.broker==="kiwoom"||o.broker==="mirae"?o.broker:(o.rows||[]).some(r=>/^\d{6}$/.test(r.code||""))?"mirae":"kiwoom";
 const capRow=r=>{ const k=nmzP(fullName(r.name)); return {name:k,code:(CODE_RE.test(r.code||"")?r.code:"")||codeOf({name:k})}; };
 function holdMerged(){ const by={kiwoom:new Map(),mirae:new Map()}, tot={kiwoom:{},mirae:{}};
   HM.res.forEach(o=>{ const b=capBrk(o);
     if(o.totalBuy) tot[b].buy=o.totalBuy; if(o.totalEval) tot[b].ev=o.totalEval;
-    (o.rows||[]).forEach(r=>{ const {name:k,code}=capRow(r); if(!k||!(Number(r.qty)>0)) return; by[b].set(code||k,{name:k,code,qty:Number(r.qty),avg:Number(r.avg)||0,price:Number(r.price)||0}); }); });
+    (o.rows||[]).forEach(r=>{ const {name:k,code}=capRow(r); if(!k||!(Number(r.qty)>0)) return; const id=code||k, p=by[b].get(id); if(p&&p.ed&&!r._ed) return; /* 직접 고친 값이 우선 */ by[b].set(code||k,{name:k,code,qty:Number(r.qty),avg:Number(r.avg)||0,price:Number(r.price)||0,ed:!!r._ed}); }); });
   return {by,tot}; }
-function holdRender(){ const {by,tot}=holdMerged(); const date=document.getElementById("hDate").value; const out=[];
+function holdCompare(){ const {by,tot}=holdMerged(); const date=document.getElementById("hDate").value; const out=[];
   ["kiwoom","mirae"].forEach(b=>{ const cap=by[b]; if(!cap.size) return; const app=new Map(basePositions(b,addDays(date,1)).map(x=>[x.key,x]));
     const keys=[...new Set([...cap.keys(),...app.keys()])]; let ok=0; const rows=[];
     keys.forEach(k=>{ const c=cap.get(k), a=app.get(k); let st,cl; if(c&&a){ const dq=Math.abs(c.qty-a.qty)>0.5, da=c.avg&&Math.abs(c.avg-a.avg)/c.avg>0.01; st=dq?"수량 다름":da?"단가 다름":"일치"; cl=dq?"warn":da?"mu":""; if(!dq&&!da) ok++; } else if(c){ st="앱에 없음 → 추가"; cl="warn"; } else { st="잔고에 없음 → 삭제"; cl="warn"; }
@@ -1701,7 +1742,8 @@ function holdRender(){ const {by,tot}=holdMerged(); const date=document.getEleme
     out.push(`<section class="card" style="margin-top:10px"><div class="row sb" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">${BRK[b]} · 잔고 ${cap.size}종목 · 앱 ${app.size}종목 · 일치 ${ok}</h3><span class="sm">${chk}</span></div>
       <div class="scroll"><table class="stk"><thead><tr><th class="nm2">종목</th><th>앱 수량</th><th>잔고 수량</th><th>앱 단가</th><th>잔고 단가</th><th>현재가</th><th>상태</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nm2">${esc(r.k)}</td><td>${r.a?won(r.a.qty):"-"}</td><td><b>${r.c?won(r.c.qty):"-"}</b></td><td>${r.a?won(Math.round(r.a.avg)):"-"}</td><td><b>${r.c?won(r.c.avg):"-"}</b></td><td>${r.c&&r.c.price?won(r.c.price):"-"}</td><td class="${r.cl}">${r.st}</td></tr>`).join("")}</tbody></table></div>
       <div class="mu sm">읽은 합계: 매입 ${won(Math.round(sb))}원 · 평가 ${won(se)}원</div></section>`); });
-  document.getElementById("hOut").innerHTML=out.join("")+(out.length?`<div class="row" style="margin-top:12px;gap:8px;justify-content:flex-end"><span class="mu sm">반영하면 ${date} 장 마감 기준 보유 목록이 잔고 화면 값으로 바뀌고, 현재가는 그날 종가로 씁니다. 매매 기록은 바뀌지 않습니다.</span><button class="btn" data-act="chkCap">${chkLbl(chkCapItems())}</button><button class="btn pri" data-act="holdApply">이 잔고로 반영</button></div>`:""); }
+  const wait=HM.shots.some(s=>s.st==="wait"||s.st==="read"), er=HM.shots.filter(s=>s.st==="err").length;
+  document.getElementById("hOut").innerHTML=(out.length?`<h3 style="margin:8px 0 0">앱 보유 목록과 비교</h3>`:"")+out.join("")+(out.length&&er?`<div class="warn sm" style="margin-top:10px">읽지 못한 캡처가 ${er}장 있습니다. 그 캡처의 종목은 비교에서 빠져 있으니 다시 읽거나 뺀 뒤 반영해 주세요.</div>`:"")+(out.length?`<div class="row" style="margin-top:12px;gap:8px;justify-content:flex-end"><span class="mu sm">반영하면 ${date} 장 마감 기준 보유 목록이 잔고 화면 값으로 바뀌고, 현재가는 그날 종가로 씁니다. 매매 기록은 바뀌지 않습니다.</span><button class="btn" data-act="chkCap">${chkLbl(chkCapItems())}</button><button class="btn pri" data-act="holdApply" ${wait?"disabled":""}>이 잔고로 반영</button></div>`:""); }
 async function holdApply(){ const {by}=holdMerged(); const date=document.getElementById("hDate").value; if(!date) return toast("기준일을 넣어 주세요");
   const upd={}; let n=0; ["kiwoom","mirae"].forEach(b=>{ const cap=[...by[b].values()]; if(!cap.length) return; n++; upd[b+"_"+date]={broker:b,asOf:date,list:cap.map(x=>({name:x.name,code:x.code,qty:x.qty,avg:x.avg,price:x.price}))}; });
   if(!n) return; await setDoc(doc(db,"journal","main","meta","snaps"),{s:upd,updatedAt:serverTimestamp()},{merge:true});
@@ -1760,6 +1802,10 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "gridO": S.go=v; gridDraw(); break;
     case "closeHoldm": document.getElementById("holdm").classList.remove("open"); break;
     case "holdRead": holdRead(); break;
+    case "holdAgain": { const s=shotOf(b.dataset.v); if(s&&s.st==="err"){ s.st="wait"; holdRun([s]); } break; }
+    case "holdDrop": holdDrop(b.dataset.v); break;
+    case "holdRow": holdRow(b.dataset.v); break;
+    case "holdZoom": b.parentElement.classList.toggle("z"); break;
     case "holdApply": holdApply().catch(err=>toast("반영 실패: "+(err.code||err.message))); break;
     case "chkDraft": openChk("draft"); break;
     case "chkCap": openChk("cap"); break;
