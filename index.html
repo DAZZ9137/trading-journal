@@ -1290,7 +1290,7 @@ function exportNotes(){ dl(`주식매매일지_일기_${todayStr()}.csv`,[["날�
 /* ---------- entry modal ---------- */
 let editing=null; let MD={cur:"",drafts:{},imgs:[]};
 const dkey=(d,b)=>d+"|"+b; const kd=k=>k.split("|")[0], kb=k=>k.split("|")[1];
-function tableToDraft(){ if(!MD.cur) return; const prev=MD.drafts[MD.cur]||{}; const rows=readRows(); MD.drafts[MD.cur]={rows,total:document.getElementById("fScreenTotal").value,empty:prev.empty&&!rows.length,touched:prev.touched||rows.length>0||!!prev.empty}; }
+function tableToDraft(){ if(!MD.cur) return; const prev=MD.drafts[MD.cur]||{}; const rows=readRows(); MD.drafts[MD.cur]={rows,total:document.getElementById("fScreenTotal").value,empty:prev.empty&&!rows.length,touched:prev.touched||rows.length>0||!!prev.empty,chk:prev.chk||null}; }
 function loadDraft(k){ MD.cur=k; const date=kd(k), b=kb(k); document.getElementById("fDate").value=date; document.getElementById("fBroker").value=b; let d=MD.drafts[k];
   if(!d){ const ex=S.days[date+"_"+b]; d={rows:ex&&ex.trades?ex.trades.map(t=>({...t})):[],total:"",touched:false}; MD.drafts[k]=d; }
   document.querySelector("#fTable tbody").innerHTML=(d.rows.length?d.rows:[{}]).map(rowHtml).join("");
@@ -1384,27 +1384,51 @@ function gapDay(broker,date,rows,days,saved){ const out=[], add=(r,t,c)=>out.pus
       const e=qtyIn(cmp,k), L=(last.list||[]).find(y=>keyOf(y)===k), a=L?n(L.qty):0; if(Math.abs(e-a)>0.5) add(r,`${last.asOf.slice(5).replace("-","/")} 기준 잔고는 ${won(a)}주인데 매매 기록대로면 ${won(e)}주입니다. 기준일까지의 기록은 보유 수량을 바꾸지 않습니다`); } });
   return out; }
 const cSim=(a,b)=>{ const x=cGrams(cNorm(a)), y=cGrams(cNorm(b)); let h=0; x.forEach(g=>{ if(y.has(g)) h++; }); return 2*h/((x.size+y.size)||1); };
-function gapDraft(){ const D={}; Object.entries(MD.drafts||{}).forEach(([k,d])=>{ if(d.touched) D[k]=d.rows; }); if(MD.cur){ const r=readRows(); if(r.length) D[MD.cur]=r; else delete D[MD.cur]; }
+/* ---------- v5.43 캡처에서 읽은 금액 검산 ----------
+   capChk: 화면의 평균가와 상단 합계를 따로 보관(저장하지 않음) → amtGap: 저장 전에 입력 값과 맞춰 봄 */
+function capChk(x){ const sc=scrOf(x), sum=sc==="0353"||sc==="0612", v=n=>sum&&n!=null&&n!==""&&isFinite(Number(n))?Number(n):null, av={}, dup=new Set();
+  (x.trades||[]).forEach(t=>{ const n=nmz(t.name||""); if(!n) return; if(av[n]) dup.add(n); av[n]={b:Number(t.buyAvg)||0,s:Number(t.sellAvg)||0}; }); dup.forEach(n=>delete av[n]); return {tb:v(x.totalBuy),ts:v(x.totalSell),av}; }
+function chkJoin(o,n,all){ if(!o||all) return n; const same=o.tb===n.tb&&o.ts===n.ts; return {tb:same?n.tb:null,ts:same?n.ts:null,av:{...o.av,...n.av}}; }
+/* 수익률은 매도금액과 손익으로 다시 계산할 수 있어, 금액 자릿수가 틀리면 크게 어긋난다 */
+function rateGap(t){ const s=Number(t.sell||0), p=Number(t.pnl||0), c=s-p; if(!(s>0)||!(c>0)||t.rate==null||t.rate==="") return ""; const v=p/c*100; return Math.abs(v-Number(t.rate))>1.5?`매도금액 ${won(s)}원과 손익 ${won(p)}원으로 계산한 수익률은 ${v.toFixed(2)}%인데 기록은 ${Number(t.rate).toFixed(2)}%입니다. 금액 자릿수를 확인해 주세요`:""; }
+function amtGap(broker,date,rows,chk,total){ const out=[], n=v=>Number(v||0), add=(name,t)=>out.push({broker,date,name,t,c:"warn"}); chk=chk||{av:{}};
+  rows.forEach(r=>{ if(!r.name) return; const a=chk.av[nmz(r.name)]||chk.av[nmz(r._raw||"")]||{}; let hit=false;
+    [["매수",a.b,n(r.buyQty),n(r.buy)],["매도",a.s,n(r.sellQty),n(r.sell)]].forEach(([l,p,q,m])=>{ const e=p*q; if(e>0&&m>0&&Math.abs(m-e)>Math.max(e*0.005,q)){ hit=true; add(nmzP(r.name),`${l}금액 ${won(m)}원이 평균가 ${won(p)}원 × ${won(q)}주 = ${won(e)}원과 다릅니다`); } });
+    if(!hit){ const t=rateGap(r); if(t) add(nmzP(r.name),t); } });
+  const cmp=(l,want,got,tol)=>{ if(want!=null&&Math.abs(got-want)>tol) add("합계",`${l} ${won(got)}원이 화면 합계 ${won(want)}원과 ${won(Math.abs(got-want))}원 다릅니다. 빠진 종목이나 잘못 읽은 금액이 있는지 확인해 주세요`); };
+  // 매수 수량이 없는 행의 매수금액은 판 주식의 원가라 그날 매수 합계에서 뺀다
+  cmp("매수금액",chk.tb,rows.reduce((s,r)=>s+(n(r.buyQty)>0?n(r.buy):0),0),1000); cmp("매도금액",chk.ts,rows.reduce((s,r)=>s+(n(r.sellQty)>0?n(r.sell):0),0),1000);
+  cmp("손익",total==null||total===""?null:Number(total),rows.reduce((s,r)=>s+n(r.pnl),0),TOLERANCE); return out; }
+function draftRows(){ const D={}; Object.entries(MD.drafts||{}).forEach(([k,d])=>{ if(d.touched) D[k]=d.rows; }); if(MD.cur){ const r=readRows(); if(r.length) D[MD.cur]=r; else delete D[MD.cur]; } return D; }
+function amtDraft(){ return Object.entries(draftRows()).filter(([k,r])=>r&&r.length).sort().flatMap(([k,r])=>{ const d=MD.drafts[k]||{}; return amtGap(kb(k),kd(k),mergeRows(r),d.chk,k===MD.cur?document.getElementById("fScreenTotal").value:d.total); }); }
+const askList=(h,W)=>confirm(`${h} ${W.length}건 있습니다.\n\n${W.slice(0,6).map(x=>`· ${x.name}: ${x.t}`).join("\n")}${W.length>6?`\n· 외 ${W.length-6}건`:""}\n\n그대로 저장할까요?`);
+function gapDraft(){ const D=draftRows();
   const days={...S.days}, L=Object.entries(D).filter(([k,r])=>r&&r.length).map(([k,r])=>({date:kd(k),broker:kb(k),trades:mergeRows(r)})); L.forEach(z=>days[z.date+"_"+z.broker]=z);
   return L.sort((a,b)=>a.date<b.date?-1:1).flatMap(z=>gapDay(z.broker,z.date,z.trades,days,false)); }
 const gapLi=x=>`<li><b>${esc(x.name)}</b> <span class="mu">${Number(x.date.slice(5,7))}/${Number(x.date.slice(8))} ${BRK[x.broker]}</span> · ${esc(x.t)}</li>`;
-function gapDraw(){ const el=document.getElementById("fHold"); if(!el||!document.getElementById("modal").classList.contains("open")) return; const G=gapDraft(), W=G.filter(x=>x.c==="warn"), M=G.filter(x=>x.c==="mu");
-  el.innerHTML=(W.length?`<div class="gap"><b class="warn">보유 정보와 맞지 않는 내역 ${W.length}건</b><ul>${W.map(gapLi).join("")}</ul></div>`:"")+(M.length?`<div class="mu sm" style="margin-top:6px">당일 매매로 저장: ${esc([...new Set(M.map(x=>x.name))].join(", "))} (보유 목록에 없는 종목의 매도)</div>`:""); }
+function gapDraw(){ const el=document.getElementById("fHold"); if(!el||!document.getElementById("modal").classList.contains("open")) return; const G=gapDraft(), W=G.filter(x=>x.c==="warn"), M=G.filter(x=>x.c==="mu"), Z=amtDraft();
+  el.innerHTML=(Z.length?`<div class="gap"${W.length?' style="margin-bottom:8px"':""}><b class="warn">금액이 맞지 않아 점검이 필요한 내역 ${Z.length}건</b><ul>${Z.map(gapLi).join("")}</ul></div>`:"")+(W.length?`<div class="gap"><b class="warn">보유 정보와 맞지 않는 내역 ${W.length}건</b><ul>${W.map(gapLi).join("")}</ul></div>`:"")+(M.length?`<div class="mu sm" style="margin-top:6px">당일 매매로 저장: ${esc([...new Set(M.map(x=>x.name))].join(", "))} (보유 목록에 없는 종목의 매도)</div>`:""); }
 /* 저장된 기록 중 마지막 보유 기준일 뒤의 것만 점검(그 전은 기준점에 이미 반영됨) */
 function gapSaved(){ if(gapSaved.r&&gapSaved.v===S._dv&&gapSaved.px===S.px) return gapSaved.r; const r=[]; ["kiwoom","mirae"].forEach(b=>{ const sn=snapsOf(b), a=sn.length?sn[sn.length-1].asOf:""; if(!a) return;
     Object.values(S.days).filter(z=>z.broker===b&&!z.noTrade&&z.date>a).sort((x,y)=>x.date<y.date?1:-1).forEach(z=>r.push(...gapDay(b,z.date,z.trades||[],S.days,true).filter(x=>x.c==="warn").map(x=>({...x,id:z.id})))); });
+  // v5.43 저장된 기록의 금액, 확인 필요로 남은 날, 마지막 두 잔고 사이의 수량 변화
+  Object.values(S.days).filter(z=>!z.noTrade).sort((x,y)=>x.date<y.date?1:-1).forEach(z=>{ const L=(z.trades||[]).map(t=>({name:nmzP(t.name),t:rateGap(t)})).filter(x=>x.t); if(!L.length&&z.status==="check") L.push({name:"합계",t:"저장할 때 캡처와 맞지 않던 기록입니다. 확인하고 다시 저장하면 사라집니다"}); L.forEach(x=>r.push({...x,broker:z.broker,date:z.date,id:z.id,c:"warn"})); });
+  if(S.px) ["kiwoom","mirae"].forEach(b=>{ const sn=snapsOf(b), l=sn[sn.length-1], p=sn[sn.length-2]; if(!p||p.asOf===l.asOf) return; const E=basePositions(b,addDays(l.asOf,1),{snapTo:l.asOf}), m=new Map(E.map(x=>[x.key,{name:x.name,e:x.qty,a:0}])), md=d=>`${Number(d.slice(5,7))}/${Number(d.slice(8))}`;
+    (l.list||[]).forEach(x=>{ const k=keyOf(x), o=m.get(k)||{name:nmzP(x.name),e:0,a:0}; o.a+=Number(x.qty||0); m.set(k,o); });
+    m.forEach(o=>{ if(Math.abs(o.e-o.a)>0.5) r.push({broker:b,date:l.asOf,name:o.name,c:"warn",t:`잔고는 ${won(o.a)}주인데 ${md(p.asOf)} 잔고와 그 뒤 매매 기록으로는 ${won(o.e)}주입니다. 잔고를 잘못 읽었거나 빠진 매매가 있는지 확인해 주세요`}); }); });
   gapSaved.v=S._dv; gapSaved.px=S.px; return gapSaved.r=r; }
-function gapHtml(){ const G=gapSaved(); return G.length?`<div class="gap" style="margin-top:10px"><b class="warn">보유 정보와 맞지 않는 매매 기록 ${G.length}건</b><ul>${G.map(x=>gapLi(x).replace("</li>",` <button class="btn sm ghost" data-act="gapFix" data-v="${esc(x.id)}">기록 고치기</button></li>`)).join("")}</ul><div class="mu sm">기록을 고치거나, 장 마감 후 '잔고 캡처로 맞추기'를 하면 사라집니다.</div></div>`:""; }
+function gapHtml(){ const G=gapSaved(); return G.length?`<div class="gap" style="margin-top:10px"><b class="warn">점검이 필요한 기록 ${G.length}건</b><ul>${G.map(x=>gapLi(x).replace("</li>",x.id?` <button class="btn sm ghost" data-act="gapFix" data-v="${esc(x.id)}">기록 고치기</button></li>`:` <button class="btn sm ghost" data-act="openHoldm">잔고 다시 맞추기</button></li>`)).join("")}</ul><div class="mu sm">기록을 고치거나 잔고를 다시 맞추면 사라집니다.</div></div>`:""; }
 async function saveDay(){
   if(!document.getElementById("fDate").value) return toast("날짜를 입력하세요");
-  { const W=gapDraft().filter(x=>x.c==="warn"); if(W.length){ gapDraw(); if(!confirm(`보유 정보와 맞지 않는 내역이 ${W.length}건 있습니다.\n\n${W.slice(0,5).map(x=>`· ${x.name}: ${x.t}`).join("\n")}${W.length>5?`\n· 외 ${W.length-5}건`:""}\n\n그대로 저장할까요?`)){ document.getElementById("fHold").scrollIntoView({block:"center"}); return; } } }
+  { const Z=amtDraft(), W=[...Z,...gapDraft().filter(x=>x.c==="warn")]; if(W.length){ gapDraw(); if(!askList(Z.length?"점검이 필요한 내역이":"보유 정보와 맞지 않는 내역이",W)){ document.getElementById("fHold").scrollIntoView({block:"center"}); return; } } }
+  const bad=new Set(amtDraft().map(x=>dkey(x.date,x.broker))); // 안 맞는 채 저장한 날은 '확인 필요'로 남김
   tableToDraft(); const done=[]; let anyCheck=false; const dates=new Set();
   const keys=Object.keys(MD.drafts).filter(k=>MD.drafts[k].touched).sort();
   for(const k of keys){ const d=MD.drafts[k], date=kd(k), broker=kb(k);
     const id=date+"_"+broker, prev=S.days[id], prevTrades=(prev&&prev.trades)||[];
     if(!d.rows.length){ if(d.empty){ await setDoc(doc(daysCol,id),{date,broker,status:"confirmed",trades:[],totalPnl:0,noTrade:true,source:"capture",capturedAt:serverTimestamp()}); done.push(`${date.slice(5)} ${BRK[broker]} 거래 없음`); dates.add(date); } continue; }
     d.rows=mergeRows(d.rows).map(r=>{ const sq=Number(r.sellQty||0); if(sq>0&&!Number(r.buyQty||0)&&!heldBefore(broker,r.name,date)){ r={...r,buyQty:sq}; if(!r.buy){ const c=realCost(r); if(c>0) r.buy=Math.round(c); } } return r; }); const trades=d.rows.map(r=>normTrade(r,prevTrades.find(p=>p.name===(r._raw||r.name)),broker));
-    const totalPnl=trades.reduce((s,t)=>s+Number(t.pnl||0),0); const ok=d.total===""||d.total==null||Math.abs(totalPnl-Number(d.total))<=TOLERANCE; if(!ok) anyCheck=true;
+    const totalPnl=trades.reduce((s,t)=>s+Number(t.pnl||0),0); const ok=!bad.has(k); if(!ok) anyCheck=true;
     await setDoc(doc(daysCol,id),{date,broker,status:ok?"confirmed":"check",trades,totalPnl,noTrade:false,source:prev?.source==="pdf"?"pdf+edit":"capture",capturedAt:serverTimestamp()});
     done.push(`${date.slice(5)} ${BRK[broker]} ${trades.length}종목`); dates.add(date); }
   { const cb=document.getElementById("fDelPeriod"); if(cb&&cb.checked){ for(const z of periodStale()){ await deleteDoc(doc(daysCol,z.id)); done.push(`${z.date.slice(5)} ${BRK[z.broker]} 삭제`); } } MD.periods=[]; }
@@ -1584,8 +1608,8 @@ const AI_PROMPT=`이 이미지는 한국 증권사 앱/HTS의 당일 실현손�
 - 각 화면 영역마다 별도 section으로 읽어라. 화면 안의 로고·메뉴명·화면 제목(예: 키움 '실현손익', 영웅문 / 미래에셋 '국내주식 매매일지', M-STOCK)으로 증권사를 판단한다.
 - 증권사를 판단할 단서가 없으면 위치로 정한다: 왼쪽(또는 위)=kiwoom, 오른쪽(또는 아래)=mirae. 한 화면만 있으면 단서로 판단하고 없으면 unknown.
 - 화면에 보이는 값만 읽고, 아래 JSON 하나만 출력하라. 설명·코드블록 표시 금지.
-{"period":{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"} 또는 null,"sections":[{"position":"left|right|top|bottom|full","screen":"4자리 화면번호 또는 null","broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"buyAvg":매수 평균가|null,"sellQty":숫자|null,"sell":매도금액|null,"sellAvg":매도 평균가|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null,"market":"KOSPI|KOSDAQ|ETF|null"}]}]}
-규칙: 같은 영역·같은 날짜에 같은 종목이 여러 줄(분할 매수·매도, 주문·체결 내역)로 나오면 한 종목으로 합쳐 수량과 금액(체결수량×체결가 또는 주문가)은 합계로, 손익·비용도 합계로 적어라. 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계. 한 영역(또는 한 장)에 여러 날짜의 매매가 섞여 있으면 날짜별로 section을 나누고 각 section의 date를 그 매매일로 적어라(증권사가 같아도 날짜가 다르면 별도 section). market은 화면에 없더라도 그 종목의 상장시장(코스피=KOSPI, 코스닥=KOSDAQ, ETF/ETN=ETF)을 확실히 알면 적고 모르면 null.`;
+{"period":{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"} 또는 null,"sections":[{"position":"left|right|top|bottom|full","screen":"4자리 화면번호 또는 null","broker":"kiwoom|mirae|unknown","date":"YYYY-MM-DD 또는 null","screenTotal":숫자 또는 null,"totalBuy":숫자 또는 null,"totalSell":숫자 또는 null,"trades":[{"name":"종목명","code":"6자리 코드 또는 null","buyQty":숫자|null,"buy":매수금액|null,"buyAvg":매수 평균가|null,"sellQty":숫자|null,"sell":매도금액|null,"sellAvg":매도 평균가|null,"pnl":실현손익|null,"rate":수익률(%)|null,"fee":수수료+세금|null,"market":"KOSPI|KOSDAQ|ETF|null"}]}]}
+규칙: 같은 영역·같은 날짜에 같은 종목이 여러 줄(분할 매수·매도, 주문·체결 내역)로 나오면 한 종목으로 합쳐 수량과 금액(체결수량×체결가 또는 주문가)은 합계로, 손익·비용도 합계로 적어라. 숫자는 쉼표 없이 정수(수익률은 소수 둘째자리까지). 손실은 음수. 수량이 하나뿐이고 손익이 있으면 sellQty, 손익 없이 매수만 있으면 buyQty. 평균단가만 있고 금액이 없으면 금액=평균단가×수량. 화면에 없는 값은 null. 매매 내역이 비어 있는 영역은 trades를 빈 배열로. screenTotal은 그 영역의 총 실현손익 합계. totalBuy·totalSell은 [0353]의 상단 합계 '매수금액'·'매도금액', [0612]의 '금일 매수금액'·'금일 매도금액' 칸에 보이는 값 그대로(검산에 쓰므로 종목을 더해 만들지 말고, 다른 화면이거나 안 보이면 null). 한 영역(또는 한 장)에 여러 날짜의 매매가 섞여 있으면 날짜별로 section을 나누고 각 section의 date를 그 매매일로 적어라(증권사가 같아도 날짜가 다르면 별도 section). market은 화면에 없더라도 그 종목의 상장시장(코스피=KOSPI, 코스닥=KOSDAQ, ETF/ETN=ETF)을 확실히 알면 적고 모르면 null.`;
 /* v5.20: 잘린 종목명(예: KBI동양) → 아는 종목명 중 그 글자로 시작하는 것이 하나면 그 이름으로 */
 function fullName(n){ n=String(n||"").trim(); if(!n) return n; const k=nmz(n);
   if(S.codes[k]||S.codes[n]||S.mkt[n]||(S.ref&&S.ref.n2c[k])||(S.px&&S.px.n2c&&S.px.n2c[k])) return n;
@@ -1606,7 +1630,7 @@ async function aiOne(f,key){
   const txt=(j.content||[]).map(c=>c.text||"").join(""); const m=txt.match(/\{[\s\S]*\}/); if(!m) throw new Error("결과를 해석하지 못했습니다");
   const o=JSON.parse(m[0]); let secs=o.sections||[{broker:o.broker,date:o.date,screenTotal:o.screenTotal,trades:o.trades}];
   secs=secs.filter(x=>!isSumScr(x)); if(!secs.length) throw new Error("종목별 내역이 없는 합계 화면입니다. 키움은 [0353] 당일매매일지가 보이게 캡처해 주세요");
-  secs.forEach(x=>(x.trades||[]).forEach(t=>{ t.name=fullName(t.name); t.buy=fixCut(t.buy,t.buyAvg,t.buyQty); t.sell=fixCut(t.sell,t.sellAvg,t.sellQty); delete t.buyAvg; delete t.sellAvg; }));
+  secs.forEach(x=>{ (x.trades||[]).forEach(t=>{ t.name=fullName(t.name); t.buy=fixCut(t.buy,t.buyAvg,t.buyQty); t.sell=fixCut(t.sell,t.sellAvg,t.sellQty); }); x.chk=capChk(x); (x.trades||[]).forEach(t=>{ delete t.buyAvg; delete t.sellAvg; }); });
   const fallback=document.getElementById("fDate").value;
   const used=new Set(); secs=secs.map((x,i)=>{ let b=x.broker; const sc=scrOf(x), fixed=sc==="0353"||sc==="1691"||sc==="0612"; if(fixed) b=sc==="0612"?"mirae":"kiwoom"; const sure=fixed||((b==="kiwoom"||b==="mirae")&&x.position!=="left"&&x.position!=="right"); if(b!=="kiwoom"&&b!=="mirae"){ b=(x.position==="right"||x.position==="bottom")?"mirae":(x.position==="left"||x.position==="top")?"kiwoom":(secs.length===1?kb(MD.cur):(i===0?"kiwoom":"mirae")); }
     const date=(x.date&&/^\d{4}-\d{2}-\d{2}$/.test(x.date))?x.date:fallback; let k=dkey(date,b); if(used.has(k)&&!sure){ /* 화면번호 등으로 증권사가 확실하면 다른 증권사로 넘기지 않고 합침(v5.33) */ const ob=b==="kiwoom"?"mirae":"kiwoom"; if(!used.has(dkey(date,ob))&&secs.filter(y=>y.date===x.date).length>1){ b=ob; k=dkey(date,b); } } used.add(k); return {...x,broker:b,date}; });
@@ -1617,8 +1641,8 @@ async function aiOne(f,key){
     const old=MD.drafts[k];
     if(!rows.length&&((old&&old.touched&&old.rows.length)||(prev&&(prev.trades||[]).length))){ warnAdd(`${x.date.slice(5)} ${BRK[x.broker]}: 캡처에 종목이 없어 기존 내역을 그대로 둡니다`); continue; } // v5.33 빈 화면이 기존 내역을 지우지 않게
     if(old&&old.touched&&old.rows.length&&rows.length){ // 같은 날·증권사가 여러 캡처에 나오면 종목 단위로 합침(같은 종목은 새 값으로)
-      const map=new Map(old.rows.map(r=>[nmz(r.name),r])); rows.forEach(r=>map.set(nmz(r.name),r)); const all=rows.length===map.size; MD.drafts[k]={rows:[...map.values()],total:all&&x.screenTotal!=null?String(x.screenTotal):"",empty:false,touched:true}; }
-    else MD.drafts[k]={rows,total:x.screenTotal!=null?String(x.screenTotal):"",empty:!rows.length,touched:true}; }
+      const map=new Map(old.rows.map(r=>[nmz(r.name),r])); rows.forEach(r=>map.set(nmz(r.name),r)); const all=rows.length===map.size; MD.drafts[k]={rows:[...map.values()],total:all&&x.screenTotal!=null?String(x.screenTotal):"",empty:false,touched:true,chk:chkJoin(old.chk,x.chk,all)}; }
+    else MD.drafts[k]={rows,total:x.screenTotal!=null?String(x.screenTotal):"",empty:!rows.length,touched:true,chk:x.chk}; }
   if(o.period&&secs.some(x=>scrOf(x)==="1691")&&/^\d{4}-\d{2}-\d{2}$/.test(o.period.from||"")&&/^\d{4}-\d{2}-\d{2}$/.test(o.period.to||"")){ const bs=[...new Set(secs.map(x=>x.broker))]; if(bs.length===1){ MD.periods=MD.periods||[]; MD.periods.push({broker:bs[0],from:o.period.from,to:o.period.to}); } }
   if(small) MD.imgs.push({img:small,dates:new Set(secs.map(x=>x.date))});
   return secs;
@@ -1803,13 +1827,15 @@ function holdMerged(){ const by={kiwoom:new Map(),mirae:new Map()}, tot={kiwoom:
     if(o.totalBuy) tot[b].buy=o.totalBuy; if(o.totalEval) tot[b].ev=o.totalEval;
     (o.rows||[]).forEach(r=>{ const {name:k,code}=capRow(r); if(!k||!(Number(r.qty)>0)) return; const id=code||k, p=by[b].get(id); if(p&&p.ed&&!r._ed) return; /* 직접 고친 값이 우선 */ by[b].set(code||k,{name:k,code,qty:Number(r.qty),avg:Number(r.avg)||0,price:Number(r.price)||0,ed:!!r._ed}); }); });
   return {by,tot}; }
-function holdCompare(){ const {by,tot}=holdMerged(); const date=document.getElementById("hDate").value; const out=[];
+function holdCompare(){ const {by,tot}=holdMerged(); const date=document.getElementById("hDate").value; const out=[]; HM.warn=[];
   ["kiwoom","mirae"].forEach(b=>{ const cap=by[b]; if(!cap.size) return; const app=new Map(basePositions(b,addDays(date,1)).map(x=>[x.key,x]));
     const keys=[...new Set([...cap.keys(),...app.keys()])]; let ok=0; const rows=[];
     keys.forEach(k=>{ const c=cap.get(k), a=app.get(k); let st,cl; if(c&&a){ const dq=Math.abs(c.qty-a.qty)>0.5, da=c.avg&&Math.abs(c.avg-a.avg)/c.avg>0.01; st=dq?"수량 다름":da?"단가 다름":"일치"; cl=dq?"warn":da?"mu":""; if(!dq&&!da) ok++; } else if(c){ st="앱에 없음 → 추가"; cl="warn"; } else { st="잔고에 없음 → 삭제"; cl="warn"; }
       rows.push({k:(c||a).name,c,a,st,cl}); });
+    rows.filter(x=>x.cl==="warn").forEach(x=>HM.warn.push({name:x.k,t:`매매 기록으로는 ${x.a?won(x.a.qty):0}주, 이 잔고는 ${x.c?won(x.c.qty):0}주`}));
     rows.sort((x,y)=>(x.st==="일치")-(y.st==="일치")||x.k.localeCompare(y.k,"ko"));
     const sb=[...cap.values()].reduce((s,x)=>s+x.qty*x.avg,0), se=[...cap.values()].reduce((s,x)=>s+x.qty*x.price,0);
+    [["총매입",sb,tot[b].buy],["총평가",se,tot[b].ev]].forEach(([l,g,w])=>{ if(w&&Math.abs(g-w)>Math.max(1000,w*0.002)) HM.warn.unshift({name:`${BRK[b]} ${l}`,t:`읽은 합계 ${won(g)}원이 화면 ${won(w)}원과 다름`}); });
     const chk=tot[b].ev?(Math.abs(se-tot[b].ev)<=Math.max(1000,tot[b].ev*0.002)?`<span class="okc">화면 총평가 ${won(tot[b].ev)}원과 합계 일치 — 빠진 행 없음</span>`:`<span class="warn">화면 총평가 ${won(tot[b].ev)}원 · 읽은 합계 ${won(se)}원 — 빠진 캡처가 있을 수 있습니다</span>`):`<span class="mu">화면 합계를 읽지 못해 빠진 행 여부는 확인 못 함</span>`;
     out.push(`<section class="card" style="margin-top:10px"><div class="row sb" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">${BRK[b]} · 잔고 ${cap.size}종목 · 앱 ${app.size}종목 · 일치 ${ok}</h3><span class="sm">${chk}</span></div>
       <div class="scroll"><table class="stk"><thead><tr><th class="nm2">종목</th><th>앱 수량</th><th>잔고 수량</th><th>앱 단가</th><th>잔고 단가</th><th>현재가</th><th>상태</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nm2">${esc(r.k)}</td><td>${r.a?won(r.a.qty):"-"}</td><td><b>${r.c?won(r.c.qty):"-"}</b></td><td>${r.a?won(Math.round(r.a.avg)):"-"}</td><td><b>${r.c?won(r.c.avg):"-"}</b></td><td>${r.c&&r.c.price?won(r.c.price):"-"}</td><td class="${r.cl}">${r.st}</td></tr>`).join("")}</tbody></table></div>
@@ -1818,7 +1844,8 @@ function holdCompare(){ const {by,tot}=holdMerged(); const date=document.getElem
   document.getElementById("hOut").innerHTML=(out.length?`<h3 style="margin:8px 0 0">앱 보유 목록과 비교</h3>`:"")+out.join("")+(out.length&&er?`<div class="warn sm" style="margin-top:10px">읽지 못한 캡처가 ${er}장 있습니다. 그 캡처의 종목은 비교에서 빠져 있으니 다시 읽거나 뺀 뒤 반영해 주세요.</div>`:"")+(out.length?`<div class="row" style="margin-top:12px;gap:8px;justify-content:flex-end"><span class="mu sm">반영하면 ${date} 장 마감 기준 보유 목록이 잔고 화면 값으로 바뀌고, 현재가는 그날 종가로 씁니다. 매매 기록은 바뀌지 않습니다.</span><button class="btn" data-act="chkCap">${chkLbl(chkCapItems())}</button><button class="btn pri" data-act="holdApply" ${wait?"disabled":""}>이 잔고로 반영</button></div>`:""); }
 async function holdApply(){ const {by}=holdMerged(); const date=document.getElementById("hDate").value; if(!date) return toast("기준일을 넣어 주세요");
   const upd={}; let n=0; ["kiwoom","mirae"].forEach(b=>{ const cap=[...by[b].values()]; if(!cap.length) return; n++; upd[b+"_"+date]={broker:b,asOf:date,list:cap.map(x=>({name:x.name,code:x.code,qty:x.qty,avg:x.avg,price:x.price}))}; });
-  if(!n) return; await setDoc(doc(db,"journal","main","meta","snaps"),{s:upd,updatedAt:serverTimestamp()},{merge:true});
+  if(!n) return; const W=[...HM.res.flatMap(o=>o.rows.map(r=>({name:nmzP(String(r.name||""))||"이름 없는 행",...rowCheck(r)})).filter(x=>x.c==="warn")),...(HM.warn||[])]; if(W.length&&!askList("점검이 필요한 내역이",W)) return; // v5.43
+  await setDoc(doc(db,"journal","main","meta","snaps"),{s:upd,updatedAt:serverTimestamp()},{merge:true});
   document.getElementById("holdm").classList.remove("open"); toast(`${Object.keys(upd).map(k=>BRK[k.split("_")[0]]).join("·")} 보유 목록을 ${date} 잔고로 맞췄습니다`); }
 function addHoldPasted(blobs){ const ts=Date.now(); const fs=blobs.map((b,i)=>new File([b],`잔고_${ts}_${i}.png`,{type:b.type||"image/png"})); holdRead(fs); }
 document.addEventListener("change",e=>{ const t=e.target; if(!t||!t.dataset||!t.dataset.hq) return; const H=S.hq||(S.hq={}); const mx=Number(t.max)||0; let v=Math.floor(Number(t.value)); if(!isFinite(v)) v=mx; v=Math.max(0,Math.min(mx,v)); if(H[t.dataset.hq]===v) return; H[t.dataset.hq]=v; clearTimeout(window.__hqT); window.__hqT=setTimeout(render,0); });
