@@ -449,6 +449,9 @@ html,body{overscroll-behavior-y:contain}
 }
 .chkt td{vertical-align:top;white-space:normal}.chkt td.nm2,.chkt th.nm2{text-align:left;max-width:none}.chkt .ck{width:26px}.sheet .chkt input[type=checkbox]{width:16px;min-width:0;height:16px;padding:0;vertical-align:-3px;accent-color:var(--ac)}.chkt .cfix{display:block;margin-top:6px}.chkt td .sm{margin-top:4px;word-break:keep-all}#cHint{width:100%}#cOut:empty,#cState:empty{display:none}
 .gap{border:1px solid color-mix(in srgb,#E0A35B 55%,transparent);background:color-mix(in srgb,#E0A35B 10%,transparent);border-radius:10px;padding:10px 12px;font-size:13px}.gap ul{margin:6px 0 0;padding-left:18px}.gap li{margin:4px 0;word-break:keep-all}#fHold:empty{display:none}
+/* v5.42 연간 종목별 매수·매도 내역 */
+.ylt .nm2{white-space:normal;word-break:keep-all}.ylt .namebtn{font-weight:400;padding:2px 0}.ylt .yd td{background:var(--card2);font-size:12.5px;padding-top:6px;padding-bottom:6px}.ylt .yd .namelink{padding:4px 0 4px 18px;color:var(--mu)}.ylt .ar{display:inline-block;width:14px;color:var(--mu);font-size:10px}
+@media(max-width:640px){.ylt th,.ylt td{padding:7px 3px;font-size:12px}.ylt .yd .namelink{padding-left:8px}.ylt .cd,.ylt .mk{display:none}.ylt td:first-child{white-space:normal}.ylt .ap{display:block}.ylt .ar{width:12px}.ylt .tag{padding:1px 4px;font-size:10px}}
 /* v5.40 잔고 캡처: 원본과 읽은 값 나란히 */
 .hshot{border-top:1px solid var(--line);padding:12px 0}.hvg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start;margin-top:8px}
 .hvi{position:sticky;top:0;max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card2);z-index:1}.hvi img{display:block;width:100%;cursor:zoom-in}.hvi.z img{width:200%;max-width:none;cursor:zoom-out}
@@ -691,7 +694,7 @@ function render(){
   else if(S.tab==="week") body=hz(weekCalHtml())+kpisHtml(list,trades)+`<div class="two">${barsHtml(a,b,"요일별 손익")}${idxRangeHtml(a,b)}</div>`+stockTableHtml(trades)+miniHtml(trades);
   else if(S.tab==="month") body=`<div class="mz">${monthCalHtml()}<div class="mzk">${kpisHtml(list,trades)}</div></div>`+`<div class="two">${barsHtml(a,b,"일별 손익")}${idxRangeHtml(a,b)}</div>`+patternHtml(trades)+stockTableHtml(trades)+miniHtml(trades);
   else if(S.tab==="hold") body=holdHtml();
-  else body=kpisHtml(list,trades)+yearHtml()+yearFlowHtml()+indexChartHtml();
+  else body=kpisHtml(list,trades)+yearHtml()+yearFlowHtml()+indexChartHtml()+yearListHtml(trades);
   document.getElementById("app").innerHTML=`<div class="wrap tab-${S.tab}">
   <header class="mast"><div>${brandHtml()}</div>${qlinksHtml()}<span class="mu sm meta">${meta}</span><div class="rt"><button class="btn ghost sm" data-act="logout" aria-label="로그아웃"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="lt">로그아웃</span></button>${thmBtn()}<button class="thm" data-act="openSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
   <div class="tbar"><div class="seg tabs">${[["hold","보유"],["day","일일"],["week","주간"],["month","월간"],["year","연간"]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</div><div class="dnav">${S.tab==="hold"?holdNavHtml():dnavHtml()}</div><button class="btn sm upl" data-act="openModal" aria-label="캡처 업로드" title="캡처 업로드"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><span class="ut">캡처 업로드</span></button></div>
@@ -1065,6 +1068,27 @@ function stockTableHtml(trades){
   <div class="scroll" style="margin-top:8px"><table class="stk"><thead><tr><th class="br">증권사</th><th class="nm2">종목</th><th>결과</th><th class="hp">평균 매수가</th><th class="hp">평균 매도가</th><th>손익</th><th>수익률</th><th class="hp">보유기간</th><th class="hp">비용</th></tr></thead>
   <tbody>${body}</tbody><tfoot><tr><th class="br">합계</th><td></td><td></td><td class="hp mu">${won(tB)}</td><td class="hp mu">${won(tS)}</td><td class="${cls(tP)}"><b>${fmt(tP)}</b></td><td></td><td class="hp"></td><td class="hp mu">${won(tF)}</td></tr></tfoot></table></div>
   <div class="mu sm" style="margin-top:6px">평균 매수·매도가 아래는 수량 · 금액 · 보유기간은 첫 매도일 기준 직전 매수일부터 센 거래일 수</div></section>`;
+}
+/* ---------- v5.42 연간: 종목별 매수·매도 내역 (기본 접힘 → 종목 → 날짜별) ---------- */
+function yearGroups(trades){
+  const g={}; trades.forEach(t=>{ const id=t.broker+"|"+keyOf(t), R=isRealized(t); const o=g[id]||(g[id]={id,broker:t.broker,bq:0,ba:0,sq:0,sa:0,pnl:0,n:0,L:[]});
+    const bq=Number((t.buyQty??(R?0:t.qty))||0), sq=Number((R?(t.sellQty??t.qty):0)||0), ba=bq?Number(t.buy||0)||(buyPx(t)||0)*bq:0;
+    o.bq+=bq; o.ba+=ba; o.sq+=sq; if(R){ o.sa+=Number(t.sell||0); o.pnl+=Number(t.pnl||0); o.n++; }
+    o.L.push({t,R,bq,ba,sq}); });
+  return Object.values(g).map(o=>{ o.L.sort((p,q)=>p.t.date<q.t.date?1:p.t.date>q.t.date?-1:0); o.t=o.L[0].t; o.last=o.t.date; return o; }).sort((p,q)=>p.last<q.last?1:p.last>q.last?-1:q.pnl-p.pnl);
+}
+function yearListHtml(trades){
+  const y=S.date.slice(0,4), G=yearGroups(trades), open=!!S.ylOpen, Y=S.yl||new Set();
+  const head=`<button class="namebtn" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px" data-act="ylTog" aria-expanded="${open}"><span>${y}년 종목별 매수·매도 내역 (${new Set(trades.map(t=>t.name)).size}종목)</span><span class="mu sm" style="white-space:nowrap">${open?"접기 ▲":"펼치기 ▼"}</span></button>`;
+  if(!open) return `<section class="card">${head}</section>`;
+  if(!G.length) return `<section class="card">${head}<div class="empty-box" style="margin-top:12px">${y}년 매매 기록이 없습니다.</div></section>`;
+  const amt=(q,a)=>q?`${a?won(a):"-"}<span class="s2">${won(q)}주${a?` <span class="ap">@${won(a/q)}</span>`:""}</span>`:"-";
+  const body=G.map(o=>{ const on=Y.has(o.id), base=o.sa-o.pnl;
+    return `<tr><td class="nm2"><button class="namebtn" data-act="ylRow" data-v="${esc(o.id)}" aria-expanded="${on}"><span class="ar">${on?"▼":"▶"}</span><span class="tag ${o.broker}">${BRK[o.broker].slice(0,2)}</span> <b>${nameHtml(o.t)}</b> <span class="mu sm">${o.L.length}건</span></button></td><td>${amt(o.bq,o.ba)}</td><td>${amt(o.sq,o.sa)}</td><td class="${cls(o.pnl)}">${o.n?`<b>${fmt(o.pnl)}</b><span class="s2">${base>0?pctf(o.pnl/base*100):""}</span>`:`<span class="mu">매수만</span>`}</td></tr>`
+    +(on?o.L.map(x=>`<tr class="yd"><td><button class="namelink" data-act="pickDay" data-v="${x.t.date}">${x.t.date.slice(5).replace("-",".")}(${wdK(x.t.date)}) ›</button></td><td>${amt(x.bq,x.ba)}</td><td>${x.R?amt(x.sq,Number(x.t.sell||0)):"-"}</td><td class="${cls(x.t.pnl)}">${x.R?`${fmt(x.t.pnl)}<span class="s2">${pctf(x.t.rate)}</span>`:"-"}</td></tr>`).join(""):""); }).join("");
+  const sum=k=>G.reduce((a,o)=>a+o[k],0), all=G.every(o=>Y.has(o.id));
+  return `<section class="card">${head}<div class="row sb" style="margin:6px 0 4px;gap:8px"><span class="mu sm">최근 매매순 · 종목을 누르면 날짜별 내역, 날짜를 누르면 그날로 이동</span><button class="btn sm" style="white-space:nowrap" data-act="ylAll" data-v="${all?0:1}">${all?"모두 접기":"모두 펼치기"}</button></div>
+  <div class="scroll"><table class="ylt"><thead><tr><th>종목</th><th>매수금액</th><th>매도금액</th><th>실현손익</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th>합계</th><td>${won(sum("ba"))}</td><td>${won(sum("sa"))}</td><td class="${cls(sum("pnl"))}"><b>${fmt(sum("pnl"))}</b></td></tr></tfoot></table></div></section>`;
 }
 function detailHtml(){
   const d=S.date; const list=Object.values(S.days).filter(x=>x.date===d&&!x.noTrade); const trades=tradesOf(list);
@@ -1880,7 +1904,7 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "selTop": { const s0=S.hsel||(S.hsel=new Set()); let n=Number(v)||5; for(const id of (window.__holdL||[])){ if(n<=0) break; if(!s0.has(id)){ s0.add(id); n--; } } render(); break; }
     case "selPL": { const s0=S.hsel||(S.hsel=new Set()); const vis=new Set(window.__holdL||[]); (window.__holdAll||[]).forEach(x=>{ if(vis.has(x.id)&&x.rt!=null&&(v==="loss"?x.rt<0:x.rt>0)) s0.add(x.id); }); render(); break; }
     case "holdS": { const c=S.hs||hsLoad(); hsSet(c.k===v?{k:v,d:-c.d}:{k:v,d:v==="name"?1:-1}); break; }
-    case "tab": S.tab=v; S.date=v==="day"?latestDay():todayStr(); S.sel=null; S.cm=null; render(); break;
+    case "tab": S.ylOpen=false; S.yl=null; S.tab=v; S.date=v==="day"?latestDay():todayStr(); S.sel=null; S.cm=null; render(); break;
     case "shift": S.date=shiftDate(Number(v)); S.sel=null; S.cm=null; render(); break;
     case "goNow": S.date=S.tab==="day"?latestDay():todayStr(); S.sel=null; render(); break;
     case "pickDay": S.date=v; S.tab="day"; S.sel=null; S.cm=null; hideTip(); document.getElementById("hist").classList.remove("open"); render(); scrollTo(0,0); break;
@@ -1889,6 +1913,9 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "pickMonth": S.date=v; S.tab="month"; render(); scrollTo(0,0); break;
     case "sel": S.sel=Number(v); render(); break;
     case "mode": S.mode=v; render(); break;
+    case "ylTog": S.ylOpen=!S.ylOpen; S.yl=null; render(); break;
+    case "ylRow": { const Y=S.yl||(S.yl=new Set()); Y.has(v)?Y.delete(v):Y.add(v); render(); break; }
+    case "ylAll": S.yl=v==="1"?new Set(yearGroups(tradesOf(docsIn(...range()).filter(x=>!x.noTrade))).map(o=>o.id)):null; render(); break;
     case "toggleGrid": S.gridOpen=!S.gridOpen; render(); break;
     case "jump": S.date=v; S.month=v.slice(0,7); S.tab="day"; { const ts=tradesOf(Object.values(S.days).filter(x=>x.date===v&&!x.noTrade)); S.sel=Math.max(0,ts.findIndex(t=>t.name===b.dataset.n)); } render(); scrollTo(0,0); break;
     case "openModal": openModal(null); break;
