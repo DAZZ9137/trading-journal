@@ -763,7 +763,7 @@ function holdHtml(){
     <tbody>${body}</tbody><tfoot><tr><td class="ck"></td><th class="br">합계</th><td class="nm2"></td><td class="hp"></td><td class="hp"></td><td class="hp"></td><td><b>${won(tot)}</b></td><td class="${cls(pl)}"><b>${priced.length&&evC?pctf(pl/evC*100):""}</b></td><td>${priced.length?`<b>${won(evT)}</b>`:""}</td><td class="${cls(pl)}">${priced.length?`<b>${fmt(pl)}</b>`:""}</td><td class="hp"></td></tr></tfoot></table></div>`:`<div class="empty-box" style="margin-top:12px">보유 종목이 없습니다.</div>`;
   window.__holdG=L.map(x=>({name:x.name,label:nmzP(x.name),code:codeOf(x)||x.code||"",id:idOf(x),since:x.since,ev:x.ev,cost:x.cost}));
   window.__holdL=L.map(idOf); window.__holdAll=all.map(x=>({id:idOf(x),rt:x.rt}));
-  return kp+simCard+simBar+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2><div class="row" style="gap:8px;flex-wrap:wrap">${seg}<select class="hsort" id="hSort" aria-label="정렬 순서">${HSORT.map(([k,l])=>`<option value="${k}" ${k===hs.k+","+hs.d?"selected":""}>${l}</option>`).join("")}</select><button class="btn sm" data-act="chkHold">${chkLbl(chkAllItems())}</button><button class="btn sm" data-act="openGrid">차트 모아보기</button><button class="btn sm" data-act="openHoldm">잔고 캡처로 맞추기</button></div></div>${gapHtml()}${tbl}
+  return kp+simCard+simBar+`<section class="card"><div class="row sb" style="flex-wrap:wrap;gap:8px"><h2>보유 종목</h2><div class="row" style="gap:8px;flex-wrap:wrap">${seg}<select class="hsort" id="hSort" aria-label="정렬 순서">${HSORT.map(([k,l])=>`<option value="${k}" ${k===hs.k+","+hs.d?"selected":""}>${l}</option>`).join("")}</select><button class="btn sm" data-act="chkHold">${chkLbl(chkHoldItems())}</button><button class="btn sm" data-act="openGrid">차트 모아보기</button><button class="btn sm" data-act="openHoldm">잔고 캡처로 맞추기</button></div></div>${gapHtml()}${tbl}
     <div class="mu sm" style="margin-top:8px">보유 기준점(${[S.pos&&S.pos.asOf,...Object.values(S.snaps||{}).map(x=>x.asOf)].filter(Boolean).sort().pop()||"-"} PDF·잔고 캡처)에 이후 매매 기록을 더해 이동평균으로 계산 · 평균단가는 수수료 포함 원가 · 매수일은 마지막으로 0주가 된 뒤 처음 산 날 · 평가금액·수익률·수익액은 ${pxDate()?pxDate()+" 종가":"종가 미수집"} 기준, 세금·수수료 제외 · 정렬은 위 목록이나 표 제목(종목·매입금액·수익률·평가금액·수익액)을 눌러 바꾸며, 고른 순서는 이 기기에 저장</div></section>`;
 }
 /* ---------- v5.35~5.36 보유 정렬 · 차트 모아보기 ---------- */
@@ -1486,8 +1486,10 @@ async function readPdf(){ const out=document.getElementById("pOut"); const f=doc
     const pm=head.match(/(\d{4})\/(\d{2})\/(\d{2})\s*~\s*(\d{4})\/(\d{2})\/(\d{2})/);
     const sStart=pm?`${pm[1]}-${pm[2]}-${pm[3]}`:(ds[0]||""), sEnd=pm?`${pm[4]}-${pm[5]}-${pm[6]}`:(ds[ds.length-1]||"");
     const start=shift?prevTD(sStart,2):sStart, end=shift?prevTD(sEnd,2):sEnd;
-    const base=basePositions(broker,start);
-    const fb=(date,name,q)=>{ const z=S.days[date+"_"+broker]; const t=z&&(z.trades||[]).find(y=>nmzP(y.name)===nmzP(name)); return t&&t.avg?t.avg*q:null; };
+    // v5.42 PDF의 법인명과 앱의 약식 이름이 달라도 같은 종목으로 계산되게, 양쪽 모두 약식 이름으로 맞춤
+    trades.forEach(t=>{ t.name=shortName(t); }); hold.forEach(h=>{ h.name=shortName(h); });
+    const base=basePositions(broker,start).map(x=>({...x,name:shortName(x)}));
+    const fb=(date,name,q)=>{ const z=S.days[date+"_"+broker]; const t=z&&(z.trades||[]).find(y=>shortName(y)===nmzP(name)); return t&&t.avg?t.avg*q:null; };
     // v5.15: 미래에셋은 거래마다 '유가잔고'가 있어, 종목의 첫 거래 직전 보유수량(기간 전부터 보유)을 알 수 있음
     const preAdd=[]; if(broker==="mirae"){ const seen=new Set(); const bk=new Set(base.map(x=>nmzP(x.name)));
       trades.filter(t=>t.side==="buy"||t.side==="sell").forEach(t=>{ const k=nmzP(t.name); if(seen.has(k)) return; seen.add(k); const pre=Math.round(t.bal-(t.side==="buy"?t.qty:-t.qty)); if(pre>0&&!bk.has(k)){ base.push({name:k,code:t.code||"",qty:pre,avg:t.price}); preAdd.push(t.name+" "+pre+"주"); } }); }
@@ -1623,33 +1625,43 @@ function cIndex(){ if(CIX&&CIX.px===S.px&&CIX.ref===S.ref) return CIX; const nm=
 function findCode(n){ return cIndex().by.get(cNorm(n))||""; }
 /* 이름이 비슷한 종목 후보(자모 단위 비교라 한 글자 오독도 잡힘) */
 function cCands(name,n){ const k=cNorm(name), g=cGrams(k); if(!k) return []; return cIndex().list.map(x=>{ let h=0; g.forEach(a=>{ if(x.g.has(a)) h++; }); let s=2*h/((g.size+x.g.size)||1); if(x.k.startsWith(k)||k.startsWith(x.k)) s+=0.5; else if(x.k.includes(k)) s+=0.3; return {c:x.c,n:x.n,s}; }).filter(x=>x.s>0.25).sort((a,b)=>b.s-a.s).slice(0,n||8); }
-function chkFlag(name,code){ if(!name||!((S.px&&S.px.n)||(S.ref&&S.ref.nm))) return ""; if(!code) return "종목번호 없음"; if((S.nok||{})[cNorm(name)]===code) return ""; const o=offName(code); if(!o) return "목록에 없는 번호"; return cNorm(o)===cNorm(name)?"":"이름과 번호가 다름"; }
+/* v5.42 표기만 다른 같은 종목: 법인명(에스케이하이닉스보통주=SK하이닉스)은 영문자를 한글로 풀어 비교하고, 미래에셋 PDF에서 이름·번호가 함께 적혀 온 것은 그대로 믿음 */
+const LSP={A:"에이",B:"비",C:"씨",D:"디",E:"이",F:"에프",G:"지",H:"에이치",I:"아이",J:"제이",K:"케이",L:"엘",M:"엠",N:"엔",O:"오",P:"피",Q:"큐",R:"알",S:"에스",T:"티",U:"유",V:"브이",W:"더블유",X:"엑스",Y:"와이",Z:"제트"};
+const cSpell=n=>cNorm(n).replace(/[A-Z]/g,c=>LSP[c]);
+let PPR=null; function pdfPairs(){ if(PPR&&PPR.days===S.days) return PPR.set; const set=new Set(); Object.values(S.days).forEach(z=>{ if(z.broker==="mirae"&&z.source==="pdf") (z.trades||[]).forEach(t=>{ if(t.code) set.add(cNorm(t.name)+"|"+t.code); }); }); PPR={days:S.days,set}; return set; }
+const cSame=(name,code)=>{ const o=offName(code); return !!o&&(cNorm(o)===cNorm(name)||cSpell(o)===cSpell(name)||pdfPairs().has(cNorm(name)+"|"+code)); };
+/* 종목번호로 찾은 약식 이름. 번호를 모르면 '보통주'만 뗀 이름 */
+const shortName=x=>nmzP(offName(codeOf(x))||x.name);
+function chkFlag(name,code){ if(!name||!((S.px&&S.px.n)||(S.ref&&S.ref.nm))) return ""; if(!code) return "종목번호 없음"; if((S.nok||{})[cNorm(name)]===code) return ""; const o=offName(code); if(!o) return "목록에 없는 번호"; return cSame(name,code)?"":"이름과 번호가 다름"; }
 const cId=x=>(x.broker||"")+"|"+nmzP(x.name)+"|"+(x.code||"");
-function chkPush(m,x){ if(!x.name) return; const id=cId(x), o=m.get(id); if(o){ if(!o.avg&&x.avg) o.avg=x.avg; if(!o.price&&x.price) o.price=x.price; if((x.date||"")>(o.date||"")) o.date=x.date; } else m.set(id,{id,...x}); }
+function chkPush(m,x){ if(!x.name) return; const id=cId(x), o=m.get(id); const cs=/보통주\s*$/.test(x.name); if(o){ if(cs) o.cs=true; if(!o.avg&&x.avg) o.avg=x.avg; if(!o.price&&x.price) o.price=x.price; if((x.date||"")>(o.date||"")) o.date=x.date; } else m.set(id,{id,...x,cs,name:x.name.replace(/\s*보통주\s*$/,"")}); }
 const trPx=t=>{ const p=buyPx(t)||sellPx(t); return p?Math.round(p):null; };
 /* 저장된 기록에서 (증권사·이름·번호) 묶음을 모음 */
 function chkSaved(keep){ const m=new Map(); const snaps=Object.values(S.snaps||{}).slice(); if(S.pos&&S.pos.list) S.pos.list.forEach(x=>snaps.push({broker:x.broker,asOf:S.pos.asOf,list:[x]}));
   snaps.forEach(sn=>(sn.list||[]).forEach(x=>{ if(keep(sn.broker,x)) chkPush(m,{broker:sn.broker,name:x.name,code:x.code||codeOf(x)||"",avg:Math.round(x.avg||0)||null,price:x.price||null,date:sn.asOf||""}); }));
   Object.values(S.days).forEach(z=>(z.trades||[]).forEach(t=>{ if(keep(z.broker,t,z)) chkPush(m,{broker:z.broker,name:t.name,code:codeOf(t)||"",avg:trPx(t),date:z.date}); })); return [...m.values()]; }
-/* v5.39.1 보유 탭 = 보유 종목 + 이미 판 종목까지 저장된 기록 전체 / 일일·주간·월간 탭 = 그 기간에 사고판 종목 */
-const chkAllItems=()=>chkSaved(()=>true);
+/* v5.42 보유 탭 = 지금 보유 종목만 / 일일·주간·월간 탭 = 그 기간에 사고판 종목 */
+function chkHoldItems(){ const ks=new Set(holdList().map(x=>x.broker+"|"+x.key)); return chkSaved((b,t)=>ks.has(b+"|"+keyOf(t))); }
 function chkRangeItems(){ const [a,b]=range(); return chkSaved((k,t,z)=>!!z&&z.date>=a&&z.date<=b); }
-const CSCOPE={hold:"보유 종목과 지금까지 사고판 모든 종목",range:"이 기간에 사고판 종목",draft:"입력 중인 종목",cap:"잔고 캡처에서 읽은 종목",hist:"고른 종목"};
+const CSCOPE={hold:"보유 종목",range:"이 기간에 사고판 종목",draft:"입력 중인 종목",cap:"잔고 캡처에서 읽은 종목",hist:"고른 종목"};
 function chkDraftItems(){ const m=new Map(); Object.entries(MD.drafts).forEach(([k,d])=>(d.rows||[]).forEach(r=>chkPush(m,{broker:kb(k),name:r.name,code:codeOf(r)||"",avg:trPx(r),date:kd(k)}))); return [...m.values()]; }
 function chkCapItems(){ const {by}=holdMerged(), m=new Map(); ["kiwoom","mirae"].forEach(b=>by[b].forEach(x=>chkPush(m,{broker:b,name:x.name,code:x.code||"",avg:x.avg||null,price:x.price||null}))); return [...m.values()]; }
+/* 번호는 맞고 표기만 다른 종목 → 약식 이름으로 통일 대상 */
+const isAlias=x=>!x.flag&&!x.to&&!!offName(x.code)&&(x.cs||cNorm(offName(x.code))!==cNorm(x.name));
+function chkShort(){ CHK.items.filter(isAlias).forEach(x=>{ x.to={code:x.code,name:offName(x.code),mkt:offMkt(x.code)}; x.on=true; x.msg=cNorm(x.to.name)===cNorm(x.name)?"이름 끝의 '보통주'만 뗍니다":"같은 종목, 표기만 다름"; x.st=""; }); CHK.done=""; chkRender(); }
 const chkN=L=>L.filter(x=>chkFlag(x.name,x.code)).length;
 const chkLbl=L=>{ const n=chkN(L); return "AI로 종목 확인"+(n?` (${n})`:""); };
-function openChk(mode,name){ let L=[]; if(mode==="draft"){ tableToDraft(); L=chkDraftItems(); } else if(mode==="cap") L=chkCapItems(); else if(mode==="hist") L=chkSaved((b,t)=>nmz(t.name)===nmz(name)); else if(mode==="range") L=chkRangeItems(); else L=chkAllItems();
+function openChk(mode,name){ let L=[]; if(mode==="draft"){ tableToDraft(); L=chkDraftItems(); } else if(mode==="cap") L=chkCapItems(); else if(mode==="hist") L=chkSaved((b,t)=>nmz(t.name)===nmz(name)); else if(mode==="range") L=chkRangeItems(); else L=chkHoldItems();
   if(!L.length) return toast("확인할 종목이 없습니다");
   L.forEach(x=>{ x.flag=chkFlag(x.name,x.code); x.ask=mode==="hist"||!!x.flag; x.to=null; x.msg=""; x.on=false; x.typed=""; });
   L.sort((a,b)=>(!!b.flag-!!a.flag)||nmzP(a.name).localeCompare(nmzP(b.name),"ko"));
   Object.assign(CHK,{mode,items:L,undo:null,all:!L.some(x=>x.ask),done:""}); const h=document.getElementById("cHint"); h.value=""; document.getElementById("cState").textContent=""; chkRender(); document.getElementById("chkm").classList.add("open"); }
-function chkRender(){ const L=CHK.items, vis=L.filter(x=>CHK.all||x.ask||x.to||x.msg), hid=L.length-vis.length, nf=L.filter(x=>x.flag).length;
+function chkRender(){ const L=CHK.items, vis=L.filter(x=>CHK.all||x.ask||x.to||x.msg), hid=L.length-vis.length, al=L.filter(isAlias).length, nf=L.filter(x=>x.flag).length;
   const rows=vis.map(x=>{ const i=L.indexOf(x), t=x.to; const mg=t&&CHK.mode!=="draft"&&L.some(y=>y!==x&&y.broker===x.broker&&(y.to&&y.on?y.to.code:y.code)===t.code);
     return `<tr><td class="ck"><input type="checkbox" data-chk="ask" data-i="${i}" ${x.ask?"checked":""} aria-label="AI에게 물어볼 종목"></td><td class="nm2"><span class="tag ${x.broker}">${x.broker==="mirae"?"미래":"키움"}</span> <b>${esc(x.name)}</b><span class="cd">${esc(x.code||"번호 없음")}</span>${x.date&&CHK.mode!=="draft"?`<span class="cd">${x.date.slice(2).replace(/-/g,".")}</span>`:""}${x.flag?`<div class="warn sm">${x.flag}${x.code&&offName(x.code)?` · ${esc(x.code)}은 ${esc(offName(x.code))}`:""}</div>`:""}</td>
       <td class="nm2"><input data-chk="to" data-i="${i}" list="cdl${i}" value="${esc(x.typed||(t?t.name:""))}" placeholder="종목명 또는 번호" aria-label="고칠 종목"><datalist id="cdl${i}">${(x.flag||t||x.typed?cCands(x.name,8):[]).map(c=>`<option value="${esc(c.n)}">${esc(c.c)}</option>`).join("")}</datalist>
-      ${t?`<label class="sm cfix"><input type="checkbox" data-chk="on" data-i="${i}" ${x.on?"checked":""}> <b>${esc(t.name)}</b> <span class="cd">${esc(t.code)}</span> 으로 수정</label>`:""}${x.msg?`<div class="sm ${x.st==="ok"?"okc":x.st==="no"?"warn":"mu"}">${esc(x.msg)}</div>`:""}${mg?`<div class="mu sm">이미 있는 같은 종목과 합쳐집니다</div>`:""}</td></tr>`; }).join("");
-  document.getElementById("cOut").innerHTML=(CHK.done?`<div class="okc">${esc(CHK.done)}</div>`:`<div class="sm"><span class="mu">${CSCOPE[CHK.mode]} ${L.length}개 점검 · </span>${nf?`<span class="warn">확인이 필요한 종목 ${nf}개</span>`:`<span class="okc">전 종목 목록과 어긋나는 종목이 없습니다</span>`}</div>`)+
+      ${t?`<label class="sm cfix"><input type="checkbox" data-chk="on" data-i="${i}" ${x.on?"checked":""}> <b>${esc(t.name)}</b> <span class="cd">${esc(t.code)}</span> 으로 수정</label>`:""}${x.msg?`<div class="sm ${x.st==="ok"?"okc":x.st==="no"?"warn":"mu"}">${esc(x.msg)}</div>`:""}${isAlias(x)&&!x.msg?`<div class="mu sm">같은 종목 · 약식 이름 ${esc(offName(x.code))}</div>`:""}${mg?`<div class="mu sm">이미 있는 같은 종목과 합쳐집니다</div>`:""}</td></tr>`; }).join("");
+  document.getElementById("cOut").innerHTML=(CHK.done?`<div class="okc">${esc(CHK.done)}</div>`:`<div class="sm"><span class="mu">${CSCOPE[CHK.mode]} ${L.length}개 점검 · </span>${nf?`<span class="warn">확인이 필요한 종목 ${nf}개</span>`:`<span class="okc">전 종목 목록과 어긋나는 종목이 없습니다</span>`}</div>`)+(al?`<div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><span class="mu sm">법인명·'보통주'처럼 표기만 다른 같은 종목 ${al}개</span><button class="btn sm" data-act="chkShort">약식 이름으로 통일</button></div>`:"")+
     `<div class="scroll"><table class="stk chkt"><thead><tr><th class="ck"></th><th class="nm2">지금 기록</th><th class="nm2">고칠 종목</th></tr></thead><tbody>${rows}</tbody></table></div>${hid?`<button class="btn sm ghost" data-act="chkAll">나머지 ${hid}종목도 보기</button>`:""}`;
   const na=L.filter(x=>x.ask).length, on=L.filter(x=>x.to&&x.on).length;
   const a=document.getElementById("cAsk"), p=document.getElementById("cApply"); a.textContent=`AI에게 확인 요청${na?` (${na})`:""}`; a.disabled=CHK.busy||!na; p.textContent=`선택한 ${on}건 수정`; p.disabled=CHK.busy||!on; document.getElementById("cUndo").style.display=CHK.undo?"":"none"; }
@@ -1701,7 +1713,7 @@ async function chkApply(){ const ch=CHK.items.filter(x=>x.to&&x.on); if(!ch.leng
     const s={}, so={}; Object.entries(S.snaps||{}).forEach(([k,sn])=>{ const l=relist(sn.list||[],sn.broker); if(l){ s[k]={list:l}; so[k]={list:sn.list}; } }); if(Object.keys(s).length){ const R=doc(db,"journal","main","meta","snaps"); ops.push([R,{s}]); un.push([R,{s:so}]); }
     if(S.pos&&S.pos.list){ const l=relist(S.pos.list,""); if(l){ const R=doc(db,"journal","main","meta","positions"); ops.push([R,{list:l}]); un.push([R,{list:S.pos.list}]); } }
     ops.push([mkRef(),M.now]); un.push([mkRef(),M.old]);
-    await chkWrite(ops); ch.forEach(x=>{ x.name=x.to.name; x.code=x.to.code; x.id=cId(x); x.flag=""; x.to=null; x.on=false; x.ask=false; x.st="ok"; x.msg="수정했습니다"; });
+    await chkWrite(ops); ch.forEach(x=>{ x.name=x.to.name; x.code=x.to.code; x.id=cId(x); x.flag=""; x.to=null; x.on=false; x.ask=false; x.cs=false; x.st="ok"; x.msg="수정했습니다"; });
     CHK.undo=un; CHK.done=`${ch.length}종목을 고쳤습니다 (매매 기록 ${nt}건). 잘못 고쳤으면 아래 되돌리기를 누르세요`; document.getElementById("hist").classList.remove("open");
   } finally{ CHK.busy=false; chkRender(); } }
 async function chkWrite(ops){ for(let i=0;i<ops.length;i+=400){ const b=writeBatch(db); ops.slice(i,i+400).forEach(([r,d])=>b.set(r,d,{merge:true})); await b.commit(); } }
@@ -1849,6 +1861,7 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "chkHold": openChk("hold"); break;
     case "chkRange": openChk("range"); break;
     case "chkHist": openChk("hist",b.dataset.n); break;
+    case "chkShort": chkShort(); break;
     case "chkAll": CHK.all=true; chkRender(); break;
     case "chkClose": chkClose(); break;
     case "chkAsk": chkAsk(); break;
