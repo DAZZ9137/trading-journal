@@ -612,7 +612,7 @@ onAuthStateChanged(auth, async u=>{
   if(!S.ref) fetch("../Money_management/data/prices_monthly.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.kr) return; const n2c={}, px={}; Object.entries(j.krName||{}).forEach(([c,n])=>{ n2c[nmz(n)]=c; n2c[nmzP(n)]=c; });
     const mi=(j.months||[]).length-1; Object.entries(j.kr).forEach(([c,a])=>{ for(let i=a.length-1;i>=0;i--) if(a[i]!=null){ px[c]=a[i]; break; } });
     S.ref={mkt:j.krMkt||{},nm:j.krName||{},n2c,px,asOf:String(j.updated||"").slice(0,10)}; render(); }).catch(()=>{});
-  if(!S.px) fetch("prices.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ if(j.n){ j.n2c={}; Object.entries(j.n).forEach(([c,n])=>{ j.n2c[nmz(n)]=c; j.n2c[nmzP(n)]=c; j.n2c[String(n).replace(/\s+/g,"")]=c; }); } S.px=j; render(); } }).catch(()=>{});
+  if(!S.px) loadPx();
   if(!S.idx) fetch("market-index.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ S.idx=j; render(); } }).catch(()=>{});
   S.unsub.push(onSnapshot(daysCol, snap=>{ S.days={}; snap.forEach(d=>S.days[d.id]={id:d.id,...d.data()}); S._dv=(S._dv||0)+1; render(); }, e=>toast("데이터 읽기 실패: "+e.code)));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","sync"), d=>{ S.meta=d.exists()?d.data():null; render(); }));
@@ -623,6 +623,9 @@ onAuthStateChanged(auth, async u=>{
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","alert"), d=>{ S.alert=d.exists()?d.data():{}; alertUi(); alertSync(); if(location.hash==="#alert"){ history.replaceState(null,"",location.pathname); openSet(); document.getElementById("sAlert").scrollIntoView(); } }));
   S.unsub.push(onSnapshot(doc(db,"journal","main","meta","market"), d=>{ S.mkt=d.exists()?(d.data().map||{}):{}; S.codes=d.exists()?(d.data().codes||{}):{}; S.nok=d.exists()?(d.data().ok||{}):{}; render(); }));
 });
+// 전 종목 종가. 앱을 켜 둔 채 다시 열었을 때도 새 종가가 보이도록 10분이 지났으면 다시 받는다
+function loadPx(){ loadPx.t=Date.now(); fetch("prices.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||(S.px&&S.px.updatedAt===j.updatedAt)) return; if(j.n){ j.n2c={}; Object.entries(j.n).forEach(([c,n])=>{ j.n2c[nmz(n)]=c; j.n2c[nmzP(n)]=c; j.n2c[String(n).replace(/\s+/g,"")]=c; }); } S.px=j; render(); }).catch(()=>{}); }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&S.user&&Date.now()-(loadPx.t||0)>600000) loadPx(); });
 function renderLogin(msg){
   document.getElementById("app").innerHTML=`<div class="login">${brandHtml()}<div class="mu">본인 구글 계정으로만 사용할 수 있습니다.</div>${msg?`<div class="warn">${esc(msg)}</div>`:""}<button class="btn pri" data-act="login">구글로 로그인</button>${thmBtn()}</div>`;
 }

@@ -1,10 +1,17 @@
 name: daily-prices
 on:
-  schedule: [{ cron: '0 9 * * 1-5' }]   # 평일 18:00 KST (국내 장 마감 후)
+  # 예약 실행이 실제로는 약 6~11시간 늦게 돌아서(2026-12 확인) 여러 번 걸어 둔다. 장중이거나 이미 최신이면 check_fresh가 건너뛴다
+  schedule:
+    - { cron: '13 22 * * 0-4' }   # 평일 07:13 KST
+    - { cron: '43 0 * * 1-5' }    # 09:43
+    - { cron: '13 3 * * 1-5' }    # 12:13
+    - { cron: '47 6 * * 1-5' }    # 15:47
+    - { cron: '17 9 * * 1-5' }    # 18:17
+    - { cron: '37 11 * * 1-5' }   # 20:37
   workflow_dispatch:
   push:   # 수집기나 이 파일을 고쳐 올리면 바로 한 번 실행(첫 실행·수정 확인용)
     branches: [main]
-    paths: ['tools/collect_prices.mjs', 'tools/collect_history.mjs', 'tools/collect_index.mjs', '.github/workflows/prices.yml']
+    paths: ['tools/collect_prices.mjs', 'tools/collect_history.mjs', 'tools/collect_index.mjs', 'tools/check_fresh.mjs', '.github/workflows/prices.yml']
 permissions: { contents: write }
 concurrency: { group: prices, cancel-in-progress: false }
 jobs:
@@ -15,21 +22,28 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node tools/collect_prices.mjs prices.json
-      - run: |
+      - id: chk
+        env: { EVENT: '${{ github.event_name }}' }
+        run: node tools/check_fresh.mjs
+      - if: steps.chk.outputs.run == 'true'
+        run: node tools/collect_prices.mjs prices.json
+      - if: steps.chk.outputs.run == 'true'
+        run: |
           git config user.name "prices-bot"; git config user.email "prices-bot@users.noreply.github.com"
           git add prices.json
           git diff --cached --quiet || { git commit -qm "chore: 전일 종가 갱신"; git pull --rebase -q; git push; }
       # 최근 1년 종가(차트 모아보기용). 실패해도 위의 종가 갱신에는 영향 없음
-      - run: node tools/collect_history.mjs history.json history-long.json
+      - if: steps.chk.outputs.run == 'true'
+        run: node tools/collect_history.mjs history.json history-long.json
         continue-on-error: true
-      - run: |
+      - if: steps.chk.outputs.run == 'true'
+        run: |
           git add history.json history-long.json 2>/dev/null || exit 0
           git diff --cached --quiet || { git commit -qm "chore: 최근 일별 종가 갱신"; git pull --rebase -q; git push; }
       # 코스피·코스닥 지수(주간·월간·연간 흐름 그래프, 거래일 달력). 앞 단계가 실패해도 실행하고, 실패하면 드러나게 둔다
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && steps.chk.outputs.run == 'true' }}
         run: node tools/collect_index.mjs market-index.json
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && steps.chk.outputs.run == 'true' }}
         run: |
           git config user.name "prices-bot"; git config user.email "prices-bot@users.noreply.github.com"
           git add market-index.json
