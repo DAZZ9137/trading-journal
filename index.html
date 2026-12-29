@@ -453,19 +453,30 @@ html,body{overscroll-behavior-y:contain}
 /* v5.42 연간 종목별 매수·매도 내역 */
 .srt .ar2{font-size:10px;opacity:.45}.srt.on .ar2{opacity:1;color:var(--ac)}@media(max-width:640px){.srt:not(.on) .ar2{display:none}}.ylt .nm2{white-space:normal;word-break:keep-all}.ylt .namebtn{font-weight:400;padding:2px 0}.ylt .yd td{background:var(--card2);font-size:12.5px;padding-top:6px;padding-bottom:6px}.ylt .yd .namelink{padding:4px 0 4px 18px;color:var(--mu)}.ylt .ar{display:inline-block;width:14px;color:var(--mu);font-size:10px}
 @media(max-width:640px){.ylt th,.ylt td{padding:7px 3px;font-size:12px}.ylt .yd .namelink{padding-left:8px}.ylt{table-layout:fixed}.ylt th:first-child{width:28%}.ylt th:last-child{width:20%}.ylt th,.ylt td{padding:7px 2px;letter-spacing:-.02em}.ylt .nm2,.ylt .nm2 .namebtn{word-break:break-all}.ylt tfoot td{font-size:11px;letter-spacing:-.04em}.ylb :is(.btn,.hsort){font-size:12px;padding:0 7px}.ylb{gap:5px!important}.ylt .nm2 b{display:block;font-size:13px;line-height:1.3}.ylt .cd,.ylt .mk{display:none}.ylt td:first-child{white-space:normal}.ylt .ap{display:block}.ylt .ar{width:12px}.ylt .tag{padding:1px 4px;font-size:10px}}
-/* v5.46 종목검색결과 */
+/* v5.46~5.47 종목검색결과 */
 .tabs button[data-v=find]{--c:#C2417C}.tabs .t2{display:none}@media(max-width:900px){.tabs .t1{display:none}.tabs .t2{display:inline}}@media(max-width:640px){.tabs button{padding:0 4px}}
 .rsbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rsbar input{flex:0 1 220px;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:0 12px}.rsds{display:flex;gap:6px;overflow-x:auto;flex:1 1 300px;min-width:0}
-.rsds button{flex:none;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mu);white-space:nowrap}.rsds button.on{border-color:var(--ac);color:var(--tx);font-weight:700;box-shadow:inset 0 0 0 1px var(--ac)}
-#rsList{display:flex;flex-direction:column;gap:16px}.rsc>.row{margin-bottom:6px}
-.rsg{display:grid;grid-template-columns:minmax(0,1fr) 88px 72px 66px 96px 96px 14px;gap:2px 12px;align-items:center;text-align:right}
-.rsh{color:var(--mu);font-size:12px;padding:6px 4px}.rsh>:first-child{text-align:left}
-.rsr{width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);padding:10px 4px;font-variant-numeric:tabular-nums}.rsr:hover,.rsr.on{background:var(--card2)}
-.rsr .n{text-align:left;min-width:0}.rsr .n b{font-size:15px}.rsr .n .h{display:block;color:var(--mu);font-size:13px;margin-top:3px;word-break:keep-all;line-height:1.45}.rst{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.rst i{font-style:normal;font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--mu);white-space:nowrap}.rsq{width:16px;height:16px;padding:0;margin-left:4px;border-radius:50%;border:1px solid var(--line2);background:none;color:var(--mu);font-size:10.5px;line-height:1;position:relative;vertical-align:1px}.rsq:after{content:"";position:absolute;inset:-9px}.rsv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-variant-numeric:tabular-nums}.rsx{display:block;width:100%;height:150px;margin-top:6px}.rsax{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;white-space:nowrap;font-size:11px;color:var(--mu)}
-.rsr .c small,.rsr .o small{display:block;font-size:12px;color:var(--mu)}.rsr .x{color:var(--mu);font-size:11px}.rsr .w{white-space:nowrap}.rsr .o small.up{color:var(--up)}.rsr .o small.dn{color:var(--dn)}
+.rss button{height:30px;min-width:0;padding:0 11px;font-size:13px}.rsp{margin-left:auto}
+.rscal .g{grid-template-columns:30px repeat(7,1fr)!important}.mcal .d.fn{background:color-mix(in srgb,#C2417C 20%,transparent);color:var(--tx);font-weight:700}
+.wday.pick{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}.rswk .s span{word-break:keep-all;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.rss button{white-space:nowrap}.rsr .mk .ms{display:none}@media(min-width:901px){.rswk{grid-template-columns:repeat(var(--n),minmax(0,1fr))}}@media(max-width:900px){.rswk{grid-template-columns:minmax(0,1fr)}.rswk .wday{display:flex;flex-direction:row;align-items:center;min-height:0;padding:5px 10px;gap:10px}.rswk .wday .hd{flex:none;min-width:76px}.rswk .wday .p{order:3;font-size:14px;min-width:50px}.rswk .wday .s{order:2;flex:1;min-width:0;display:block}.rswk .wday .s span{display:block;white-space:nowrap;text-overflow:ellipsis}}
+@media(max-width:640px){.rswk .wday:not(.has){display:none}.rswk:not(:has(.has)){display:none}.rscal .d{height:25px;align-items:center;justify-content:center}.rscal .d .dd{text-align:center}.rscal .d .da{display:none}.rscal .wn{min-height:25px}.rscal .g{gap:2px 4px}}
+.wrap.tab-find{max-width:1760px}
+.rsg{--g:150px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 100px 74px 60px 56px 52px 54px 98px 104px 104px 48px 46px 54px 66px 98px var(--g);gap:0 8px;align-items:center;text-align:right}.rsg>*{min-width:0;white-space:nowrap}
+/* 장평 80%: 칸을 125%로 넓게 잡고 가로만 80%로 줄인다 */
+.rsg>span:not(.g){width:125%;transform:scaleX(.8);transform-origin:100% 50%;justify-self:end}.rsg>span:is(.n,.t,.m){transform-origin:0 50%;justify-self:start}
+@media(max-width:1559px){.rsg{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 100px 74px 60px 56px 52px 54px 98px 104px 104px 48px 46px var(--g)}.rsg>:is(.fr,.val,.tp){display:none}}
+@media(max-width:1359px){.rsg{grid-template-columns:minmax(0,1fr) 100px 74px 60px 56px 52px 54px 98px 104px 104px 48px var(--g)}.rsg>:is(.t,.dy){display:none}}
+.rsh{color:var(--mu);font-size:12px;padding:8px 4px 4px}.rsh>:first-child,.rsg .t{text-align:left}.rsdh{font-size:12.5px;padding:7px 4px 5px;border-top:1px solid var(--line)}
+.rsr{width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);padding:3px 4px;min-height:36px;font-size:13.5px;font-variant-numeric:tabular-nums}.rsr:hover,.rsr.on{background:var(--card2)}
+.rsr small.mu0{color:var(--mu)}.rsr .n,.rsr .t,.rsr .m{overflow:hidden;text-overflow:ellipsis;text-align:left}.rsr .n b{font-size:14px}.rsr .n .mk{margin-right:5px}.rsr .t{color:var(--mu);font-size:12.5px}.rsr small{font-size:11.5px;color:var(--mu);margin-left:5px}.rsr small.up{color:var(--up)}.rsr small.dn{color:var(--dn)}.rsr .m{display:none}
+.rsr .g{display:flex;align-items:center;gap:6px}.rsr .sp{position:relative;flex:1;min-width:0;height:28px}.rsr .sp .gp,.rsr .sp svg{display:block;width:100%;height:100%}.rsr .sp em{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--ac);transform:translate(-50%,-50%)}.rsr .pc{flex:none;width:54px;font-size:12.5px;font-weight:700}
+.rsd .hd1{margin:10px 0 0;font-weight:700}
+.rst{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.rst i{font-style:normal;font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--mu);white-space:nowrap}.rsq{width:16px;height:16px;padding:0;margin-left:4px;border-radius:50%;border:1px solid var(--line2);background:none;color:var(--mu);font-size:10.5px;line-height:1;position:relative;vertical-align:1px}.rsq:after{content:"";position:absolute;inset:-9px}.rsv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-variant-numeric:tabular-nums}.rsx{display:block;width:100%;height:150px;margin-top:6px}.rsax{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;white-space:nowrap;font-size:11px;color:var(--mu)}
 .rsd{padding:4px 12px 16px;background:var(--card2);line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}.rsm{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:8px 0 4px}.rsm>div{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;line-height:1.4}.rsm b{display:block;font-size:15px;margin:2px 0}.rsm span{font-size:12px;color:var(--mu)}
 .rsd h3{font-size:14px;margin:14px 0 4px}.rsd ul{margin:0;padding-left:18px}.rsd li{margin:3px 0}.rsd .s{margin-top:14px;font-size:12px;color:var(--mu)}.rsd .s a{color:inherit;margin-right:10px}
-@media(max-width:760px){.rsh{display:none}.rsg{grid-template-columns:minmax(0,1fr) auto 14px}.rsr .n{display:contents}.rsr .n>.nm{text-align:left;grid-area:1/1;min-width:0}.rsr .n .h{grid-area:2/1/3/4;text-align:left}.rsr .c{grid-area:1/2}.rsr .x{grid-area:1/3}.rsr .w{display:none}.rsr .rst{margin:4px 0 0}.rsx{height:120px}.rsax :nth-child(2){order:3;flex-basis:100%}.rsm{grid-template-columns:repeat(2,minmax(0,1fr))}.rsbar input{flex:1 0 100%}.rsd{padding:4px 8px 14px}}
+@media(max-width:1200px){.rsg{--g:136px;grid-template-columns:minmax(0,1fr) 96px 70px 54px 50px 52px 64px 64px var(--g)}.rsg>:is(.hi,.net,.debt){display:none}.rsr :is(.sal,.op) small{display:none}}
+@media(max-width:899px){.rsg{grid-template-columns:minmax(0,1fr) 96px 70px 54px 50px 64px 64px var(--g)}.rsg>.roe{display:none}}
+@media(max-width:760px){.rsh{display:none}.rsg{grid-template-columns:minmax(0,1fr) 92px 102px;gap:0 8px}.rsr{padding:6px 2px}.rsg>:is(.cap,.per,.pbr,.sal,.op){display:none}.rsr .n{grid-area:1/1}.rsr .n .cd{display:none}.rsr .c{grid-area:1/2}.rsr .m{display:block;grid-area:2/1/3/3;font-size:12px;line-height:1.5;color:var(--mu)}.rsr .m2{grid-area:3/1/4/3}.rsr .m small{margin-left:3px}.rsr .g{grid-area:1/3/4/4}.rsr .sp{height:32px}.rsr .g{gap:3px}.rsr .pc{width:44px;font-size:11.5px;letter-spacing:-.03em}.rsm{grid-template-columns:repeat(2,minmax(0,1fr))}.rsx{height:120px}.rsax :nth-child(2){order:3;flex-basis:100%}.rsbar input{flex:1 1 120px}.rsp{flex:1 0 100%;margin:0}.rss{align-self:auto!important}.rsd{padding:4px 8px 14px}}
 /* v5.40 잔고 캡처: 원본과 읽은 값 나란히 */
 .hshot{border-top:1px solid var(--line);padding:12px 0}.hvg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start;margin-top:8px}
 .hvi{position:sticky;top:0;max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card2);z-index:1}.hvi img{display:block;width:100%;cursor:zoom-in}.hvi.z img{width:200%;max-width:none;cursor:zoom-out}
@@ -682,30 +693,30 @@ function nextWeekday(d){ do{ d=addDays(d,1); }while(dow(d)===0||dow(d)===6); ret
 function latestDay(){ const t=todayStr(); return (dow(t)===0||dow(t)===6)?prevWeekday(t):t; }
 function shiftDate(n){ const d=S.date;
   if(S.tab==="day") return n<0?prevWeekday(d):nextWeekday(d);
-  if(S.tab==="week") return addDays(mondayOf(d),7*n);
+  if(S.tab==="week"||S.tab==="find") return addDays(mondayOf(d),7*n);
   if(S.tab==="month"){ const x=parseD(d.slice(0,7)+"-01"); x.setUTCMonth(x.getUTCMonth()+n); return dstr(x); }
   return (Number(d.slice(0,4))+n)+"-01-01"; }
 function isCurrent(){ const t=todayStr(), d=S.date;
   if(S.tab==="day") return d>=latestDay();
-  if(S.tab==="week") return mondayOf(d)===mondayOf(t);
+  if(S.tab==="week"||S.tab==="find") return mondayOf(d)===mondayOf(t);
   if(S.tab==="month") return d.slice(0,7)===t.slice(0,7);
   return d.slice(0,4)===t.slice(0,4); }
 function fmtK(n){ const a=Math.abs(n), s=n>0?"+":(n<0?"-":""); return a>=10000? s+(a/10000).toFixed(a>=100000?0:1)+"만" : s+Math.round(a).toLocaleString("ko-KR"); }
 function pctf(r){ return r==null||r===""?"-":(r>0?"+":"")+Number(r).toFixed(2)+"%"; }
 function dnavHtml(){
   const tri=d=>`<svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="${d==="l"?"M9 1L2 6l7 5z":"M1 1l7 5-7 5z"}" fill="currentColor"/></svg>`;
-  const L={day:["지난 매매","오늘로"],week:["지난주","이번주로"],month:["지난달","이번달로"],year:["지난해","올해로"]}[S.tab];
+  const L={day:["지난 매매","오늘로"],week:["지난주","이번주로"],find:["지난주","이번주로"],month:["지난달","이번달로"],year:["지난해","올해로"]}[S.tab];
   const cur=isCurrent(), canNext=shiftDate(1)<=todayStr();
   let dt;
   if(S.tab==="day") dt=`${S.date}(${wdK(S.date)})`;
-  else if(S.tab==="week"){ const m=mondayOf(S.date), f=addDays(m,4); dt=`<span class="wr">${m.slice(5).replace("-",".")}~${f.slice(5).replace("-",".")} · </span>${weekLabel(m)}`; }
+  else if(S.tab==="week"||S.tab==="find"){ const m=mondayOf(S.date), f=addDays(m,S.tab==="find"?6:4); dt=`<span class="wr">${m.slice(5).replace("-",".")}~${f.slice(5).replace("-",".")} · </span>${weekLabel(m)}`; }
   else if(S.tab==="month") dt=`${S.date.slice(0,4)}년 ${Number(S.date.slice(5,7))}월`;
   else dt=`${S.date.slice(0,4)}년`;
   return `<span class="ng"><span class="lb${cur?"":" on"}">${L[0]}</span><button class="nb" data-act="shift" data-v="-1" aria-label="이전">${tri("l")}</button></span><span class="dt t-${S.tab}">${dt}</span><span class="ng"><button class="nb" data-act="shift" data-v="1" aria-label="다음"${canNext?"":" disabled"}>${tri("r")}</button><button class="go" data-act="goNow"${cur?' style="visibility:hidden" tabindex="-1" aria-hidden="true"':""}>${L[1]}</button></span>`;
 }
 function render(){
   if(!S.user) return; alertSync();
-  if(S.tab==="find"&&S.rs&&document.activeElement&&document.activeElement.id==="rsQ"){ document.getElementById("rsList").innerHTML=rsListHtml(); return; } // 찾기 입력 중에는 입력칸을 다시 그리지 않음
+  if(S.tab==="find"&&S.rs&&document.activeElement&&document.activeElement.id==="rsQ"){ rsDraw(); return; } // 찾기 입력 중에는 입력칸을 다시 그리지 않음
   const [a,b]=range(); const list=docsIn(a,b).filter(x=>!x.noTrade); const trades=tradesOf(list);
   const allD=Object.keys(dayTotals()).sort(); const meta=allD.length?`기록 ${allD.length}일 · 최근 ${allD[allD.length-1].slice(2).replace(/-/g,".")}`:"기록 없음";
   let body;
@@ -718,7 +729,7 @@ function render(){
   else body=kpisHtml(list,trades)+yearHtml()+yearFlowHtml()+indexChartHtml()+yearListHtml(trades);
   document.getElementById("app").innerHTML=`<div class="wrap tab-${S.tab}">
   <header class="mast"><div>${brandHtml()}</div>${qlinksHtml()}<span class="mu sm meta">${meta}</span><div class="rt"><button class="btn ghost sm" data-act="logout" aria-label="로그아웃"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="lt">로그아웃</span></button>${thmBtn()}<button class="thm" data-act="openSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
-  <div class="tbar"><div class="seg tabs">${[["hold","보유"],["day","일일"],["week","주간"],["month","월간"],["year","연간"],["find",`<span class="t1">종목검색결과</span><span class="t2">검색</span>`]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}"${k==="find"?' aria-label="종목검색결과"':""}>${l}</button>`).join("")}</div><div class="dnav">${S.tab==="hold"?holdNavHtml():S.tab==="find"?`<span class="dt t-hold">종목검색결과</span>`:dnavHtml()}</div><button class="btn sm upl" data-act="openModal" aria-label="캡처 업로드" title="캡처 업로드"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><span class="ut">캡처 업로드</span></button></div>
+  <div class="tbar"><div class="seg tabs">${[["hold","보유"],["day","일일"],["week","주간"],["month","월간"],["year","연간"],["find",`<span class="t1">종목검색결과</span><span class="t2">검색</span>`]].map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-v="${k}"${k==="find"?' aria-label="종목검색결과"':""}>${l}</button>`).join("")}</div><div class="dnav">${S.tab==="hold"?holdNavHtml():dnavHtml()}</div><button class="btn sm upl" data-act="openModal" aria-label="캡처 업로드" title="캡처 업로드"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><span class="ut">캡처 업로드</span></button></div>
   ${body}
   </div>`;
 }
@@ -742,27 +753,70 @@ async function rsLoad(){
   let F; try{ const r=await fetch("research.json",{cache:"no-cache"}); if(!r.ok) throw 0; F=await r.json(); }catch(e){ S.rsErr="분석 결과 파일을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요."; if(S.tab==="find") render(); return; }
   S.rsErr=""; const h=location.hash.startsWith("#rk=")?rsKeyIn(location.hash):"";
   if(location.hash.startsWith("#rk=")){ history.replaceState(null,"",location.pathname); S.tab="find"; if(h!==S.rsKey) return rsConnect(h,F); }
-  if(S.rsKey){ try{ S.rs=await rsOpen(F,S.rsKey); }catch(e){ S.rs=null; S.rsErr="저장된 연결 키로 열리지 않습니다. 연결 링크를 다시 붙여넣어 주세요."; } } else S.rs=null;
+  if(S.rsKey){ try{ S.rs=await rsOpen(F,S.rsKey); if(S.tab==="find") rsHist(); }catch(e){ S.rs=null; S.rsErr="저장된 연결 키로 열리지 않습니다. 연결 링크를 다시 붙여넣어 주세요."; } } else S.rs=null;
   if(S.tab==="find") render();
 }
 async function rsConnect(k,F){
   try{ F=F||await (await fetch("research.json",{cache:"no-cache"})).json(); if(!k) throw 0; S.rs=await rsOpen(F,k); }catch(e){ S.rsErr="연결 링크가 맞지 않습니다. 링크 전체를 복사했는지 확인해 주세요."; render(); return; }
-  S.rsErr=""; render();
+  S.rsErr=""; rsHist(); render();
   try{ await setDoc(doc(db,"journal","main","meta","research"),{key:k},{merge:true}); toast("연결했습니다. 다른 기기에서도 바로 보입니다"); }catch(e){ toast("연결 저장 실패: "+e.code); }
 }
 function rsHtml(){
   if(!S.rs) return `<div class="card">${S.rsErr?`<div class="warn" style="margin-bottom:8px">${esc(S.rsErr)}</div>`:""}${S.rsKey===undefined?`<div class="mu">불러오는 중…</div>`:`<b>처음 한 번만 연결하면 됩니다</b><div class="mu sm" style="margin:6px 0 10px">채팅에서 받은 연결 링크를 열거나, 여기에 붙여넣으세요. 한 번 연결하면 모든 기기에서 보입니다.</div><div class="rsbar"><input id="rsKey" autocomplete="off" placeholder="연결 링크 붙여넣기" aria-label="연결 링크"><button class="btn pri sm" data-act="rsConnect">연결</button></div>`}</div>`;
-  const c={}; S.rs.forEach(x=>{ const d=x.at.slice(0,10); c[d]=(c[d]||0)+1; }); const ds=Object.keys(c).sort().reverse(); if(S.rsD&&!c[S.rsD]) S.rsD="";
-  return `<div class="rsbar"><div class="rsds">${[["","전체",S.rs.length],...ds.map(d=>[d,dLab(d),c[d]])].map(([d,l,n])=>`<button class="${(S.rsD||"")===d?"on":""}" data-act="rsDate" data-v="${d}">${l} ${n}</button>`).join("")}</div><input id="rsQ" type="search" placeholder="종목명·번호·테마 찾기" aria-label="종목명·번호·테마 찾기" value="${esc(S.rsQ||"")}"></div><div id="rsList">${rsListHtml()}</div>`;
+  const mon=mondayOf(S.date); if(S.rsD&&mondayOf(S.rsD)!==mon) S.rsD="";
+  return `<div class="hz">${rsCalHtml()}<div class="hzm">${rsWeekHtml(mon)}</div></div><section class="card rsc"><div class="rsbar"><div class="seg rss">${[["","이 주"],["1","전체"]].map(([k,l])=>`<button class="${(S.rsAll||"")===k?"on":""}" data-act="rsAll" data-v="${k}">${l}</button>`).join("")}</div><input id="rsQ" type="search" placeholder="종목명·번호·테마 찾기" aria-label="종목명·번호·테마 찾기" value="${esc(S.rsQ||"")}"><div class="seg rss rsp" role="group" aria-label="그래프 기간">${GPER.map(([k,l])=>`<button class="${rsP()===k?"on":""}" data-act="rsPer" data-v="${k}">${l}</button>`).join("")}</div></div><div id="rsList">${rsListHtml()}</div></section>`;
 }
-function dLab(d){ return `${d.slice(2).replace(/-/g,".")}(${wdK(d)})`; }
+function dLab(d){ return `${Number(d.slice(5,7))}.${Number(d.slice(8))}(${wdK(d)})`; }
+function rsBy(){ const m={}; S.rs.forEach(x=>(m[x.at.slice(0,10)]=m[x.at.slice(0,10)]||[]).push(x)); return m; }
+function rsNames(L,n){ return L.slice(0,n).map(x=>x.name).join(", ")+(L.length>n?` 외 ${L.length-n}`:""); }
+// 검색은 주말에도 하므로 달력은 월~일 7칸
+function rsCalHtml(){
+  const m=S.cm||S.date.slice(0,7), t=todayStr(), by=rsBy(), mv=n=>{ const x=parseD(m+"-01"); x.setUTCMonth(x.getUTCMonth()+n); return dstr(x).slice(0,7); };
+  let mon=mondayOf(m+"-01"), cells="";
+  while(mon<=m+"-31"&&mon.slice(0,7)<=m){ const w=weekInfo(mon), on=!S.rsAll&&mondayOf(S.date)===mon;
+    cells+=`<button class="wn${on?" on":""}" data-act="rsWeek" data-v="${mon}"${mon>t?" disabled":""} title="${weekLabel(mon)} 보기"><b>${w.m===m?w.n:Number(w.m.slice(5))+"/"+w.n}주</b></button>`;
+    for(let i=0;i<7;i++){ const d=addDays(mon,i), L=by[d]; cells+=`<button class="d${d.slice(0,7)!==m?" om":""}${L?" fn":""}${S.rsD===d&&!S.rsAll?" on":""}${d===t?" td":""}" data-act="rsDay" data-v="${d}"${d>t?" disabled":""}${L?` data-tip="${esc(`${dLab(d)} ${L.length}종목|${rsNames(L,8)}`)}"`:""}><span class="dd">${Number(d.slice(8))}</span>${L?`<span class="da">${L.length}개</span>`:""}</button>`; }
+    mon=addDays(mon,7); }
+  return `<div class="mcal rscal"><div class="cap">보는 주 <b>${S.rsAll?"전체":weekLabel(mondayOf(S.date))}</b></div><div class="hd"><button data-act="cm" data-v="${mv(-1)}" aria-label="이전 달">◀</button><span>${m.slice(0,4)}.${m.slice(5)}</span><button data-act="cm" data-v="${mv(1)}" aria-label="다음 달"${mv(1)>t.slice(0,7)?" disabled":""}>▶</button></div><div class="g">${["주","월","화","수","목","금","토","일"].map(w=>`<span class="w">${w}</span>`).join("")}${cells}</div></div>`;
+}
+function rsWeekHtml(mon){
+  const by=rsBy(), t=todayStr(), ds=[0,1,2,3,4,5,6].map(i=>addDays(mon,i)).filter((d,i)=>i<5||by[d]), n=ds.reduce((a,d)=>a+(by[d]||[]).length,0);
+  return `<section class="card"><div class="row sb" style="margin-bottom:10px"><h2>${weekLabel(mon)} 검색 ${n}종목</h2><div class="mu sm wkcal-desc">날짜를 누르면 그날 종목만 보기</div></div><div class="wk rswk" style="--n:${ds.length}">${ds.map(d=>{ const L=by[d]||[]; return `<button class="wday${L.length?" has":""}${d===t?" today":""}${S.rsD===d?" pick":""}" data-act="rsDay" data-v="${d}"${L.length?"":" disabled"}><span class="hd"><b>${dlab(d,true)}</b></span><span class="p${L.length?"":" mu"}">${L.length?L.length+"종목":"-"}</span><span class="s">${L.length?`<span>${esc(rsNames(L,5))}</span>`:""}</span></button>`; }).join("")}</div></section>`;
+}
+function rsDraw(){ const e=document.getElementById("rsList"); if(e) e.innerHTML=rsListHtml(); }
+/* 줄 끝 그래프: 보유 차트와 같은 기간·같은 마지막 날로 맞춘다. 검색 때 저장한 1년 종가에 그 뒤 종가(history.json)를 이어 붙인다 */
+function rsP(){ if(!S.rsP){ try{ S.rsP=localStorage.getItem("rsP"); }catch(e){} if(!GPER.some(x=>x[0]===S.rsP)) S.rsP="m"; } return S.rsP; }
+function rsHist(){ gridLoad("hist","history.json"); if(S.hist&&(S.rs||[]).some(x=>x.asOf<S.hist.d[0])&&gridLoad.st.histL!=="err") gridLoad("histL","history-long.json"); }
+function rsEnd(){ return [...S.rs.map(x=>x.asOf),...(S.hist?S.hist.d.slice(-1):[])].sort().pop(); }
+function rsFrom(end,n){ if(!n) return addDays(end,-7); const [Y,M,D]=end.split("-").map(Number); return dstr(new Date(Date.UTC(Y,M-1-n,Math.min(D,new Date(Date.UTC(Y,M-n,0)).getUTCDate())))); }
+function rsPts(x,end){
+  const own=x.chart.d.split(",").map((d,i)=>[`20${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}`,x.chart.c[i]]), add=[];
+  if(S.hist){ const h=S.hist, l=S.histL; if(l&&l.h[x.code]) l.d.forEach((d,i)=>{ if(d<h.d[0]&&l.h[x.code][i]!=null) add.push([d,l.h[x.code][i]]); }); if(h.h[x.code]) h.d.forEach((d,i)=>{ if(h.h[x.code][i]!=null) add.push([d,h.h[x.code][i]]); }); }
+  // 액면분할 등으로 과거 종가가 수정됐으면, 겹치는 날의 비율로 저장분을 맞춘다
+  const m=new Map(own), ov=add.filter(a=>m.has(a[0])).pop(), k=ov?ov[1]/m.get(ov[0]):1, f=Math.abs(k-1)>.005?k:1;
+  const A=[...own.map(([d,v])=>[d,v*f]),...add.filter(a=>a[0]>x.asOf)];
+  const c=rsFrom(end,GPER.find(g=>g[0]===rsP())[2]);
+  let i=A.length-1; while(i>0&&A[i][0]>c) i--; const day=d=>(parseD(d)-parseD(c))/864e5;
+  const pts=A.slice(i).map(([d,v])=>[Math.max(0,day(d)),v,d]), z=pts.length, at=pts.filter(q=>q[2]<=x.asOf).pop();
+  return {pts,buys:[],sells:[],span:day(end),r:z>1?(pts[z-1][1]/pts[0][1]-1)*100:null,at:at&&x.asOf<end?at:null};
+}
+function rsSpark(x,end){ const g=rsPts(x,end); if(g.r==null) return `<span class="sp"></span><span class="pc mu">-</span>`;
+  let dot=""; if(g.at){ const v=g.pts.map(q=>q[1]); let lo=Math.min(...v), hi=Math.max(...v); const m=v[0]*.04-(hi-lo); if(m>0){ lo-=m/2; hi+=m/2; } dot=`<em style="left:${(2+g.at[0]/g.span*96).toFixed(1)}%;top:${((4+(hi-g.at[1])/(hi-lo)*30)/38*100).toFixed(1)}%"></em>`; }
+  return `<span class="sp">${gridSvg(g)}${dot}</span><span class="pc ${cls(g.r)}">${gpct(g.r,1)}</span>`; }
 function rsListHtml(){
-  const q=(S.rsQ||"").replace(/\s+/g,"").toLowerCase(), L=S.rs.filter(x=>(!S.rsD||x.at.startsWith(S.rsD))&&(!q||(x.name+x.code+x.theme.join("")).replace(/\s+/g,"").toLowerCase().includes(q)));
-  if(!L.length) return `<div class="empty-box">${q?"찾는 종목이 없습니다.":"아직 검색한 종목이 없습니다."}</div>`;
-  const g={}; L.forEach(x=>(g[x.at.slice(0,10)]=g[x.at.slice(0,10)]||[]).push(x));
-  return Object.keys(g).sort().reverse().map(d=>`<section class="card rsc"><div class="row sb"><h2>${dLab(d)} 검색</h2><span class="mu sm">${g[d].length}종목 · 시세 ${[...new Set(g[d].map(rsAs))].join(", ")}</span></div><div class="rsg rsh"><span>종목</span><span>종가${rsQm("hi")}</span><span>PER${rsQm("per")}</span><span>PBR${rsQm("pbr")}</span><span>매출액${rsQm("sales")}</span><span>영업이익${rsQm("op")}</span><span></span></div>${g[d].map(rsRow).join("")}</section>`).join("");
+  const q=(S.rsQ||"").replace(/\s+/g,"").toLowerCase(), mon=mondayOf(S.date), L=S.rs.filter(x=>{ const d=x.at.slice(0,10); if(q) return (x.name+x.code+x.theme.join("")).replace(/\s+/g,"").toLowerCase().includes(q); return S.rsAll||(S.rsD?d===S.rsD:mondayOf(d)===mon); });
+  if(!L.length) return `<div class="empty-box" style="margin-top:10px">${q?"찾는 종목이 없습니다.":!S.rs.length?"아직 검색한 종목이 없습니다.":`이 기간에는 검색한 종목이 없습니다.<div style="margin-top:10px"><button class="btn sm" data-act="rsWeek" data-v="${S.rs[0].at.slice(0,10)}">최근 검색 보기</button></div>`}</div>`;
+  const end=rsEnd(), g={}; L.forEach(x=>(g[x.at.slice(0,10)]=g[x.at.slice(0,10)]||[]).push(x)); const late=L.some(x=>x.asOf<end);
+  const H=[["n","종목"],["t","분야·테마"],["c","종가 (전일 대비)"],["cap","시가총액","cap"],["hi","고점 대비","hi"],["per","PER","per"],["pbr","PBR","pbr"],["roe","ROE","roe"],["sal","매출액","sales"],["op","영업이익","op"],["net","순이익","net"],["debt","부채","debt"],["dy","배당","dy"],["fr","외국인","fr"],["val","거래대금","val"],["tp","평균 목표가","tp"]];
+  return `<div class="rsg rsh">${H.map(([c,l,q])=>`<span class="${c}">${l}${q?rsQm(q):""}</span>`).join("")}<span class="g">${GPER.find(x=>x[0]===rsP())[1]} 그래프</span></div>${Object.keys(g).sort().reverse().map(d=>`<div class="rsdh"><b>${dLab(d)}</b> ${g[d].length}종목 <span class="mu">· 표의 값은 ${[...new Set(g[d].map(rsAs))].join(", ")} 기준</span></div>${g[d].map(x=>rsRow(x,end)).join("")}`).join("")}<div class="mu sm" style="margin-top:8px">그래프는 모든 종목이 ${end.slice(5).replace("-",".")} 종가까지 같은 기간입니다.${late?" 노란 점은 검색한 때입니다.":""}</div>`;
 }
 const RSQ={
+  chg:["전일 대비","하루 전 종가보다 얼마나 오르내렸는지입니다."],
+  eps:["EPS (주당순이익)","최근 1년 순이익을 주식 수로 나눈 값입니다.","주가 ÷ EPS = PER입니다."],
+  bps:["BPS (주당순자산)","순자산을 주식 수로 나눈 값입니다.","주가 ÷ BPS = PBR입니다."],
+  fper:["예상 PER","증권사들이 예상한 올해 이익으로 계산한 PER입니다.","PER보다 낮으면 올해 이익이 늘 것으로 본다는 뜻입니다."],
+  fr:["외국인 비율","외국인이 살 수 있는 한도 중 실제로 가진 비율(외국인소진율)입니다.","대부분의 종목은 외국인 지분율과 같습니다."],
+  val:["거래대금","하루 동안 사고판 금액입니다.","너무 적으면 원하는 가격에 사고팔기 어렵습니다."],
   hi:["52주 최고 대비","최근 1년 중 가장 높았던 가격보다 지금 얼마나 낮은지입니다.","-50%면 고점의 절반 가격입니다."],
   cap:["시가총액","주가 × 주식 수. 시장이 매긴 회사 전체의 가격입니다.","작을수록 주가가 크게 흔들리기 쉽습니다."],
   per:["PER (주가수익비율)","시가총액이 1년 순이익의 몇 배인지입니다.","낮을수록 이익에 비해 싼 편입니다. 업종마다 기준이 다르고, 일회성 이익이 있으면 낮아 보일 수 있습니다.","적자 회사는 계산되지 않습니다."],
@@ -783,23 +837,25 @@ function rsCmp(p){ if(!p||p[0]==null||p[1]==null) return ["",""]; const [a,b]=p,
 function rsPer(x){ return x.k.per!=null?x.k.per+"배":x.k.eps<0?"적자":"-"; }
 function rsFlow(x){
   const D=x.chart.d.split(",").map(d=>`20${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}`), C=x.chart.c, n=C.length, last=C[n-1];
-  const at=days=>{ const t=addDays(x.asOf,-days); if(D[0]>t) return null; let i=n-1; while(i>0&&D[i]>t) i--; return C[i]; };
-  const R=[["1주",7],["1개월",30],["3개월",91],["6개월",182],["1년",364]].map(([l,d])=>{ const b=at(d); return [l,b?(last-b)/b*100:null]; });
+  const at=m=>{ const t=rsFrom(x.asOf,m); if(D[0]>t&&D[0]>addDays(t,7)) return null; let i=n-1; while(i>0&&D[i]>t) i--; return C[i]; };
+  const R=GPER.map(([,l,d])=>{ const b=at(d); return [l,b?(last-b)/b*100:null]; });
   const lo=Math.min(...C), hi=Math.max(...C), W=600, H=150, X=i=>n>1?i/(n-1)*W:0, Y=v=>8+(hi>lo?(hi-v)/(hi-lo):.5)*(H-16), iH=C.indexOf(hi), iL=C.indexOf(lo);
   const pos=x.k.hi>x.k.lo?Math.max(0,Math.min(100,Math.round((x.close-x.k.lo)/(x.k.hi-x.k.lo)*100))):null, s=d=>d.slice(2).replace(/-/g,".");
   const col=last>=C[0]?"var(--up)":"var(--dn)";
-  return `<h3>주가 흐름</h3><div class="rsv">${R.map(([l,v])=>`<span><span class="mu">${l}</span> <b class="${v==null?"mu":cls(v)}">${v==null?"-":(v>0?"+":"")+v.toFixed(1)+"%"}</b></span>`).join("")}</div>
+  return `<h3>검색 당시 주가 흐름</h3><div class="rsv">${R.map(([l,v])=>`<span><span class="mu">${l}</span> <b class="${v==null?"mu":cls(v)}">${v==null?"-":(v>0?"+":"")+v.toFixed(1)+"%"}</b></span>`).join("")}</div>
   <svg class="rsx" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="최근 1년 종가 그래프"><polyline points="${C.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ")}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg><div class="rsax"><span>${s(D[0])}</span><span>종가 최고 ${won(hi)} (${s(D[iH]).slice(3)}) · 최저 ${won(lo)} (${s(D[iL]).slice(3)})</span><span>${s(D[n-1])}</span></div>${pos==null?"":`<div class="mu sm" style="margin-top:4px">52주 최저 ${won(x.k.lo)}원과 최고 ${won(x.k.hi)}원 사이에서 아래쪽부터 ${pos}% 위치입니다.</div>`}`;
 }
-function rsRow(x){
+function rsRow(x,end){
   const id=x.at.slice(0,10)+"|"+x.code, on=(S.rsO||(S.rsO=new Set())).has(id), k=x.k, hi=k.hi?Math.round((x.close-k.hi)/k.hi*100)+"%":"";
   const S1=rsCmp(k.sales), O1=rsCmp(k.op), N1=rsCmp(k.net), v0=p=>p?eok(p[0]):"-", pc=v=>v==null?null:v.toFixed(1)+"%";
-  const h=`<button class="rsg rsr${on?" on":""}" data-act="rsTog" data-v="${esc(id)}" aria-expanded="${on}"><span class="n"><span class="nm"><b>${nameHtml(x)}</b><span class="rst">${x.theme.map(t=>`<i>${esc(t)}</i>`).join("")}</span></span><span class="h">${esc(x.head)}</span></span><span class="c">${won(x.close)}<small>고점 ${hi||"-"}</small></span><span class="w">${rsPer(x)}</span><span class="w">${k.pbr==null?"-":k.pbr+"배"}</span><span class="w o">${v0(k.sales)}<small class="${S1[1]}">${S1[0]}</small></span><span class="w o">${v0(k.op)}<small class="${O1[1]}">${O1[0]}</small></span><span class="x">${on?"▲":"▼"}</span></button>`;
+  const cg=k.chg??null, cgT=cg==null?"":gpct(cg,1), pv=k.pbr==null?"-":k.pbr+"배", up=k.tp?(k.tp/x.close-1)*100:null, tpT=up==null?"":gpct(up,0), sm=(t,c)=>t?`<small class="${c}">${t}</small>`:"", P1=v=>v==null?"-":v.toFixed(1)+"%";
+  const cells=[["c",won(x.close)+sm(cgT,cls(cg))],["cap",esc(k.cap||"-")],["hi",hi||"-"],["per",rsPer(x)],["pbr",pv],["roe",P1(k.roe)],["sal",v0(k.sales)+sm(...S1)],["op",v0(k.op)+sm(...O1)],["net",v0(k.net)+sm(...N1)],["debt",k.debt==null?"-":Math.round(k.debt)+"%"],["dy",k.dy==null?"-":k.dy.toFixed(1)+"%"],["fr",P1(k.fr)],["val",esc(k.val||"-")],["tp",k.tp?won(k.tp)+sm(tpT,cls(up)):"-"]];
+  const h=`<button class="rsg rsr${on?" on":""}" data-act="rsTog" data-v="${esc(id)}" aria-expanded="${on}" title="${esc(x.head)}"><span class="n">${hMk(x)}<b>${esc(x.name)}</b><span class="cd">${esc(x.code)}</span></span><span class="t">${esc(x.theme.join(" · "))}</span>${cells.map(([c,t])=>`<span class="${c}">${t}</span>`).join("")}<span class="g">${rsSpark(x,end)}</span><span class="m">${esc(x.code)} · 시총 ${esc(k.cap||"-")} · PER ${rsPer(x).replace("배","")} · PBR ${pv.replace("배","")}</span><span class="m m2">매출 ${v0(k.sales)}${sm(...S1)} · 영업익 ${v0(k.op)}${sm(...O1)}</span></button>`;
   if(!on) return h;
   const ql=k.q?`${k.q.slice(2,4)}년 ${Number(k.q.slice(4))/3}분기 `:"", yo=(p,c)=>p&&p[1]!=null?`전년 ${eok(p[1])} · ${c[0]}`:"";
-  const M=[["hi","종가",won(x.close)+"원",hi?"52주 최고 대비 "+hi:""],["cap","시가총액",k.cap],["per","PER",rsPer(x)],["pbr","PBR",k.pbr==null?null:k.pbr+"배"],["sales",ql+"매출액",k.sales&&v0(k.sales),yo(k.sales,S1)],["op",ql+"영업이익",k.op&&v0(k.op),yo(k.op,O1)],["net",ql+"순이익",k.net&&v0(k.net),yo(k.net,N1)],["roe","ROE",pc(k.roe)],["debt","부채비율",pc(k.debt)],["quick","당좌비율",pc(k.quick)],["dy","배당수익률",k.dy==null?null:k.dy+"%"],["tp","평균 목표가",k.tp?won(k.tp)+"원":null],...(x.more||[]).map(m=>["",...m])];
+  const M=[["chg","종가",won(x.close)+"원",cgT?"전일 대비 "+cgT:""],["cap","시가총액",k.cap],["hi","52주 최고 대비",hi,k.hi?"최고 "+won(k.hi)+"원":""],["val","거래대금",k.val,k.vol?won(k.vol)+"주":""],["fr","외국인 비율",k.fr==null?null:k.fr+"%"],["per","PER",rsPer(x)],["fper","예상 PER",k.fper==null?null:k.fper+"배"],["eps","EPS",k.eps==null?null:won(k.eps)+"원"],["pbr","PBR",k.pbr==null?null:k.pbr+"배"],["bps","BPS",k.bps==null?null:won(k.bps)+"원"],["sales",ql+"매출액",k.sales&&v0(k.sales),yo(k.sales,S1)],["op",ql+"영업이익",k.op&&v0(k.op),yo(k.op,O1)],["net",ql+"순이익",k.net&&v0(k.net),yo(k.net,N1)],["roe","ROE",pc(k.roe)],["debt","부채비율",pc(k.debt)],["quick","당좌비율",pc(k.quick)],["dy","배당수익률",k.dy==null?null:k.dy+"%"],["tp","평균 목표가",k.tp?won(k.tp)+"원":null,tpT?"지금 주가 대비 "+tpT:""],...(x.more||[]).map(m=>["",...m])];
   const url=u=>/^https:\/\//.test(u)?esc(u):"#";
-  return h+`<div class="rsd"><h3>지표</h3><div class="rsm">${M.filter(m=>m[2]!=null&&m[2]!=="").map(m=>`<div><span>${esc(m[1])}</span>${m[0]?rsQm(m[0]):""}<b>${esc(m[2])}</b>${m[3]?`<span>${esc(m[3])}</span>`:""}</div>`).join("")}</div>${rsFlow(x)}${x.sec.map(([t,l])=>`<h3>${esc(t)}</h3><ul>${l.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`).join("")}<div class="s">${esc(x.at.slice(0,10))} ${esc(x.at.slice(11))} 분석 · 시세 ${rsAs(x)}<br>출처: ${[["네이버 증권","https://m.stock.naver.com/domestic/stock/"+x.code],...(x.src||[])].map(s=>`<a href="${url(s[1])}" target="_blank" rel="noopener noreferrer">${esc(s[0])}</a>`).join("")}${x.srcNote?`<br>${esc(x.srcNote)}`:""}</div></div>`;
+  return h+`<div class="rsd"><p class="hd1">${esc(x.head)}</p><div class="rst">${x.theme.map(t=>`<i>${esc(t)}</i>`).join("")}</div><h3>지표</h3><div class="rsm">${M.filter(m=>m[2]!=null&&m[2]!=="").map(m=>`<div><span>${esc(m[1])}</span>${m[0]?rsQm(m[0]):""}<b>${esc(m[2])}</b>${m[3]?`<span>${esc(m[3])}</span>`:""}</div>`).join("")}</div>${rsFlow(x)}${x.sec.map(([t,l])=>`<h3>${esc(t)}</h3><ul>${l.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`).join("")}<div class="s">${esc(x.at.slice(0,10))} ${esc(x.at.slice(11))} 분석 · 시세 ${rsAs(x)}<br>출처: ${[["네이버 증권","https://m.stock.naver.com/domestic/stock/"+x.code],...(x.src||[])].map(s=>`<a href="${url(s[1])}" target="_blank" rel="noopener noreferrer">${esc(s[0])}</a>`).join("")}${x.srcNote?`<br>${esc(x.srcNote)}`:""}</div></div>`;
 }
 /* ---------- v5.16 보유 탭 ---------- */
 function holdLastDay(){ const ds=Object.values(S.days).map(z=>z.date).sort(); return ds[ds.length-1]||todayStr(); }
@@ -879,7 +935,7 @@ const GPER=[["w","1주",0],["m","1개월",1],["m3","3개월",3],["m6","6개월",
 const gridYear=()=>S.gm==="year", gridP=()=>gridYear()?(S.gpY||"y"):(S.gp||"m"), gridO=()=>gridYear()?(S.ysG||ysGet()):(S.go||"list");
 const gridLong=()=>["m3","m6","y"].includes(gridP());
 function gridLoad(key,url){ const L=gridLoad.st||(gridLoad.st={}); if(S[key]||L[key]==="busy") return; L[key]="busy";
-  fetch(url,{cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{ S[key]=j; L[key]=""; }).catch(()=>{ L[key]="err"; }).finally(gridDraw); }
+  fetch(url,{cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{ S[key]=j; L[key]=""; }).catch(()=>{ L[key]="err"; }).finally(()=>{ gridDraw(); if(S.tab==="find"&&S.rs){ if(key==="hist") rsHist(); rsDraw(); } }); }
 function gridShow(){ gridLoad("hist","history.json"); if(gridLong()) gridLoad("histL","history-long.json"); gridDraw(); }
 function openGrid(m){ S.gm=m||""; S.gpg=0; document.getElementById("gridm").classList.add("open"); gridShow(); }
 // 3개월 이상은 앞선 기간(주 2개)에 최근 25거래일(매일)을 이어 붙인다
@@ -1994,7 +2050,7 @@ async function pasteFromClipboard(){ try{ if(!navigator.clipboard||!navigator.cl
 document.addEventListener("keydown",e=>{ const t=e.target; if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)) return; if(e.ctrlKey||e.metaKey||e.altKey) return;
   const isOpen=id=>{ const m=document.getElementById(id); return m&&m.classList.contains("open"); }; const capOpen=isOpen("capm");
   if(e.key==="Escape"){ for(const id of ["chkm","capm","setm","holdm","pdfm","hist","gridm"]) if(isOpen(id)){ document.getElementById(id).classList.remove("open"); e.preventDefault(); return; } return; }
-  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return; if(!S.user||S.tab==="hold"||S.tab==="find") return;
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return; if(!S.user||S.tab==="hold") return;
   if(!capOpen&&["modal","setm","holdm","pdfm"].some(isOpen)) return;
   const n=e.key==="ArrowLeft"?-1:1; let nd=capOpen?(n<0?prevWeekday(S.date):nextWeekday(S.date)):shiftDate(n); if(nd>todayStr()) return;
   e.preventDefault(); S.date=nd; S.sel=null; S.cm=null; render(); if(capOpen) openCaps(nd); });
@@ -2050,9 +2106,10 @@ document.addEventListener("click",e=>{ if(TOUCH && !e.target.closest("[data-tip]
     case "selPL": { const s0=S.hsel||(S.hsel=new Set()); const vis=new Set(window.__holdL||[]); (window.__holdAll||[]).forEach(x=>{ if(vis.has(x.id)&&x.rt!=null&&(v==="loss"?x.rt<0:x.rt>0)) s0.add(x.id); }); render(); break; }
     case "holdS": { const c=S.hs||hsLoad(); hsSet(c.k===v?{k:v,d:-c.d}:{k:v,d:v==="name"?1:-1}); break; }
     case "tab": S.ylOpen=false; S.yl=null; S.tab=v; S.date=v==="day"?latestDay():todayStr(); S.sel=null; S.cm=null; render(); if(v==="find") rsLoad(); break;
-    case "shift": S.date=shiftDate(Number(v)); S.sel=null; S.cm=null; render(); break;
-    case "rsDate": S.rsD=v; if(document.activeElement) document.activeElement.blur(); render(); break;
-    case "rsTog": { const o=S.rsO; o.has(v)?o.delete(v):o.add(v); document.getElementById("rsList").innerHTML=rsListHtml(); } break;
+    case "shift": S.rsAll=""; S.date=shiftDate(Number(v)); S.sel=null; S.cm=null; render(); break;
+    case "rsDay": case "rsWeek": case "rsAll": if(document.activeElement) document.activeElement.blur(); hideTip(); S.rsQ=""; S.rsAll=b.dataset.act==="rsAll"?v:""; if(b.dataset.act==="rsDay"){ S.rsD=S.rsD===v?"":v; S.date=v; } else S.rsD=""; if(b.dataset.act==="rsWeek"){ S.date=v; S.cm=null; } render(); break;
+    case "rsPer": S.rsP=v; try{ localStorage.setItem("rsP",v); }catch(e){} b.parentNode.querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===b)); rsDraw(); break;
+    case "rsTog": { const o=S.rsO; o.has(v)?o.delete(v):o.add(v); rsDraw(); } break;
     case "rsConnect": rsConnect(rsKeyIn(document.getElementById("rsKey").value.trim())); break;
     case "goNow": S.date=S.tab==="day"?latestDay():todayStr(); S.sel=null; render(); break;
     case "pickDay": S.date=v; S.tab="day"; S.sel=null; S.cm=null; hideTip(); ["hist","gridm"].forEach(i=>document.getElementById(i).classList.remove("open")); render(); scrollTo(0,0); break;
@@ -2113,7 +2170,7 @@ document.addEventListener("mouseover",e=>{ if(TOUCH) return; const g=e.target.cl
 document.addEventListener("mousemove",e=>{ if(TOUCH||TIP.style.display!=="block") return; placeTip(e.clientX,e.clientY); });
 document.addEventListener("scroll",()=>{ if(TOUCH) hideTip(); },{passive:true});
 document.addEventListener("change",e=>{ if(e.target.id==="hSort"){ const [k,d]=e.target.value.split(","); hsSet({k,d:Number(d)}); } if(e.target.id==="ySort"||e.target.id==="gSort") ysSet(e.target.value,e.target.id==="gSort"); if(e.target.id==="iosSc"){ try{ localStorage.setItem("iosShortcut",e.target.checked?"1":"0"); }catch(_){} render(); toast(e.target.checked?"아이폰 단축어로 열기를 켰습니다":"단축어로 열기를 껐습니다"); } if(e.target.id==="fBroker"){ tableToDraft(); loadDraft(dkey(kd(MD.cur),e.target.value)); } if(e.target.id==="fDate"){ tableToDraft(); loadDraft(dkey(e.target.value,kb(MD.cur))); } });
-document.addEventListener("input",e=>{ if(e.target.id==="rsQ"){ S.rsQ=e.target.value; document.getElementById("rsList").innerHTML=rsListHtml(); } if(e.target.closest("#fTable")||e.target.id==="fScreenTotal") check(); });
+document.addEventListener("input",e=>{ if(e.target.id==="rsQ"){ S.rsQ=e.target.value; rsDraw(); } if(e.target.closest("#fTable")||e.target.id==="fScreenTotal") check(); });
 document.getElementById("fImg").addEventListener("change",e=>{ const f=e.target.files[0]; if(!f) return; const url=URL.createObjectURL(f); document.getElementById("fPreview").innerHTML=`<img src="${url}" alt="업로드한 캡처">`; });
 </script>
 </body>

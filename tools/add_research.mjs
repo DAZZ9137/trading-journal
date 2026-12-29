@@ -26,7 +26,7 @@ async function fill(x){
   x.market = bs.stockEndType==="etf"?"ETF":{0:"KOSPI",1:"KOSDAQ"}[bs.sosok]||"";
   x.asOf = bars.at(-1)[0]; x.live = x.asOf===today&&kst.getUTCHours()*60+kst.getUTCMinutes()<15*60+40; // 장중에 넣은 값 표시용
   x.close = bars.at(-1)[1]; x.chart = { d:bars.map(b=>b[0].slice(2).replace(/-/g,"")).join(","), c:bars.map(b=>b[1]) };
-  x.k = { cap:T["시총"], per:num(T.PER), eps:num(T.EPS), pbr:num(T.PBR), dy:num(T["배당수익률"]), hi:num(T["52주 최고"]), lo:num(T["52주 최저"]), tp:num(it.consensusInfo?.priceTargetMean) };
+  x.k = { chg:num(bs.fluctuationsRatio), cap:T["시총"], per:num(T.PER), eps:num(T.EPS), pbr:num(T.PBR), dy:num(T["배당수익률"]), hi:num(T["52주 최고"]), lo:num(T["52주 최저"]), tp:num(it.consensusInfo?.priceTargetMean), bps:num(T.BPS), fper:num(T["추정PER"]), fr:num(T["외인소진율"]), val:T["대금"]||"", vol:num(T["거래량"]) };
   let fi=null; try{ fi = JSON.parse(await get(api+"/finance/quarter")).financeInfo; }catch(e){ console.error(x.name,"분기 실적 없음",e.message); }
   if(fi){
     const q = fi.trTitleList.filter(t=>t.isConsensus==="N").map(t=>t.key), now = q.at(-1), ago = String(Number(now)-100);
