@@ -11,13 +11,13 @@ on:
   workflow_dispatch:
   push:   # 수집기나 이 파일을 고쳐 올리면 바로 한 번 실행(첫 실행·수정 확인용)
     branches: [main]
-    paths: ['tools/collect_prices.mjs', 'tools/collect_history.mjs', 'tools/collect_index.mjs', 'tools/collect_fund.mjs', 'tools/check_fresh.mjs', '.github/workflows/prices.yml']
+    paths: ['tools/collect_prices.mjs', 'tools/collect_history.mjs', 'tools/collect_index.mjs', 'tools/check_fresh.mjs', '.github/workflows/prices.yml']
 permissions: { contents: write }
 concurrency: { group: prices, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,11 +48,3 @@ jobs:
           git config user.name "prices-bot"; git config user.email "prices-bot@users.noreply.github.com"
           git add market-index.json
           git diff --cached --quiet || { git commit -qm "chore: 지수 갱신"; git pull --rebase -q; git push; }
-      # 전 종목 투자 지표(종목검색결과 탭의 AI 종목 분석용). 2~10분 걸려 맨 뒤에 둔다. 실패해도 다른 자료에는 영향 없음
-      - if: ${{ !cancelled() && steps.chk.outputs.run == 'true' }}
-        run: node tools/collect_fund.mjs fund.json
-        continue-on-error: true
-      - if: ${{ !cancelled() && steps.chk.outputs.run == 'true' }}
-        run: |
-          git add fund.json 2>/dev/null || exit 0
-          git diff --cached --quiet || { git commit -qm "chore: 투자 지표 갱신"; git pull --rebase -q; git push; }
